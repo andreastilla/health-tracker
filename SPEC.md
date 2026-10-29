@@ -17,7 +17,7 @@ Utente unico. Lo schema prevede comunque `user_id` sulle tabelle, così la futur
 
 - Scadenze dei prodotti (si traccia solo la quantità)
 - Lista della spesa generata dal piano
-- Inserimento tramite AI (testo o foto)
+- Inserimento pasti tramite AI (testo o foto del piatto). Eccezione già fatta: lettura dell'etichetta nutrizionale, §5.6
 - Ricette composte
 - App mobile nativa (si usa la PWA dal browser)
 - Altri moduli: allenamento, abitudini, salute
@@ -133,6 +133,12 @@ Suggerimento settimanale: `plan_id`, `weekday` (1–7), `meal_slot`, `meal_optio
 - Confermare una `diary_entry` di tipo `product` scala lo stock (prima dal frigo, poi dalla dispensa, poi dal freezer) e crea un `stock_movement` di tipo `consumo`.
 - Se lo stock non basta, la quantità viene portata a 0 e il prodotto è segnalato ("stock non allineato"), senza bloccare l'inserimento.
 - Cancellare un'entry ripristina lo stock.
+
+### 5.6 Lettura etichetta nutrizionale (AI)
+Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: nel form prodotto si scatta una foto all'etichetta, e kcal, macro, fibre, zuccheri e sale per 100 g/ml vengono compilati in automatico. L'utente controlla e salva.
+- Provider: **Regolo** (UE, zero data retention), API compatibile con OpenAI, come in wealth-tracker.
+- Modello: `qwen3.5-122b` con ragionamento disattivato. Benchmark del 2026-10-29 su etichette reali (italiana pulita, francese sfocata, portoghese ruotata, più una foto senza tabella): 20/20 campi corretti in ~1 s, stabile su 3 run. Con il ragionamento attivo stessa accuratezza ma ~17 s. Gli altri modelli Regolo non erano accessibili con la chiave attuale.
+- Il server non salva nulla: restituisce solo i valori. Se l'etichetta non è leggibile risponde `found: false`, senza inventare numeri.
 
 ### 5.5 Inventario
 - Lista raggruppata per luogo: quantità, numero di confezioni equivalenti, filtro "in esaurimento".

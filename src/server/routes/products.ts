@@ -5,8 +5,11 @@ import { and, asc, eq, like, or, sql } from 'drizzle-orm'
 import { db } from '../db/client'
 import { products } from '../db/schema'
 import { lookupBarcode } from '../openfoodfacts'
+import { isLabelReaderEnabled, readLabel } from '../label-reader'
 
 const USER_ID = 1
+// The client downscales photos before upload; this only guards against raw multi-MB originals.
+const MAX_LABEL_BYTES = 8 * 1024 * 1024
 
 const barcode = z.string().trim().regex(/^\d{6,14}$/)
 const nonNeg = z.number().min(0)
@@ -55,6 +58,17 @@ export const productRoutes = new Hono()
       return c.json({ found: 'none' as const, barcode: code, error: null })
     } catch (e) {
       return c.json({ found: 'none' as const, barcode: code, error: (e as Error).message })
+    }
+  })
+  // Photo of a nutrition label -> values per 100 g/ml. Nothing is saved: the client fills the form.
+  .post('/read-label', zValidator('form', z.object({ image: z.instanceof(File) })), async (c) => {
+    if (!isLabelReaderEnabled()) return c.json({ error: 'label_reader_disabled' }, 503)
+    const { image } = c.req.valid('form')
+    if (image.size > MAX_LABEL_BYTES) return c.json({ error: 'image_too_large' }, 413)
+    try {
+      return c.json(await readLabel(image), 200)
+    } catch (e) {
+      return c.json({ error: (e as Error).message }, 502)
     }
   })
   .get('/:id', zValidator('param', idParam), (c) => {

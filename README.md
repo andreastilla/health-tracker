@@ -20,6 +20,8 @@ bun run dev        # API su :3000, web su :5173 (proxy /api → :3000)
 
 Il DB è in `./data/health.sqlite` (override con `DATA_DIR`).
 
+Configurazione in `.env` (vedi `.env.example`, Bun lo carica da solo). `REGOLO_API_KEY` abilita la lettura delle etichette nutrizionali da foto.
+
 ## Produzione (server di casa + Tailscale)
 
 ```sh

@@ -1,5 +1,7 @@
-import { useState, type FormEvent } from 'react'
-import type { ProductInput } from '@/web/lib/products'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { downscaleImage } from '@/web/lib/image'
+import { readLabel, type ProductInput } from '@/web/lib/products'
 import { Button, Field, Input } from './ui'
 
 type Draft = Partial<{ [K in keyof ProductInput]: ProductInput[K] | null }>
@@ -40,6 +42,25 @@ export function ProductForm({
   const [f, setF] = useState(() => toState(initial))
   const set = (k: keyof FormState) => (e: { target: { value: string } }) => setF((p) => ({ ...p, [k]: e.target.value }))
   const unit = f.baseUnit
+
+  const label = useMutation({
+    mutationFn: async (file: File) => readLabel(await downscaleImage(file)),
+    onSuccess: (r) => {
+      if (!r.found) return
+      // Only overwrite fields the label actually shows; keep what the user (or OFF) already has otherwise.
+      const read = { kcal: r.kcal, protein: r.protein, carbs: r.carbs, fat: r.fat, fiber: r.fiber, sugar: r.sugar, salt: r.salt }
+      setF((p) => ({
+        ...p,
+        ...(r.basis ? { baseUnit: r.basis === '100ml' ? 'ml' : 'g' } : {}),
+        ...Object.fromEntries(Object.entries(read).filter(([, v]) => v !== null).map(([k, v]) => [k, String(v)])),
+      }))
+    },
+  })
+  const onLabelPhoto = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (file) label.mutate(file)
+  }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -94,6 +115,17 @@ export function ProductForm({
 
       <fieldset className="space-y-3">
         <legend className="mb-2 text-sm font-semibold">Valori per 100 {unit}</legend>
+        <label className="block">
+          <input type="file" accept="image/*" capture="environment" className="hidden" onChange={onLabelPhoto} />
+          <Button type="button" variant="secondary" className="pointer-events-none w-full" disabled={label.isPending}>
+            {label.isPending ? 'Leggo l\'etichetta…' : 'Fotografa l\'etichetta nutrizionale'}
+          </Button>
+        </label>
+        {label.isError && <p className="text-sm text-red-600">{label.error.message}</p>}
+        {label.data && !label.data.found && (
+          <p className="text-sm text-amber-700">Nessuna tabella nutrizionale leggibile: riprova più vicino e con più luce.</p>
+        )}
+        {label.data?.found && <p className="text-sm text-green-700">Valori letti dall'etichetta: controllali prima di salvare.</p>}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Kcal">{num('kcal')}</Field>
           <Field label="Proteine" hint="g">{num('protein')}</Field>

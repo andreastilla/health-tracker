@@ -14,6 +14,7 @@ Single-user self-hosted health app. Spec and milestones: `SPEC.md` (Italian) —
 - Every table carries `user_id` (future multi-user), even though there's one user today.
 - Nutrition values are stored per 100 g/ml; diary entries snapshot kcal/macros at insert time.
 - Tests in `tests/`, run against an in-memory SQLite (`tests/setup.ts` sets `DB_PATH=:memory:`); mock `fetch` for Open Food Facts.
+- `label-reader.ts`: nutrition-label OCR via Regolo (`REGOLO_*` in `.env`). Keep `enable_thinking: false` — same accuracy, ~15x faster. Re-benchmark on real label photos before switching model.
 - OFF quirk: always request `quantity` in `fields`, otherwise `product_quantity` can be dropped when `nutriments` is requested.
 - The PWA service worker caches the built app: when checking a fresh build in a browser, hard-reload or use a new profile.
 - UI text in Italian, code and comments in English.
