@@ -1,13 +1,15 @@
 import { Database } from 'bun:sqlite'
 import { mkdirSync, existsSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { drizzle } from 'drizzle-orm/bun-sqlite'
 import { migrate } from 'drizzle-orm/bun-sqlite/migrator'
 import * as schema from './schema'
 
-const dataDir = process.env.DATA_DIR ?? './data'
-mkdirSync(dataDir, { recursive: true })
+// DB_PATH wins (tests use ":memory:"); otherwise the file lives in DATA_DIR.
+const dbPath = process.env.DB_PATH ?? `${process.env.DATA_DIR ?? './data'}/health.sqlite`
+if (dbPath !== ':memory:') mkdirSync(dirname(dbPath), { recursive: true })
 
-export const sqlite = new Database(`${dataDir}/health.sqlite`, { create: true })
+export const sqlite = new Database(dbPath, { create: true })
 sqlite.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
 
 export const db = drizzle(sqlite, { schema })

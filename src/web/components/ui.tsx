@@ -1,0 +1,52 @@
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
+
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' }
+
+export function Button({ variant = 'primary', className, ...props }: ButtonProps) {
+  return (
+    <button
+      className={cx(
+        'rounded-lg px-4 py-2.5 text-sm font-medium transition disabled:opacity-50',
+        variant === 'primary' && 'bg-green-600 text-white active:bg-green-700',
+        variant === 'secondary' && 'border border-neutral-300 bg-white text-neutral-800 active:bg-neutral-100',
+        variant === 'danger' && 'border border-red-200 bg-white text-red-600 active:bg-red-50',
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <input
+      className={cx(
+        'w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-green-600 focus:ring-2 focus:ring-green-600/20',
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="block space-y-1">
+      <span className="text-sm font-medium text-neutral-700">
+        {label}
+        {hint && <span className="ml-1 font-normal text-neutral-400">{hint}</span>}
+      </span>
+      {children}
+    </label>
+  )
+}
+
+export function Macros({ kcal, protein, carbs, fat }: { kcal: number; protein: number; carbs: number; fat: number }) {
+  return (
+    <span className="text-xs text-neutral-500">
+      <b className="font-semibold text-neutral-800">{Math.round(kcal)} kcal</b> · P {protein} · C {carbs} · G {fat}
+    </span>
+  )
+}

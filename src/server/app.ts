@@ -1,10 +1,13 @@
 import { Hono } from 'hono'
 import { sqlite } from './db/client'
+import { productRoutes } from './routes/products'
 
-const api = new Hono().get('/health', (c) => {
-  const row = sqlite.query('select 1 as ok').get() as { ok: number }
-  return c.json({ status: 'ok', db: row.ok === 1 })
-})
+const api = new Hono()
+  .get('/health', (c) => {
+    const row = sqlite.query('select 1 as ok').get() as { ok: number }
+    return c.json({ status: 'ok', db: row.ok === 1 })
+  })
+  .route('/products', productRoutes)
 
 export const app = new Hono().route('/api', api)
 

@@ -28,7 +28,7 @@ Tutto TypeScript, runtime **Bun**:
 
 - **Server**: Bun + Hono (API JSON sotto `/api`), che in produzione serve anche la SPA già buildata. Un processo solo.
 - **DB**: SQLite tramite `bun:sqlite` + Drizzle ORM (schema e migrazioni in TS). File su bind mount, il backup è una copia del file.
-- **Web**: React + Vite, TanStack Router e Query, Tailwind + shadcn/ui.
+- **Web**: React + Vite, TanStack Router e Query, Tailwind con componenti propri leggeri (`src/web/components/ui.tsx`).
 - **Tipi condivisi** tra server e client (Hono RPC client), quindi niente contratti duplicati.
 - **Deploy**: Docker Compose sul server di casa, esposto con `tailscale serve` (l'HTTPS serve per fotocamera/barcode e PWA).
 - PWA installabile sulla home del telefono.
@@ -152,8 +152,8 @@ Suggerimento settimanale: `plan_id`, `weekday` (1–7), `meal_slot`, `meal_optio
 
 | # | Contenuto | Risultato |
 | --- | --- | --- |
-| M0 | Scaffold progetto, Docker, Tailscale, PWA shell | App vuota raggiungibile dal telefono |
-| M1 | Catalogo + integrazione Open Food Facts + scanner | Scansiono un prodotto e lo salvo |
+| M0 ✅ | Scaffold progetto, Docker, Tailscale, PWA shell | App vuota raggiungibile dal telefono |
+| M1 ✅ | Catalogo + integrazione Open Food Facts + scanner | Scansiono un prodotto e lo salvo |
 | M2 | Stock + flusso spesa + movimenti | Il frigo è in app |
 | M3 | Piano: target, opzioni, griglia settimanale dei suggerimenti | La dieta è in app |
 | M4 | Oggi: diario, consumo opzioni, sgarri, riadattamento, scalo dello stock, pesata | Uso quotidiano |

@@ -20,8 +20,9 @@ export const Route = createRootRoute({
             <li key={item.to}>
               <Link
                 to={item.to}
-                className="block py-3 text-neutral-500"
-                activeProps={{ className: 'block py-3 font-semibold text-green-600' }}
+                className="block py-3"
+                activeProps={{ className: 'font-semibold text-green-600' }}
+                inactiveProps={{ className: 'text-neutral-500' }}
                 activeOptions={{ exact: item.to === '/' }}
               >
                 {item.label}

@@ -10,19 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as CatalogoRouteImport } from './routes/catalogo'
 import { Route as InventarioRouteImport } from './routes/inventario'
 import { Route as PianoRouteImport } from './routes/piano'
+import { Route as ScannerRouteImport } from './routes/scanner'
 import { Route as StoricoRouteImport } from './routes/storico'
+import { Route as CatalogoIndexRouteImport } from './routes/catalogo.index'
+import { Route as CatalogoIdRouteImport } from './routes/catalogo.$id'
+import { Route as CatalogoNuovoRouteImport } from './routes/catalogo.nuovo'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CatalogoRoute = CatalogoRouteImport.update({
-  id: '/catalogo',
-  path: '/catalogo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InventarioRoute = InventarioRouteImport.update({
@@ -35,48 +33,105 @@ const PianoRoute = PianoRouteImport.update({
   path: '/piano',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ScannerRoute = ScannerRouteImport.update({
+  id: '/scanner',
+  path: '/scanner',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StoricoRoute = StoricoRouteImport.update({
   id: '/storico',
   path: '/storico',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CatalogoIndexRoute = CatalogoIndexRouteImport.update({
+  id: '/catalogo/',
+  path: '/catalogo/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CatalogoIdRoute = CatalogoIdRouteImport.update({
+  id: '/catalogo/$id',
+  path: '/catalogo/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CatalogoNuovoRoute = CatalogoNuovoRouteImport.update({
+  id: '/catalogo/nuovo',
+  path: '/catalogo/nuovo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/catalogo': typeof CatalogoRoute
   '/inventario': typeof InventarioRoute
   '/piano': typeof PianoRoute
+  '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
+  '/catalogo/$id': typeof CatalogoIdRoute
+  '/catalogo/nuovo': typeof CatalogoNuovoRoute
+  '/catalogo/': typeof CatalogoIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/catalogo': typeof CatalogoRoute
   '/inventario': typeof InventarioRoute
   '/piano': typeof PianoRoute
+  '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
+  '/catalogo/$id': typeof CatalogoIdRoute
+  '/catalogo/nuovo': typeof CatalogoNuovoRoute
+  '/catalogo': typeof CatalogoIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/catalogo': typeof CatalogoRoute
   '/inventario': typeof InventarioRoute
   '/piano': typeof PianoRoute
+  '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
+  '/catalogo/$id': typeof CatalogoIdRoute
+  '/catalogo/nuovo': typeof CatalogoNuovoRoute
+  '/catalogo/': typeof CatalogoIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/catalogo' | '/inventario' | '/piano' | '/storico'
+  fullPaths:
+    | '/'
+    | '/inventario'
+    | '/piano'
+    | '/scanner'
+    | '/storico'
+    | '/catalogo/$id'
+    | '/catalogo/nuovo'
+    | '/catalogo/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/catalogo' | '/inventario' | '/piano' | '/storico'
-  id: '__root__' | '/' | '/catalogo' | '/inventario' | '/piano' | '/storico'
+  to:
+    | '/'
+    | '/inventario'
+    | '/piano'
+    | '/scanner'
+    | '/storico'
+    | '/catalogo/$id'
+    | '/catalogo/nuovo'
+    | '/catalogo'
+  id:
+    | '__root__'
+    | '/'
+    | '/inventario'
+    | '/piano'
+    | '/scanner'
+    | '/storico'
+    | '/catalogo/$id'
+    | '/catalogo/nuovo'
+    | '/catalogo/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  CatalogoRoute: typeof CatalogoRoute
   InventarioRoute: typeof InventarioRoute
   PianoRoute: typeof PianoRoute
+  ScannerRoute: typeof ScannerRoute
   StoricoRoute: typeof StoricoRoute
+  CatalogoIdRoute: typeof CatalogoIdRoute
+  CatalogoNuovoRoute: typeof CatalogoNuovoRoute
+  CatalogoIndexRoute: typeof CatalogoIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -86,13 +141,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/catalogo': {
-      id: '/catalogo'
-      path: '/catalogo'
-      fullPath: '/catalogo'
-      preLoaderRoute: typeof CatalogoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/inventario': {
@@ -109,6 +157,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PianoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/scanner': {
+      id: '/scanner'
+      path: '/scanner'
+      fullPath: '/scanner'
+      preLoaderRoute: typeof ScannerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/storico': {
       id: '/storico'
       path: '/storico'
@@ -116,15 +171,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StoricoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/catalogo/': {
+      id: '/catalogo/'
+      path: '/catalogo'
+      fullPath: '/catalogo/'
+      preLoaderRoute: typeof CatalogoIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/catalogo/$id': {
+      id: '/catalogo/$id'
+      path: '/catalogo/$id'
+      fullPath: '/catalogo/$id'
+      preLoaderRoute: typeof CatalogoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/catalogo/nuovo': {
+      id: '/catalogo/nuovo'
+      path: '/catalogo/nuovo'
+      fullPath: '/catalogo/nuovo'
+      preLoaderRoute: typeof CatalogoNuovoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  CatalogoRoute: CatalogoRoute,
   InventarioRoute: InventarioRoute,
   PianoRoute: PianoRoute,
+  ScannerRoute: ScannerRoute,
   StoricoRoute: StoricoRoute,
+  CatalogoIdRoute: CatalogoIdRoute,
+  CatalogoNuovoRoute: CatalogoNuovoRoute,
+  CatalogoIndexRoute: CatalogoIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
