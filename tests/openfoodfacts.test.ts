@@ -31,7 +31,7 @@ describe('mapOffProduct', () => {
     expect(draft.kcal).toBe(100)
     expect(draft.baseUnit).toBe('ml')
     expect(draft.name).toBe('Prodotto 123456')
-    expect(draft.protein).toBe(0)
+    expect(draft.protein).toBeNull()
   })
 })
 

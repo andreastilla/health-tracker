@@ -28,7 +28,12 @@ type OffProduct = {
   nutriments?: Record<string, number | string | undefined>
 }
 
-export type ProductDraft = Omit<NewProduct, 'id' | 'userId' | 'createdAt' | 'updatedAt'>
+type CoreNutrient = 'kcal' | 'protein' | 'carbs' | 'fat'
+
+// Core nutrients can be missing on OFF: they stay null so the form forces the user to fill them instead of saving a silent 0.
+export type ProductDraft = Omit<NewProduct, 'id' | 'userId' | 'createdAt' | 'updatedAt' | CoreNutrient> & {
+  [K in CoreNutrient]: number | null
+}
 
 const num = (v: unknown): number | null => {
   const n = typeof v === 'string' ? Number.parseFloat(v) : typeof v === 'number' ? v : Number.NaN
@@ -52,7 +57,7 @@ export function parseQuantity(text?: string): { size: number; unit: 'g' | 'ml' }
   return { size: Math.round(size * 10) / 10, unit }
 }
 
-/** Maps an OFF product to our draft. Missing macros become 0 so the user can fix them before saving. */
+/** Maps an OFF product to our draft. */
 export function mapOffProduct(barcode: string, p: OffProduct): ProductDraft {
   const n = p.nutriments ?? {}
   const kcal = num(n['energy-kcal_100g']) ?? (num(n['energy_100g']) !== null ? Math.round(num(n['energy_100g'])! / 4.184) : null)
@@ -65,10 +70,10 @@ export function mapOffProduct(barcode: string, p: OffProduct): ProductDraft {
     barcode,
     source: 'openfoodfacts',
     baseUnit: unit,
-    kcal: kcal ?? 0,
-    protein: num(n['proteins_100g']) ?? 0,
-    carbs: num(n['carbohydrates_100g']) ?? 0,
-    fat: num(n['fat_100g']) ?? 0,
+    kcal,
+    protein: num(n['proteins_100g']),
+    carbs: num(n['carbohydrates_100g']),
+    fat: num(n['fat_100g']),
     fiber: num(n['fiber_100g']),
     sugar: num(n['sugars_100g']),
     salt: num(n['salt_100g']),

@@ -79,7 +79,9 @@ function Scanner() {
         <div className="space-y-3">
           <p className="rounded-lg bg-neutral-50 p-3 text-sm text-neutral-600">
             {result.found === 'openfoodfacts'
-              ? 'Trovato su Open Food Facts: controlla i valori e salva.'
+              ? [result.draft.kcal, result.draft.protein, result.draft.carbs, result.draft.fat].includes(null)
+                ? 'Trovato su Open Food Facts, ma mancano dei valori nutrizionali: completali dall\'etichetta.'
+                : 'Trovato su Open Food Facts: controlla i valori e salva.'
               : result.error
                 ? `Open Food Facts non raggiungibile (${result.error}): inserisci i dati a mano.`
                 : 'Prodotto non trovato: inserisci i dati a mano.'}
