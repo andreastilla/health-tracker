@@ -1,0 +1,14 @@
+# Production: the box at home behind Tailscale.
+#
+#   docker compose up -d --build
+#   tailscale serve --bg 3000
+#
+# The SQLite file lives on the host (bind mount) so it can be copied/backed up directly.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ${HEALTH_TRACKER_DATA_DIR:-~/health-tracker-data}:/data

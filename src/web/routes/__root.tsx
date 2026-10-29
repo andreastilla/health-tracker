@@ -1,0 +1,35 @@
+import { Link, Outlet, createRootRoute } from '@tanstack/react-router'
+
+const nav = [
+  { to: '/', label: 'Oggi' },
+  { to: '/piano', label: 'Piano' },
+  { to: '/inventario', label: 'Frigo' },
+  { to: '/catalogo', label: 'Catalogo' },
+  { to: '/storico', label: 'Storico' },
+] as const
+
+export const Route = createRootRoute({
+  component: () => (
+    <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-white text-neutral-900">
+      <main className="flex-1 p-4 pb-24">
+        <Outlet />
+      </main>
+      <nav className="fixed inset-x-0 bottom-0 border-t border-neutral-200 bg-white pb-[env(safe-area-inset-bottom)]">
+        <ul className="mx-auto grid max-w-xl grid-cols-5 text-center text-sm">
+          {nav.map((item) => (
+            <li key={item.to}>
+              <Link
+                to={item.to}
+                className="block py-3 text-neutral-500"
+                activeProps={{ className: 'block py-3 font-semibold text-green-600' }}
+                activeOptions={{ exact: item.to === '/' }}
+              >
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  ),
+})
