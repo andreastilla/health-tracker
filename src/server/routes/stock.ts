@@ -1,14 +1,10 @@
 import { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
-import { and, asc, desc, eq, sql } from 'drizzle-orm'
+import { and, asc, desc, eq } from 'drizzle-orm'
 import { db } from '../db/client'
-import { LOCATIONS, products, stockItems, stockMovements, type Location } from '../db/schema'
-
-const USER_ID = 1
-
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
-type Reason = (typeof stockMovements.$inferInsert)['reason']
+import { LOCATIONS, products, stockItems, stockMovements } from '../db/schema'
+import { USER_ID, applyDelta, getItem } from '../stock'
 
 const productFields = {
   name: products.name,
@@ -18,28 +14,6 @@ const productFields = {
   pieceLabel: products.pieceLabel,
   pieceSize: products.pieceSize,
   imageUrl: products.imageUrl,
-}
-
-const getItem = (tx: Tx, productId: number, location: Location) =>
-  tx
-    .select()
-    .from(stockItems)
-    .where(and(eq(stockItems.userId, USER_ID), eq(stockItems.productId, productId), eq(stockItems.location, location)))
-    .get()
-
-// Every stock change goes through here, so the item and its movement never drift apart.
-function applyDelta(tx: Tx, productId: number, location: Location, delta: number, reason: Reason) {
-  const item = tx
-    .insert(stockItems)
-    .values({ userId: USER_ID, productId, location, quantity: Math.max(0, delta) })
-    .onConflictDoUpdate({
-      target: [stockItems.userId, stockItems.productId, stockItems.location],
-      set: { quantity: sql`max(0, ${stockItems.quantity} + ${delta})`, updatedAt: sql`(unixepoch())` },
-    })
-    .returning()
-    .get()
-  tx.insert(stockMovements).values({ userId: USER_ID, productId, location, delta, reason }).run()
-  return item
 }
 
 const productExists = (id: number) =>

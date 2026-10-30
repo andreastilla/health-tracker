@@ -1,0 +1,379 @@
+import { useState, type FormEvent } from 'react'
+import { SLOT_LABELS, sumMacros, type MealSlot, type OptionFit } from '@/shared/nutrition'
+import { useAddEntries, useDeleteEntry, useUpdateEntry, type DiaryEntry } from '@/web/lib/diary'
+import { parseDecimal } from '@/web/lib/num'
+import type { PlanOption } from '@/web/lib/plans'
+import { ItemsEditor, rowFromProduct, rowMacros, rowsFromItems, rowsValid, type ItemRow } from './ItemsEditor'
+import { ProductPicker } from './ProductPicker'
+import { QuantityInput } from './QuantityInput'
+import { Button, Field, Input, Macros, Segmented } from './ui'
+
+type Props = {
+  date: string
+  slot: MealSlot
+  entries: DiaryEntry[]
+  options: PlanOption[]
+  suggestedId: number | null
+  // Present only while the slot is still open (nothing eaten yet).
+  fits: OptionFit[] | undefined
+}
+
+// One meal of the day: what was eaten, the plan's options ranked by fit, and off-plan additions.
+export function MealCard({ date, slot, entries, options, suggestedId, fits }: Props) {
+  const [eating, setEating] = useState<PlanOption | null>(null)
+  const [offPlan, setOffPlan] = useState(false)
+  const eaten = sumMacros(entries)
+
+  // Open slot: suggested option first, then the others by fit. Closed slot: plan order.
+  const fitOf = (id: number) => fits?.find((f) => f.id === id)
+  const ordered = fits
+    ? fits.map((f) => options.find((o) => o.id === f.id)!).filter(Boolean)
+    : options
+  const featured = entries.length ? null : (options.find((o) => o.id === suggestedId) ?? ordered[0] ?? null)
+  const others = ordered.filter((o) => o.id !== featured?.id)
+
+  return (
+    <div className="space-y-2 rounded-lg border border-neutral-200 p-3">
+      <div className="flex items-baseline justify-between">
+        <h2 className="font-semibold">{SLOT_LABELS[slot]}</h2>
+        {entries.length > 0 && <span className="text-sm font-medium">{Math.round(eaten.kcal)} kcal</span>}
+      </div>
+
+      {entries.length > 0 && (
+        <ul className="divide-y divide-neutral-100">
+          {entries.map((e) => (
+            <EntryRow key={e.id} entry={e} />
+          ))}
+        </ul>
+      )}
+
+      {eating ? (
+        <EatOption date={date} slot={slot} option={eating} onClose={() => setEating(null)} />
+      ) : offPlan ? (
+        <OffPlan date={date} slot={slot} onClose={() => setOffPlan(false)} />
+      ) : (
+        <>
+          {featured && (
+            <OptionLine option={featured} fit={fitOf(featured.id)} suggested={featured.id === suggestedId} onEat={() => setEating(featured)} highlight />
+          )}
+          {others.length > 0 && (
+            <details className="text-sm">
+              <summary className="cursor-pointer py-1 text-neutral-500">
+                {featured ? 'Altre opzioni' : 'Opzioni del piano'} ({others.length})
+              </summary>
+              <div className="space-y-2 pt-1">
+                {others.map((o) => (
+                  <OptionLine key={o.id} option={o} fit={fitOf(o.id)} suggested={o.id === suggestedId} onEat={() => setEating(o)} />
+                ))}
+              </div>
+            </details>
+          )}
+          <button type="button" className="text-sm font-medium text-green-700" onClick={() => setOffPlan(true)}>
+            + Fuori piano
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+
+function OptionLine({
+  option,
+  fit,
+  suggested,
+  highlight,
+  onEat,
+}: {
+  option: PlanOption
+  fit: OptionFit | undefined
+  suggested: boolean
+  highlight?: boolean
+  onEat: () => void
+}) {
+  return (
+    <div
+      className={
+        fit?.exceeds
+          ? 'flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 p-2.5'
+          : highlight
+            ? 'flex items-center gap-3 rounded-lg bg-green-50 p-2.5'
+            : 'flex items-center gap-3 rounded-lg bg-neutral-50 p-2.5'
+      }
+    >
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium">
+          {option.name}
+          {suggested && <span className="ml-1.5 text-xs font-normal text-green-700">suggerita</span>}
+          {fit?.exceeds && <span className="ml-1.5 text-xs font-normal text-amber-700">sfora</span>}
+        </p>
+        <Macros {...option.totals} />
+        <p className="truncate text-xs text-neutral-400">{option.items.map((i) => i.name).join(', ') || 'vuota'}</p>
+      </div>
+      <Button className="shrink-0 px-3 py-2" disabled={!option.items.length} onClick={onEat}>
+        Mangiato
+      </Button>
+    </div>
+  )
+}
+
+// Review the option's items (change quantities, drop or add products) before logging them.
+function EatOption({ date, slot, option, onClose }: { date: string; slot: MealSlot; option: PlanOption; onClose: () => void }) {
+  const [rows, setRows] = useState<ItemRow[]>(() => rowsFromItems(option.items))
+  const add = useAddEntries(date)
+  const totals = sumMacros(rows.map(rowMacros))
+
+  return (
+    <div className="space-y-3 rounded-lg bg-neutral-50 p-3">
+      <div className="flex items-baseline justify-between">
+        <p className="font-medium">{option.name}</p>
+        <Macros {...totals} />
+      </div>
+      <ItemsEditor rows={rows} onChange={setRows} />
+      {add.error && <p className="text-sm text-red-600">{add.error.message}</p>}
+      <div className="flex gap-2">
+        <Button variant="secondary" onClick={onClose}>
+          Annulla
+        </Button>
+        <Button
+          className="flex-1"
+          disabled={!rowsValid(rows) || add.isPending}
+          onClick={() =>
+            add.mutate(
+              {
+                mealSlot: slot,
+                mealOptionId: option.id,
+                items: rows.map((r) => ({ kind: 'product' as const, productId: r.productId, quantity: r.quantity! })),
+              },
+              { onSuccess: onClose },
+            )
+          }
+        >
+          Conferma · {Math.round(totals.kcal)} kcal
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+// Off-plan: a catalog product (takes from stock) or a quick entry (name + kcal, no stock).
+function OffPlan({ date, slot, onClose }: { date: string; slot: MealSlot; onClose: () => void }) {
+  const [mode, setMode] = useState<'product' | 'quick'>('product')
+  const [row, setRow] = useState<ItemRow | null>(null)
+  const [quick, setQuick] = useState({ label: '', kcal: '', protein: '', carbs: '', fat: '' })
+  const add = useAddEntries(date)
+
+  const submitQuick = (e: FormEvent) => {
+    e.preventDefault()
+    const kcal = parseDecimal(quick.kcal)
+    if (!quick.label.trim() || kcal === null) return
+    add.mutate(
+      {
+        mealSlot: slot,
+        items: [
+          {
+            kind: 'quick',
+            label: quick.label.trim(),
+            kcal,
+            protein: parseDecimal(quick.protein) ?? 0,
+            carbs: parseDecimal(quick.carbs) ?? 0,
+            fat: parseDecimal(quick.fat) ?? 0,
+          },
+        ],
+      },
+      { onSuccess: onClose },
+    )
+  }
+  const q = (k: keyof typeof quick) => ({
+    value: quick[k],
+    onChange: (e: { target: { value: string } }) => setQuick((p) => ({ ...p, [k]: e.target.value })),
+  })
+
+  return (
+    <div className="space-y-3 rounded-lg bg-neutral-50 p-3">
+      <Segmented
+        value={mode}
+        options={[
+          { value: 'product', label: 'Dal catalogo' },
+          { value: 'quick', label: 'Veloce' },
+        ]}
+        onChange={setMode}
+      />
+      {mode === 'product' ? (
+        row ? (
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between">
+              <p className="font-medium">{row.name}</p>
+              <Macros {...rowMacros(row)} />
+            </div>
+            <QuantityInput
+              key={row.key}
+              product={row}
+              initial={row.quantity ? { amount: row.quantity, unit: 'base' } : undefined}
+              onChange={(quantity) => setRow((r) => r && { ...r, quantity })}
+              autoFocus
+            />
+          </div>
+        ) : (
+          <ProductPicker onPick={(p) => setRow(rowFromProduct(p))} placeholder="Cerca nel catalogo" />
+        )
+      ) : (
+        <form id={`quick-${slot}`} onSubmit={submitQuick} className="space-y-2">
+          <Field label="Cosa">
+            <Input required placeholder="es. Pizza margherita fuori" {...q('label')} />
+          </Field>
+          <div className="grid grid-cols-4 gap-2">
+            <Field label="kcal">
+              <Input required inputMode="decimal" {...q('kcal')} />
+            </Field>
+            <Field label="P">
+              <Input inputMode="decimal" {...q('protein')} />
+            </Field>
+            <Field label="C">
+              <Input inputMode="decimal" {...q('carbs')} />
+            </Field>
+            <Field label="G">
+              <Input inputMode="decimal" {...q('fat')} />
+            </Field>
+          </div>
+        </form>
+      )}
+      {add.error && <p className="text-sm text-red-600">{add.error.message}</p>}
+      <div className="flex gap-2">
+        <Button variant="secondary" onClick={onClose}>
+          Annulla
+        </Button>
+        {mode === 'product' ? (
+          <Button
+            className="flex-1"
+            disabled={!row || !rowsValid([row]) || add.isPending}
+            onClick={() =>
+              row && add.mutate({ mealSlot: slot, items: [{ kind: 'product', productId: row.productId, quantity: row.quantity! }] }, { onSuccess: onClose })
+            }
+          >
+            Aggiungi
+          </Button>
+        ) : (
+          <Button type="submit" form={`quick-${slot}`} className="flex-1" disabled={add.isPending}>
+            Aggiungi
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function EntryRow({ entry }: { entry: DiaryEntry }) {
+  const [editing, setEditing] = useState(false)
+  const remove = useDeleteEntry()
+
+  return (
+    <li className="py-2">
+      <div className="flex items-start justify-between gap-2">
+        <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setEditing((v) => !v)}>
+          <p className="truncate text-sm">
+            {entry.label}
+            {entry.kind === 'product' && entry.quantity !== null && (
+              <span className="text-neutral-500">
+                {' '}
+                · {Math.round(entry.quantity)} {entry.product?.baseUnit ?? ''}
+              </span>
+            )}
+          </p>
+          <Macros {...entry} />
+          {entry.stockShortfall > 0 && (
+            <p className="text-xs text-amber-600">
+              Stock non allineato: mancavano {Math.round(entry.stockShortfall)} {entry.product?.baseUnit ?? ''}
+            </p>
+          )}
+        </button>
+        <button
+          type="button"
+          className="shrink-0 text-sm text-red-600"
+          disabled={remove.isPending}
+          onClick={() => confirm(`Togliere "${entry.label}"?`) && remove.mutate(entry.id)}
+        >
+          ✕
+        </button>
+      </div>
+      {editing && <EditEntry entry={entry} onClose={() => setEditing(false)} />}
+    </li>
+  )
+}
+
+function EditEntry({ entry, onClose }: { entry: DiaryEntry; onClose: () => void }) {
+  const update = useUpdateEntry()
+  const [quantity, setQuantity] = useState<number | null>(entry.quantity)
+  const [quick, setQuick] = useState({
+    label: entry.label,
+    kcal: String(entry.kcal),
+    protein: String(entry.protein),
+    carbs: String(entry.carbs),
+    fat: String(entry.fat),
+  })
+
+  const save = () => {
+    if (entry.kind === 'product') {
+      if (quantity && quantity > 0) update.mutate({ id: entry.id, json: { quantity } }, { onSuccess: onClose })
+      return
+    }
+    const kcal = parseDecimal(quick.kcal)
+    if (!quick.label.trim() || kcal === null) return
+    update.mutate(
+      {
+        id: entry.id,
+        json: {
+          label: quick.label.trim(),
+          kcal,
+          protein: parseDecimal(quick.protein) ?? 0,
+          carbs: parseDecimal(quick.carbs) ?? 0,
+          fat: parseDecimal(quick.fat) ?? 0,
+        },
+      },
+      { onSuccess: onClose },
+    )
+  }
+  const q = (k: keyof typeof quick) => ({
+    value: quick[k],
+    onChange: (e: { target: { value: string } }) => setQuick((p) => ({ ...p, [k]: e.target.value })),
+  })
+
+  return (
+    <div className="mt-2 space-y-2 rounded-lg bg-neutral-50 p-3">
+      {entry.kind === 'product' ? (
+        <QuantityInput
+          product={entry.product ?? { baseUnit: 'g', packageSize: null, pieceLabel: null, pieceSize: null }}
+          initial={entry.quantity ? { amount: entry.quantity, unit: 'base' } : undefined}
+          onChange={setQuantity}
+          autoFocus
+        />
+      ) : (
+        <>
+          <Input {...q('label')} />
+          <div className="grid grid-cols-4 gap-2">
+            <Field label="kcal">
+              <Input inputMode="decimal" {...q('kcal')} />
+            </Field>
+            <Field label="P">
+              <Input inputMode="decimal" {...q('protein')} />
+            </Field>
+            <Field label="C">
+              <Input inputMode="decimal" {...q('carbs')} />
+            </Field>
+            <Field label="G">
+              <Input inputMode="decimal" {...q('fat')} />
+            </Field>
+          </div>
+        </>
+      )}
+      {update.error && <p className="text-sm text-red-600">{update.error.message}</p>}
+      <div className="flex gap-2">
+        <Button variant="secondary" onClick={onClose}>
+          Annulla
+        </Button>
+        <Button className="flex-1" disabled={update.isPending} onClick={save}>
+          Salva
+        </Button>
+      </div>
+    </div>
+  )
+}

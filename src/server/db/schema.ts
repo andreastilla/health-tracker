@@ -1,6 +1,8 @@
 import { sql } from 'drizzle-orm'
-import { integer, real, sqliteTable, text, uniqueIndex, index } from 'drizzle-orm/sqlite-core'
+import { integer, real, sqliteTable, text, uniqueIndex, index, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { MEAL_SLOTS } from '../../shared/nutrition'
+
+const isoDate = (name: string) => text(name).notNull() // YYYY-MM-DD, local to the user
 
 // Single user today; the column exists so going multi-user is a data change, not a rewrite.
 const userId = () => integer('user_id').notNull().default(1)
@@ -70,8 +72,8 @@ export const stockMovements = sqliteTable(
     location: text('location', { enum: LOCATIONS }).notNull(),
     delta: real('delta').notNull(),
     reason: text('reason', { enum: ['spesa', 'consumo', 'rettifica'] }).notNull(),
-    // Set by consumption from the diary (M4); the FK is added with the diary_entries table.
-    diaryEntryId: integer('diary_entry_id'),
+    // Set when the movement comes from eating a diary entry; deleting the entry restores the stock.
+    diaryEntryId: integer('diary_entry_id').references((): AnySQLiteColumn => diaryEntries.id, { onDelete: 'cascade' }),
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
   },
   (t) => [index('stock_movements_user_product').on(t.userId, t.productId, t.createdAt)],
@@ -147,3 +149,58 @@ export const planSchedule = sqliteTable(
 )
 
 export type Plan = typeof plans.$inferSelect
+
+// Core table (not nutrition-only): other modules will read it too. One weigh-in per day.
+export const bodyWeights = sqliteTable(
+  'body_weights',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    date: isoDate('date'),
+    weightKg: real('weight_kg').notNull(),
+    note: text('note'),
+    ...timestamps(),
+  },
+  (t) => [uniqueIndex('body_weights_user_date').on(t.userId, t.date)],
+)
+
+export const diaryDays = sqliteTable(
+  'diary_days',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    date: isoDate('date'),
+    dayType: text('day_type', { enum: ['normale', 'allenamento'] }).notNull().default('normale'),
+    // Target of the active plan, refreshed on every change to the day: history keeps it after the plan moves on.
+    kcalTarget: real('kcal_target'),
+    ...timestamps(),
+  },
+  (t) => [uniqueIndex('diary_days_user_date').on(t.userId, t.date)],
+)
+
+export const diaryEntries = sqliteTable(
+  'diary_entries',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    date: isoDate('date'),
+    mealSlot: text('meal_slot', { enum: MEAL_SLOTS }).notNull(),
+    kind: text('kind', { enum: ['product', 'quick'] }).notNull(),
+    productId: integer('product_id').references(() => products.id, { onDelete: 'set null' }),
+    quantity: real('quantity'),
+    // Product name (snapshot) or the free text of a quick entry.
+    label: text('label').notNull(),
+    mealOptionId: integer('meal_option_id').references(() => mealOptions.id, { onDelete: 'set null' }),
+    // Snapshot at insert time: fixing a product later does not rewrite history.
+    kcal: real('kcal').notNull(),
+    protein: real('protein').notNull().default(0),
+    carbs: real('carbs').notNull().default(0),
+    fat: real('fat').notNull().default(0),
+    // How much could not be taken from stock ("stock non allineato"), in base_unit.
+    stockShortfall: real('stock_shortfall').notNull().default(0),
+    ...timestamps(),
+  },
+  (t) => [index('diary_entries_user_date').on(t.userId, t.date)],
+)
+
+export type DiaryEntry = typeof diaryEntries.$inferSelect

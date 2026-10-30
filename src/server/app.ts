@@ -3,6 +3,7 @@ import { sqlite } from './db/client'
 import { productRoutes } from './routes/products'
 import { stockRoutes } from './routes/stock'
 import { planRoutes } from './routes/plans'
+import { diaryRoutes, weightRoutes } from './routes/diary'
 
 const api = new Hono()
   .get('/health', (c) => {
@@ -12,6 +13,8 @@ const api = new Hono()
   .route('/products', productRoutes)
   .route('/stock', stockRoutes)
   .route('/plans', planRoutes)
+  .route('/diary', diaryRoutes)
+  .route('/weights', weightRoutes)
 
 export const app = new Hono().route('/api', api)
 

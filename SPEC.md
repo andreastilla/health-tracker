@@ -91,7 +91,7 @@ Suggerimento settimanale: `plan_id`, `weekday` (1–7), `meal_slot`, `meal_optio
 `date` (unique), `weight_kg`, `note` nullable. Al massimo una pesata al giorno: se ne inserisci un'altra, sovrascrive.
 
 ### diary_days
-`date`, `day_type` (`normale` \| `allenamento`), che determina il target del giorno.
+`date`, `day_type` (`normale` \| `allenamento`), che determina il target del giorno. `kcal_target` è uno snapshot del target del piano attivo, aggiornato a ogni modifica della giornata: lo storico resta corretto anche se il piano cambia dopo.
 
 ### diary_entries
 | Campo | Note |
@@ -102,6 +102,8 @@ Suggerimento settimanale: `plan_id`, `weekday` (1–7), `meal_slot`, `meal_optio
 | `label` | per `quick`, es. "Pizza margherita fuori" |
 | `meal_option_id` | se l'entry viene da un'opzione del piano, nullable |
 | `kcal`, `protein`, `carbs`, `fat` | **snapshot** al momento dell'inserimento: correggere un prodotto in seguito non riscrive lo storico |
+| `label` | per `product` è lo snapshot del nome del prodotto |
+| `stock_shortfall` | quantità che non si è potuta scalare dallo stock ("stock non allineato") |
 
 ## 5. Flussi principali
 
@@ -163,7 +165,7 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 | M1 ✅ | Catalogo + integrazione Open Food Facts + scanner | Scansiono un prodotto e lo salvo |
 | M2 ✅ | Stock + flusso spesa + movimenti | Il frigo è in app |
 | M3 ✅ | Piano: target, opzioni, griglia settimanale dei suggerimenti | La dieta è in app |
-| M4 | Oggi: diario, consumo opzioni, sgarri, riadattamento, scalo dello stock, pesata | Uso quotidiano |
+| M4 ✅ | Oggi: diario, consumo opzioni, sgarri, riadattamento, scalo dello stock, pesata | Uso quotidiano |
 | M5 | Storico settimanale + grafico del peso | Vedo l'aderenza al piano |
 
 ## 8. Decisioni
@@ -175,5 +177,7 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 - La schermata Scanner è il flusso spesa: ogni prodotto trovato (o creato) passa alla scelta di quantità e luogo; "Salta" lo lascia solo in catalogo. La quantità si inserisce in confezioni, pezzi o g/ml.
 - Ogni movimento registra anche il luogo, così una rettifica o un consumo si possono annullare sul ripiano giusto.
 - Eliminare un prodotto dal catalogo elimina anche il suo stock e i suoi movimenti, e lo toglie dalle opzioni del piano.
+- Riadattamento: le kcal rimanenti si dividono tra gli slot ancora vuoti in proporzione alla media delle loro opzioni; le opzioni si ordinano per distanza da quella quota. Un'opzione "sfora" se, anche scegliendo l'opzione più leggera in tutti gli altri slot ancora vuoti, si supera il target. In evidenza resta l'opzione suggerita dalla griglia (o, se manca, la più adatta).
+- Modificare la quantità di un'entry di prodotto riscala lo snapshot in proporzione e riscala lo stock; cancellarla rimette lo stock sugli stessi ripiani da cui era stato preso e cancella i movimenti di consumo.
 - Il primo piano creato diventa attivo; eliminando il piano attivo diventa attivo quello aggiornato più di recente.
 - Nella griglia settimanale un giorno è "in linea" se il totale sta entro ±5% del target.

@@ -1,21 +1,160 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
-import { api } from '@/web/lib/api'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useState, type FormEvent } from 'react'
+import { MealCard } from '@/web/components/MealCard'
+import { Bar, Button, Input, Segmented } from '@/web/components/ui'
+import { MEAL_SLOTS, addDays, rankOptions, sumMacros } from '@/shared/nutrition'
+import { formatDay, todayISO, useDay, useSaveWeight, useSetDayType, type DayView } from '@/web/lib/diary'
+import { parseDecimal } from '@/web/lib/num'
 
-export const Route = createFileRoute('/')({ component: Today })
+export const Route = createFileRoute('/')({
+  validateSearch: (s: Record<string, unknown>): { d?: string } =>
+    typeof s.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.d) ? { d: s.d } : {},
+  component: Today,
+})
 
 function Today() {
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: async () => (await api.health.$get()).json(),
-  })
+  const { d } = Route.useSearch()
+  const date = d ?? todayISO()
+  const navigate = useNavigate()
+  const go = (n: number) => {
+    const next = addDays(date, n)
+    navigate({ to: '/', search: next === todayISO() ? {} : { d: next } })
+  }
+  const { data, isLoading, error } = useDay(date)
 
   return (
-    <section className="space-y-2">
-      <h1 className="text-2xl font-bold">Oggi</h1>
-      <p className="text-sm text-neutral-500">
-        Server: {health.isLoading ? '…' : health.data?.db ? 'ok, DB connesso' : 'non raggiungibile'}
-      </p>
+    <section className="space-y-4">
+      <header className="flex items-center justify-between">
+        <button type="button" className="px-2 py-1 text-xl text-neutral-400" onClick={() => go(-1)} aria-label="Giorno precedente">
+          ‹
+        </button>
+        <div className="text-center">
+          <h1 className="text-xl font-bold">{date === todayISO() ? 'Oggi' : date === addDays(todayISO(), -1) ? 'Ieri' : 'Diario'}</h1>
+          <p className="text-sm capitalize text-neutral-500">{formatDay(date)}</p>
+        </div>
+        <button type="button" className="px-2 py-1 text-xl text-neutral-400" onClick={() => go(1)} aria-label="Giorno successivo">
+          ›
+        </button>
+      </header>
+
+      {isLoading ? (
+        <p className="text-sm text-neutral-500">Caricamento…</p>
+      ) : error || !data ? (
+        <p className="text-sm text-red-600">{error?.message ?? 'Errore'}</p>
+      ) : (
+        <Day day={data} />
+      )}
     </section>
+  )
+}
+
+function Day({ day }: { day: DayView }) {
+  const setType = useSetDayType(day.date)
+  const eaten = sumMacros(day.entries)
+  const target = day.target
+  const remaining = target ? Math.round(target.kcal - eaten.kcal) : null
+
+  // Re-planning: rank the options of slots with nothing eaten yet against what is left.
+  const slots = day.plan?.slots ?? []
+  const open = slots.filter((s) => !day.entries.some((e) => e.mealSlot === s.slot))
+  const fits =
+    remaining !== null
+      ? rankOptions(
+          remaining,
+          open.map((s) => ({ slot: s.slot, options: s.options.map((o) => ({ id: o.id, kcal: o.totals.kcal })) })),
+        )
+      : new Map()
+
+  return (
+    <>
+      <div className="space-y-3 rounded-lg bg-neutral-50 p-3">
+        {target ? (
+          <>
+            <div className="grid grid-cols-3 text-center">
+              <Stat label="Target" value={target.kcal} />
+              <Stat label="Mangiate" value={eaten.kcal} />
+              <Stat label="Rimanenti" value={remaining!} warn={remaining! < 0} />
+            </div>
+            <Bar label="Calorie" value={eaten.kcal} target={target.kcal} unit="kcal" />
+            <div className="grid grid-cols-3 gap-3">
+              <Bar label="Proteine" value={eaten.protein} target={target.protein} />
+              <Bar label="Carboidrati" value={eaten.carbs} target={target.carbs} />
+              <Bar label="Grassi" value={eaten.fat} target={target.fat} />
+            </div>
+            <Segmented
+              value={day.dayType}
+              options={[
+                { value: 'normale', label: 'Giorno normale' },
+                { value: 'allenamento', label: 'Allenamento' },
+              ]}
+              onChange={(t) => setType.mutate(t)}
+            />
+          </>
+        ) : (
+          <p className="text-sm text-neutral-600">
+            {Math.round(eaten.kcal)} kcal mangiate.{' '}
+            <Link to="/piano" className="font-medium text-green-700">
+              Crea un piano
+            </Link>{' '}
+            per avere target e suggerimenti.
+          </p>
+        )}
+      </div>
+
+      <Weight key={day.date} date={day.date} weight={day.weight} />
+
+      {MEAL_SLOTS.map((slot) => (
+        <MealCard
+          key={`${day.date}-${slot}`}
+          date={day.date}
+          slot={slot}
+          entries={day.entries.filter((e) => e.mealSlot === slot)}
+          options={slots.find((s) => s.slot === slot)?.options ?? []}
+          suggestedId={day.suggestions[slot]}
+          fits={fits.get(slot)}
+        />
+      ))}
+    </>
+  )
+}
+
+function Stat({ label, value, warn }: { label: string; value: number; warn?: boolean }) {
+  return (
+    <div>
+      <p className={warn ? 'text-2xl font-bold text-amber-600' : 'text-2xl font-bold'}>{Math.round(value)}</p>
+      <p className="text-xs text-neutral-500">{label}</p>
+    </div>
+  )
+}
+
+// Quick weigh-in: an input while missing, a single line once logged (tap to change).
+function Weight({ date, weight }: { date: string; weight: DayView['weight'] }) {
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState(weight ? String(weight.weightKg) : '')
+  const save = useSaveWeight(date)
+
+  if (weight && !editing) {
+    return (
+      <button type="button" className="w-full text-left text-sm text-neutral-500" onClick={() => setEditing(true)}>
+        Peso: <b className="text-neutral-800">{weight.weightKg.toLocaleString('it-IT')} kg</b>
+      </button>
+    )
+  }
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    const kg = parseDecimal(value)
+    if (kg) save.mutate({ weightKg: kg }, { onSuccess: () => setEditing(false) })
+  }
+  return (
+    <form onSubmit={submit} className="space-y-1">
+      <div className="flex gap-2">
+        <Input inputMode="decimal" placeholder="Peso di oggi (kg)" value={value} onChange={(e) => setValue(e.target.value)} />
+        <Button type="submit" variant="secondary" disabled={save.isPending}>
+          Salva
+        </Button>
+      </div>
+      {save.error && <p className="text-sm text-red-600">{save.error.message}</p>}
+    </form>
   )
 }
