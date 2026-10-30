@@ -79,7 +79,7 @@ Ogni variazione dello stock genera una riga in **stock_movements** (`product_id`
 Pasti **fissi** nell'MVP, in quest'ordine: colazione, spuntino, pranzo, merenda, cena. Sono un enum nel codice, non una tabella; diventeranno configurabili in futuro.
 
 ### meal_options
-Opzioni **intercambiabili** di uno slot, valide per qualsiasi giorno della settimana (es. "Pranzo A — pasta e tonno"). I totali di kcal e macro sono calcolati dagli item.
+Appartengono a un piano (`plan_id`). Opzioni **intercambiabili** di uno slot, valide per qualsiasi giorno della settimana (es. "Pranzo A — pasta e tonno"). I totali di kcal e macro sono calcolati dagli item.
 
 ### meal_option_items
 `meal_option_id`, `product_id`, `quantity` (in base_unit; la UI accetta anche "2 uova", convertito tramite `piece_size`).
@@ -162,7 +162,7 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 | M0 ✅ | Scaffold progetto, Docker, Tailscale, PWA shell | App vuota raggiungibile dal telefono |
 | M1 ✅ | Catalogo + integrazione Open Food Facts + scanner | Scansiono un prodotto e lo salvo |
 | M2 ✅ | Stock + flusso spesa + movimenti | Il frigo è in app |
-| M3 | Piano: target, opzioni, griglia settimanale dei suggerimenti | La dieta è in app |
+| M3 ✅ | Piano: target, opzioni, griglia settimanale dei suggerimenti | La dieta è in app |
 | M4 | Oggi: diario, consumo opzioni, sgarri, riadattamento, scalo dello stock, pesata | Uso quotidiano |
 | M5 | Storico settimanale + grafico del peso | Vedo l'aderenza al piano |
 
@@ -174,4 +174,6 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 - Stack TS + Bun. In futuro anche `wealth-tracker` migrerà a TS.
 - La schermata Scanner è il flusso spesa: ogni prodotto trovato (o creato) passa alla scelta di quantità e luogo; "Salta" lo lascia solo in catalogo. La quantità si inserisce in confezioni, pezzi o g/ml.
 - Ogni movimento registra anche il luogo, così una rettifica o un consumo si possono annullare sul ripiano giusto.
-- Eliminare un prodotto dal catalogo elimina anche il suo stock e i suoi movimenti.
+- Eliminare un prodotto dal catalogo elimina anche il suo stock e i suoi movimenti, e lo toglie dalle opzioni del piano.
+- Il primo piano creato diventa attivo; eliminando il piano attivo diventa attivo quello aggiornato più di recente.
+- Nella griglia settimanale un giorno è "in linea" se il totale sta entro ±5% del target.

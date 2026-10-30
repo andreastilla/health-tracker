@@ -10,7 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as PianoRouteImport } from './routes/piano'
 import { Route as ScannerRouteImport } from './routes/scanner'
 import { Route as StoricoRouteImport } from './routes/storico'
 import { Route as CatalogoIndexRouteImport } from './routes/catalogo.index'
@@ -18,15 +17,13 @@ import { Route as CatalogoIdRouteImport } from './routes/catalogo.$id'
 import { Route as CatalogoNuovoRouteImport } from './routes/catalogo.nuovo'
 import { Route as InventarioIndexRouteImport } from './routes/inventario.index'
 import { Route as InventarioProductIdRouteImport } from './routes/inventario.$productId'
+import { Route as PianoIndexRouteImport } from './routes/piano.index'
+import { Route as PianoSettimanaRouteImport } from './routes/piano.settimana'
+import { Route as PianoPlanIdOpzioniOptionIdRouteImport } from './routes/piano.$planId.opzioni.$optionId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PianoRoute = PianoRouteImport.update({
-  id: '/piano',
-  path: '/piano',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ScannerRoute = ScannerRouteImport.update({
@@ -64,87 +61,117 @@ const InventarioProductIdRoute = InventarioProductIdRouteImport.update({
   path: '/inventario/$productId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PianoIndexRoute = PianoIndexRouteImport.update({
+  id: '/piano/',
+  path: '/piano/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PianoSettimanaRoute = PianoSettimanaRouteImport.update({
+  id: '/piano/settimana',
+  path: '/piano/settimana',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PianoPlanIdOpzioniOptionIdRoute =
+  PianoPlanIdOpzioniOptionIdRouteImport.update({
+    id: '/piano/$planId/opzioni/$optionId',
+    path: '/piano/$planId/opzioni/$optionId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/piano': typeof PianoRoute
   '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
   '/catalogo/$id': typeof CatalogoIdRoute
   '/catalogo/nuovo': typeof CatalogoNuovoRoute
   '/inventario/$productId': typeof InventarioProductIdRoute
+  '/piano/settimana': typeof PianoSettimanaRoute
   '/catalogo/': typeof CatalogoIndexRoute
   '/inventario/': typeof InventarioIndexRoute
+  '/piano/': typeof PianoIndexRoute
+  '/piano/$planId/opzioni/$optionId': typeof PianoPlanIdOpzioniOptionIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/piano': typeof PianoRoute
   '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
   '/catalogo/$id': typeof CatalogoIdRoute
   '/catalogo/nuovo': typeof CatalogoNuovoRoute
   '/inventario/$productId': typeof InventarioProductIdRoute
+  '/piano/settimana': typeof PianoSettimanaRoute
   '/catalogo': typeof CatalogoIndexRoute
   '/inventario': typeof InventarioIndexRoute
+  '/piano': typeof PianoIndexRoute
+  '/piano/$planId/opzioni/$optionId': typeof PianoPlanIdOpzioniOptionIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/piano': typeof PianoRoute
   '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
   '/catalogo/$id': typeof CatalogoIdRoute
   '/catalogo/nuovo': typeof CatalogoNuovoRoute
   '/inventario/$productId': typeof InventarioProductIdRoute
+  '/piano/settimana': typeof PianoSettimanaRoute
   '/catalogo/': typeof CatalogoIndexRoute
   '/inventario/': typeof InventarioIndexRoute
+  '/piano/': typeof PianoIndexRoute
+  '/piano/$planId/opzioni/$optionId': typeof PianoPlanIdOpzioniOptionIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/piano'
     | '/scanner'
     | '/storico'
     | '/catalogo/$id'
     | '/catalogo/nuovo'
     | '/inventario/$productId'
+    | '/piano/settimana'
     | '/catalogo/'
     | '/inventario/'
+    | '/piano/'
+    | '/piano/$planId/opzioni/$optionId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/piano'
     | '/scanner'
     | '/storico'
     | '/catalogo/$id'
     | '/catalogo/nuovo'
     | '/inventario/$productId'
+    | '/piano/settimana'
     | '/catalogo'
     | '/inventario'
+    | '/piano'
+    | '/piano/$planId/opzioni/$optionId'
   id:
     | '__root__'
     | '/'
-    | '/piano'
     | '/scanner'
     | '/storico'
     | '/catalogo/$id'
     | '/catalogo/nuovo'
     | '/inventario/$productId'
+    | '/piano/settimana'
     | '/catalogo/'
     | '/inventario/'
+    | '/piano/'
+    | '/piano/$planId/opzioni/$optionId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  PianoRoute: typeof PianoRoute
   ScannerRoute: typeof ScannerRoute
   StoricoRoute: typeof StoricoRoute
   CatalogoIdRoute: typeof CatalogoIdRoute
   CatalogoNuovoRoute: typeof CatalogoNuovoRoute
   InventarioProductIdRoute: typeof InventarioProductIdRoute
+  PianoSettimanaRoute: typeof PianoSettimanaRoute
   CatalogoIndexRoute: typeof CatalogoIndexRoute
   InventarioIndexRoute: typeof InventarioIndexRoute
+  PianoIndexRoute: typeof PianoIndexRoute
+  PianoPlanIdOpzioniOptionIdRoute: typeof PianoPlanIdOpzioniOptionIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -154,13 +181,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/piano': {
-      id: '/piano'
-      path: '/piano'
-      fullPath: '/piano'
-      preLoaderRoute: typeof PianoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/scanner': {
@@ -212,19 +232,42 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InventarioProductIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/piano/': {
+      id: '/piano/'
+      path: '/piano'
+      fullPath: '/piano/'
+      preLoaderRoute: typeof PianoIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/piano/settimana': {
+      id: '/piano/settimana'
+      path: '/piano/settimana'
+      fullPath: '/piano/settimana'
+      preLoaderRoute: typeof PianoSettimanaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/piano/$planId/opzioni/$optionId': {
+      id: '/piano/$planId/opzioni/$optionId'
+      path: '/piano/$planId/opzioni/$optionId'
+      fullPath: '/piano/$planId/opzioni/$optionId'
+      preLoaderRoute: typeof PianoPlanIdOpzioniOptionIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  PianoRoute: PianoRoute,
   ScannerRoute: ScannerRoute,
   StoricoRoute: StoricoRoute,
   CatalogoIdRoute: CatalogoIdRoute,
   CatalogoNuovoRoute: CatalogoNuovoRoute,
   InventarioProductIdRoute: InventarioProductIdRoute,
+  PianoSettimanaRoute: PianoSettimanaRoute,
   CatalogoIndexRoute: CatalogoIndexRoute,
   InventarioIndexRoute: InventarioIndexRoute,
+  PianoIndexRoute: PianoIndexRoute,
+  PianoPlanIdOpzioniOptionIdRoute: PianoPlanIdOpzioniOptionIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

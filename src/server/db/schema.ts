@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { integer, real, sqliteTable, text, uniqueIndex, index } from 'drizzle-orm/sqlite-core'
+import { MEAL_SLOTS } from '../../shared/nutrition'
 
 // Single user today; the column exists so going multi-user is a data change, not a rewrite.
 const userId = () => integer('user_id').notNull().default(1)
@@ -78,3 +79,71 @@ export const stockMovements = sqliteTable(
 
 export type StockItem = typeof stockItems.$inferSelect
 export type StockMovement = typeof stockMovements.$inferSelect
+
+export const plans = sqliteTable('plans', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: userId(),
+  name: text('name').notNull(),
+  kcalTarget: real('kcal_target').notNull(),
+  // Added on training days.
+  trainingKcalDelta: real('training_kcal_delta').notNull().default(0),
+  proteinTarget: real('protein_target'),
+  carbsTarget: real('carbs_target'),
+  fatTarget: real('fat_target'),
+  // At most one active plan per user, enforced by the API.
+  isActive: integer('is_active', { mode: 'boolean' }).notNull().default(false),
+  ...timestamps(),
+})
+
+// Interchangeable choices for one meal slot, valid on any weekday.
+export const mealOptions = sqliteTable(
+  'meal_options',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    planId: integer('plan_id')
+      .notNull()
+      .references(() => plans.id, { onDelete: 'cascade' }),
+    mealSlot: text('meal_slot', { enum: MEAL_SLOTS }).notNull(),
+    name: text('name').notNull(),
+    ...timestamps(),
+  },
+  (t) => [index('meal_options_plan_slot').on(t.planId, t.mealSlot)],
+)
+
+export const mealOptionItems = sqliteTable(
+  'meal_option_items',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    mealOptionId: integer('meal_option_id')
+      .notNull()
+      .references(() => mealOptions.id, { onDelete: 'cascade' }),
+    productId: integer('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    // In the product's base_unit.
+    quantity: real('quantity').notNull(),
+  },
+  (t) => [index('meal_option_items_option').on(t.mealOptionId)],
+)
+
+// Weekly suggestion (weekday 1 = Monday): a default, never a constraint.
+export const planSchedule = sqliteTable(
+  'plan_schedule',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    planId: integer('plan_id')
+      .notNull()
+      .references(() => plans.id, { onDelete: 'cascade' }),
+    weekday: integer('weekday').notNull(),
+    mealSlot: text('meal_slot', { enum: MEAL_SLOTS }).notNull(),
+    mealOptionId: integer('meal_option_id')
+      .notNull()
+      .references(() => mealOptions.id, { onDelete: 'cascade' }),
+  },
+  (t) => [uniqueIndex('plan_schedule_cell').on(t.planId, t.weekday, t.mealSlot)],
+)
+
+export type Plan = typeof plans.$inferSelect

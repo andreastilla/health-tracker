@@ -15,6 +15,13 @@
       "when": 1793396483739,
       "tag": "0001_fluffy_chronomancer",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1793396758593,
+      "tag": "0002_lowly_proemial_gods",
+      "breakpoints": true
     }
   ]
 }

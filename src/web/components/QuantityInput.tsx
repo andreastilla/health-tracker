@@ -1,12 +1,7 @@
 import { useState } from 'react'
+import { parseDecimal } from '@/web/lib/num'
 import { unitsFor, type Measured, type QtyUnit } from '@/web/lib/stock'
 import { Input, Segmented } from './ui'
-
-// Accept Italian decimal commas.
-const parse = (v: string) => {
-  const n = Number(v.replace(',', '.'))
-  return v.trim() === '' || !Number.isFinite(n) ? null : n
-}
 
 // Number + unit picker (conf. / pieces / g|ml). Reports the quantity in the product's base unit.
 export function QuantityInput({
@@ -26,7 +21,7 @@ export function QuantityInput({
   const unit = units.find((u) => u.key === unitKey) ?? units[0]
 
   const emit = (t: string, u: QtyUnit) => {
-    const n = parse(t)
+    const n = parseDecimal(t)
     onChange(n === null ? null : Math.round(n * u.size * 10) / 10)
   }
 
