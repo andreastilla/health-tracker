@@ -64,7 +64,7 @@ Tutto TypeScript, runtime **Bun**:
 | `location` | `frigo` \| `dispensa` \| `freezer` |
 | `quantity` | in base_unit |
 
-Ogni variazione dello stock genera una riga in **stock_movements** (`product_id`, `delta`, `reason`: `spesa` \| `consumo` \| `rettifica`, `diary_entry_id` nullable). Serve a capire *cosa abbiamo usato, come e perché*, e permette di annullare un consumo.
+Ogni variazione dello stock genera una riga in **stock_movements** (`product_id`, `location`, `delta`, `reason`: `spesa` \| `consumo` \| `rettifica`, `diary_entry_id` nullable). Serve a capire *cosa abbiamo usato, come e perché*, e permette di annullare un consumo.
 
 ### plans
 | Campo | Note |
@@ -142,6 +142,7 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 
 ### 5.5 Inventario
 - Lista raggruppata per luogo: quantità, numero di confezioni equivalenti, filtro "in esaurimento".
+  - "In esaurimento" guarda il totale del prodotto su tutti i luoghi: sotto 1/4 di confezione, oppure al massimo un pezzo, altrimenti ≤ 100 g/ml. Le righe a 0 compaiono solo in questo filtro (come "Finito").
 - Rettifica manuale della quantità (crea un movimento di tipo `rettifica`).
 - Storico dei movimenti per prodotto.
 
@@ -160,7 +161,7 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 | --- | --- | --- |
 | M0 ✅ | Scaffold progetto, Docker, Tailscale, PWA shell | App vuota raggiungibile dal telefono |
 | M1 ✅ | Catalogo + integrazione Open Food Facts + scanner | Scansiono un prodotto e lo salvo |
-| M2 | Stock + flusso spesa + movimenti | Il frigo è in app |
+| M2 ✅ | Stock + flusso spesa + movimenti | Il frigo è in app |
 | M3 | Piano: target, opzioni, griglia settimanale dei suggerimenti | La dieta è in app |
 | M4 | Oggi: diario, consumo opzioni, sgarri, riadattamento, scalo dello stock, pesata | Uso quotidiano |
 | M5 | Storico settimanale + grafico del peso | Vedo l'aderenza al piano |
@@ -171,3 +172,6 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 - Suggerimento settimanale (`plan_schedule`) non vincolante.
 - Peso corporeo nell'MVP. La tabella `body_weights` appartiene al core, perché la useranno anche gli altri moduli.
 - Stack TS + Bun. In futuro anche `wealth-tracker` migrerà a TS.
+- La schermata Scanner è il flusso spesa: ogni prodotto trovato (o creato) passa alla scelta di quantità e luogo; "Salta" lo lascia solo in catalogo. La quantità si inserisce in confezioni, pezzi o g/ml.
+- Ogni movimento registra anche il luogo, così una rettifica o un consumo si possono annullare sul ripiano giusto.
+- Eliminare un prodotto dal catalogo elimina anche il suo stock e i suoi movimenti.

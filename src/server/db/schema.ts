@@ -37,3 +37,44 @@ export const products = sqliteTable(
 
 export type Product = typeof products.$inferSelect
 export type NewProduct = typeof products.$inferInsert
+
+export const LOCATIONS = ['frigo', 'dispensa', 'freezer'] as const
+export type Location = (typeof LOCATIONS)[number]
+
+// How much of a product sits in one place. Quantity is in the product's base_unit.
+export const stockItems = sqliteTable(
+  'stock_items',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    productId: integer('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    location: text('location', { enum: LOCATIONS }).notNull(),
+    quantity: real('quantity').notNull().default(0),
+    ...timestamps(),
+  },
+  (t) => [uniqueIndex('stock_items_user_product_location').on(t.userId, t.productId, t.location)],
+)
+
+// Append-only log of every stock change: the "what did we use, how and why".
+export const stockMovements = sqliteTable(
+  'stock_movements',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    productId: integer('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    location: text('location', { enum: LOCATIONS }).notNull(),
+    delta: real('delta').notNull(),
+    reason: text('reason', { enum: ['spesa', 'consumo', 'rettifica'] }).notNull(),
+    // Set by consumption from the diary (M4); the FK is added with the diary_entries table.
+    diaryEntryId: integer('diary_entry_id'),
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
+  },
+  (t) => [index('stock_movements_user_product').on(t.userId, t.productId, t.createdAt)],
+)
+
+export type StockItem = typeof stockItems.$inferSelect
+export type StockMovement = typeof stockMovements.$inferSelect

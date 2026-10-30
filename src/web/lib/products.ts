@@ -1,28 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { InferRequestType, InferResponseType } from 'hono/client'
-import { api } from './api'
+import { api, unwrap } from './api'
 
 export type Product = InferResponseType<typeof api.products.$get, 200>[number]
 export type ProductInput = InferRequestType<typeof api.products.$post>['json']
 export type LabelReading = InferResponseType<(typeof api.products)['read-label']['$post'], 200>
 export type BarcodeLookup = InferResponseType<(typeof api.products.barcode)[':code']['$get'], 200>
-
-const ERRORS: Record<string, string> = {
-  barcode_exists: 'Esiste già un prodotto con questo barcode',
-  label_reader_disabled: 'Lettura etichetta non configurata (manca REGOLO_API_KEY)',
-  image_too_large: 'Immagine troppo grande',
-}
-
-// Hono RPC types every status a route can return; keep only the 2xx body and throw on the rest.
-type SuccessBody<R> = R extends { ok: false } ? never : R extends { json(): Promise<infer T> } ? T : never
-
-async function unwrap<R extends { ok: boolean; status: number; json(): Promise<unknown> }>(res: R): Promise<SuccessBody<R>> {
-  if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { error?: unknown }
-    throw new Error(ERRORS[String(body.error)] ?? (typeof body.error === 'string' ? body.error : `Errore ${res.status}`))
-  }
-  return res.json() as Promise<SuccessBody<R>>
-}
 
 export const useProducts = (q: string) =>
   useQuery({
