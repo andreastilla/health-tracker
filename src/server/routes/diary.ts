@@ -70,6 +70,39 @@ const entriesOf = (date: string) =>
     .map(({ entry, product }) => ({ ...entry, product: product?.baseUnit ? product : null }))
 
 export const diaryRoutes = new Hono()
+  // Per-day totals vs target for a date range (inclusive). Days with nothing logged are left out.
+  .get('/history', zValidator('query', z.object({ from: isoDate, to: isoDate })), (c) => {
+    const { from, to } = c.req.valid('query')
+    const totals = db
+      .select({
+        date: diaryEntries.date,
+        kcal: sql<number>`round(sum(${diaryEntries.kcal}), 1)`,
+        protein: sql<number>`round(sum(${diaryEntries.protein}), 1)`,
+        carbs: sql<number>`round(sum(${diaryEntries.carbs}), 1)`,
+        fat: sql<number>`round(sum(${diaryEntries.fat}), 1)`,
+      })
+      .from(diaryEntries)
+      .where(and(eq(diaryEntries.userId, USER_ID), gte(diaryEntries.date, from), lte(diaryEntries.date, to)))
+      .groupBy(diaryEntries.date)
+      .orderBy(asc(diaryEntries.date))
+      .all()
+    const days = new Map(
+      db
+        .select()
+        .from(diaryDays)
+        .where(and(eq(diaryDays.userId, USER_ID), gte(diaryDays.date, from), lte(diaryDays.date, to)))
+        .all()
+        .map((d) => [d.date, d]),
+    )
+    const plan = activePlan()
+    return c.json(
+      totals.map((t) => {
+        const day = days.get(t.date)
+        const dayType: DayType = day?.dayType ?? 'normale'
+        return { ...t, dayType, kcalTarget: day?.kcalTarget ?? (plan ? dayTarget(plan, dayType) : null) }
+      }),
+    )
+  })
   // Everything the "Oggi" screen needs for one date.
   .get('/day/:date', zValidator('param', dateParam), (c) => {
     const { date } = c.req.valid('param')

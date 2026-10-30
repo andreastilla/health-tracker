@@ -77,8 +77,8 @@ function Day({ day }: { day: DayView }) {
             </div>
             <Bar label="Calorie" value={eaten.kcal} target={target.kcal} unit="kcal" />
             <div className="grid grid-cols-3 gap-3">
-              <Bar label="Proteine" value={eaten.protein} target={target.protein} />
-              <Bar label="Carboidrati" value={eaten.carbs} target={target.carbs} />
+              <Bar label="Prot." value={eaten.protein} target={target.protein} />
+              <Bar label="Carb." value={eaten.carbs} target={target.carbs} />
               <Bar label="Grassi" value={eaten.fat} target={target.fat} />
             </div>
             <Segmented

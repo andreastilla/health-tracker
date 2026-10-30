@@ -1,0 +1,92 @@
+import { useState } from 'react'
+import { movingAverage } from '@/shared/stats'
+import type { WeighIn } from '@/web/lib/history'
+
+const W = 340
+const H = 160
+const PAD = { top: 10, right: 8, bottom: 20, left: 32 }
+const day = (date: string) => Date.parse(`${date}T12:00:00Z`) / 86_400_000
+const kg = (n: number) => n.toLocaleString('it-IT', { maximumFractionDigits: 1 })
+const short = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const label = (date: string) => short.format(new Date(`${date}T12:00:00Z`))
+
+// Weigh-ins as dots, 7-day moving average as the line that matters. Tap a point for its values.
+// `weights` may start before `from`: those only feed the average at the left edge.
+export function WeightChart({ weights: all, from, to }: { weights: WeighIn[]; from: string; to: string }) {
+  const [active, setActive] = useState<number | null>(null)
+  const avgAll = movingAverage(all.map((w) => ({ date: w.date, value: w.weightKg })))
+  const shown = all.flatMap((w, i) => (w.date >= from ? [i] : []))
+  const weights = shown.map((i) => all[i]!)
+  const avg = shown.map((i) => avgAll[i]!)
+  if (weights.length === 0) return <p className="text-sm text-neutral-500">Nessuna pesata in questo periodo.</p>
+
+  const values = weights.map((w) => w.weightKg)
+  const lo = Math.floor(Math.min(...values) - 0.5)
+  const hi = Math.ceil(Math.max(...values) + 0.5)
+  const x0 = day(from)
+  const span = Math.max(1, day(to) - x0)
+  const x = (date: string) => PAD.left + ((day(date) - x0) / span) * (W - PAD.left - PAD.right)
+  const y = (v: number) => PAD.top + ((hi - v) / (hi - lo)) * (H - PAD.top - PAD.bottom)
+  const ticks = [lo, (lo + hi) / 2, hi]
+  const line = avg.map((p, i) => `${i ? 'L' : 'M'}${x(p.date).toFixed(1)},${y(p.value).toFixed(1)}`).join('')
+  const sel = active !== null ? { w: weights[active]!, a: avg[active]! } : null
+
+  return (
+    <figure className="space-y-2">
+      <div className="flex items-center gap-4 text-xs text-neutral-500">
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-0.5 w-4 rounded bg-green-600" /> Media 7 giorni
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block size-2 rounded-full bg-neutral-400" /> Pesata
+        </span>
+      </div>
+      <div className="relative">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Andamento del peso">
+          {ticks.map((t) => (
+            <g key={t}>
+              <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} className="stroke-neutral-100" />
+              <text x={PAD.left - 4} y={y(t) + 3} textAnchor="end" className="fill-neutral-400 text-[9px]">
+                {kg(t)}
+              </text>
+            </g>
+          ))}
+          <text x={PAD.left} y={H - 4} className="fill-neutral-400 text-[9px]">
+            {label(from)}
+          </text>
+          <text x={W - PAD.right} y={H - 4} textAnchor="end" className="fill-neutral-400 text-[9px]">
+            {label(to)}
+          </text>
+          {sel && <line x1={x(sel.w.date)} x2={x(sel.w.date)} y1={PAD.top} y2={H - PAD.bottom} className="stroke-neutral-300" />}
+          {weights.map((w) => (
+            <circle key={w.date} cx={x(w.date)} cy={y(w.weightKg)} r={3} className="fill-neutral-400 stroke-white" strokeWidth={1.5} />
+          ))}
+          <path d={line} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" className="stroke-green-600" />
+          {/* Hit targets wider than the marks: one invisible column per weigh-in. */}
+          {weights.map((w, i) => (
+            <rect
+              key={w.date}
+              x={x(w.date) - 8}
+              y={0}
+              width={16}
+              height={H}
+              fill="transparent"
+              onPointerEnter={() => setActive(i)}
+              onClick={() => setActive(i)}
+            />
+          ))}
+        </svg>
+        {sel && (
+          <div className="pointer-events-none absolute top-0 right-0 rounded-md bg-white/95 px-2 py-1 text-xs shadow">
+            <p className="font-medium">{label(sel.w.date)}</p>
+            <p>Pesata {kg(sel.w.weightKg)} kg</p>
+            <p className="text-green-700">Media {kg(sel.a.value)} kg</p>
+          </div>
+        )}
+      </div>
+      <figcaption className="sr-only">
+        {weights.map((w, i) => `${w.date}: ${w.weightKg} kg, media ${avg[i]!.value}`).join('; ')}
+      </figcaption>
+    </figure>
+  )
+}

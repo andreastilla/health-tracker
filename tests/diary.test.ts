@@ -139,3 +139,28 @@ describe('weights API', () => {
     expect((await req('PUT', `/weights/${DATE}`, { weightKg: 5 })).status).toBe(400)
   })
 })
+
+describe('history API', () => {
+  test('sums per day with the snapshotted target', async () => {
+    await req('POST', '/plans', { name: 'P', kcalTarget: 2000 })
+    await req('POST', `/diary/day/${DATE}/entries`, {
+      mealSlot: 'pranzo',
+      items: [
+        { kind: 'product', productId: pasta, quantity: 100 },
+        { kind: 'quick', label: 'Gelato', kcal: 250, protein: 4 },
+      ],
+    })
+    await req('POST', '/diary/day/2026-10-28/entries', { mealSlot: 'cena', items: [{ kind: 'quick', label: 'Pizza', kcal: 900 }] })
+    // Plan changes later: the snapshot keeps the old target for past days.
+    const plans = await json<{ id: number }[]>(req('GET', '/plans'))
+    await req('PUT', `/plans/${plans[0]!.id}`, { name: 'P', kcalTarget: 1800 })
+
+    const history = await json<{ date: string; kcal: number; protein: number; kcalTarget: number }[]>(
+      req('GET', `/diary/history?from=${DATE}&to=2026-11-01`),
+    )
+    expect(history).toEqual([
+      expect.objectContaining({ date: DATE, kcal: 600, protein: 16, kcalTarget: 2000 }),
+      expect.objectContaining({ date: '2026-10-28', kcal: 900, kcalTarget: 2000 }),
+    ])
+  })
+})

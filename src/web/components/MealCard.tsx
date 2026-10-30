@@ -101,11 +101,13 @@ function OptionLine({
       }
     >
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">
-          {option.name}
-          {suggested && <span className="ml-1.5 text-xs font-normal text-green-700">suggerita</span>}
-          {fit?.exceeds && <span className="ml-1.5 text-xs font-normal text-amber-700">sfora</span>}
-        </p>
+        {(suggested || fit?.exceeds) && (
+          <p className="text-xs">
+            {suggested && <span className="mr-2 text-green-700">Suggerita</span>}
+            {fit?.exceeds && <span className="text-amber-700">Sfora il target</span>}
+          </p>
+        )}
+        <p className="truncate text-sm font-medium">{option.name}</p>
         <Macros {...option.totals} />
         <p className="truncate text-xs text-neutral-400">{option.items.map((i) => i.name).join(', ') || 'vuota'}</p>
       </div>

@@ -38,3 +38,22 @@ describe('nutrition helpers', () => {
     expect(ranked.get('cena')!.find((o) => o.id === 3)!.exceeds).toBe(false)
   })
 })
+
+import { movingAverage, onTarget } from '@/shared/stats'
+
+describe('stats', () => {
+  test('moving average uses calendar days, tolerating gaps', () => {
+    const avg = movingAverage([
+      { date: '2026-10-01', value: 80 },
+      { date: '2026-10-03', value: 82 },
+      { date: '2026-10-07', value: 81 },
+      { date: '2026-10-08', value: 79 },
+    ])
+    expect(avg.map((a) => a.value)).toEqual([80, 81, 81, 80.67])
+  })
+
+  test('on target within ±10%', () => {
+    expect(onTarget(2150, 2000)).toBe(true)
+    expect(onTarget(2250, 2000)).toBe(false)
+  })
+})

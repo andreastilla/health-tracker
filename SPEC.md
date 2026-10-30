@@ -1,6 +1,6 @@
 # Health Tracker — Modulo Nutrizione (MVP)
 
-> Stato: bozza · 2026-10-29
+> Stato: MVP completo (M0–M5) · 2026-10-30
 
 ## 1. Obiettivo
 
@@ -166,7 +166,7 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 | M2 ✅ | Stock + flusso spesa + movimenti | Il frigo è in app |
 | M3 ✅ | Piano: target, opzioni, griglia settimanale dei suggerimenti | La dieta è in app |
 | M4 ✅ | Oggi: diario, consumo opzioni, sgarri, riadattamento, scalo dello stock, pesata | Uso quotidiano |
-| M5 | Storico settimanale + grafico del peso | Vedo l'aderenza al piano |
+| M5 ✅ | Storico settimanale + grafico del peso | Vedo l'aderenza al piano |
 
 ## 8. Decisioni
 
@@ -179,5 +179,6 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 - Eliminare un prodotto dal catalogo elimina anche il suo stock e i suoi movimenti, e lo toglie dalle opzioni del piano.
 - Riadattamento: le kcal rimanenti si dividono tra gli slot ancora vuoti in proporzione alla media delle loro opzioni; le opzioni si ordinano per distanza da quella quota. Un'opzione "sfora" se, anche scegliendo l'opzione più leggera in tutti gli altri slot ancora vuoti, si supera il target. In evidenza resta l'opzione suggerita dalla griglia (o, se manca, la più adatta).
 - Modificare la quantità di un'entry di prodotto riscala lo snapshot in proporzione e riscala lo stock; cancellarla rimette lo stock sugli stessi ripiani da cui era stato preso e cancella i movimenti di consumo.
+- Storico: un giorno è "in target" se le kcal stanno entro ±10% del target; il giorno in corso non conta nell'aderenza. La media mobile del peso è su 7 giorni di calendario (non 7 pesate), quindi i buchi pesano meno.
 - Il primo piano creato diventa attivo; eliminando il piano attivo diventa attivo quello aggiornato più di recente.
 - Nella griglia settimanale un giorno è "in linea" se il totale sta entro ±5% del target.

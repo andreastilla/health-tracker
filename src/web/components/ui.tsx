@@ -86,9 +86,9 @@ export function Bar({ label, value, target, unit = 'g' }: { label: string; value
   const over = target !== null && value > target
   return (
     <div className="space-y-1">
-      <div className="flex justify-between text-xs">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
         <span className="text-neutral-500">{label}</span>
-        <span className={over ? 'font-medium text-amber-600' : 'text-neutral-700'}>
+        <span className={cx('whitespace-nowrap', over ? 'font-medium text-amber-600' : 'text-neutral-700')}>
           {Math.round(value)}
           {target ? ` / ${Math.round(target)}` : ''} {unit}
         </span>
