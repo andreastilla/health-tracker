@@ -20,7 +20,7 @@ Utente unico. Lo schema prevede comunque `user_id` sulle tabelle, così la futur
 - Inserimento pasti tramite AI (testo o foto del piatto). Eccezione già fatta: lettura dell'etichetta nutrizionale, §5.6
 - Ricette composte
 - App mobile nativa (si usa la PWA dal browser)
-- Altri moduli: allenamento, abitudini, salute
+- Altri moduli: abitudini, salute (l'allenamento entra nella fase 2, §9)
 
 ## 2. Stack e deploy
 
@@ -167,6 +167,10 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 | M3 ✅ | Piano: target, opzioni, griglia settimanale dei suggerimenti | La dieta è in app |
 | M4 ✅ | Oggi: diario, consumo opzioni, sgarri, riadattamento, scalo dello stock, pesata | Uso quotidiano |
 | M5 ✅ | Storico settimanale + grafico del peso | Vedo l'aderenza al piano |
+| M6 | Profilo, obiettivo e fabbisogno calcolato (§9.1) | L'app sa chi sono e cosa voglio |
+| M7 | Allenamento: esercizi, schede, registro sessioni, progressione (§9.2) | Mi alleno con l'app |
+| M8 | Coach AI: generazione di piano alimentare e scheda come bozze da approvare (§9.3) | L'AI mi costruisce il piano |
+| M9 | Coach AI: revisione settimanale e chat con il contesto dei miei dati (§9.4) | Il piano si adatta a come va |
 
 ## 8. Decisioni
 
@@ -182,3 +186,54 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 - Storico: un giorno è "in target" se le kcal stanno entro ±10% del target; il giorno in corso non conta nell'aderenza. La media mobile del peso è su 7 giorni di calendario (non 7 pesate), quindi i buchi pesano meno.
 - Il primo piano creato diventa attivo; eliminando il piano attivo diventa attivo quello aggiornato più di recente.
 - Nella griglia settimanale un giorno è "in linea" se il totale sta entro ±5% del target.
+
+## 9. Fase 2: profilo, allenamento, coach AI
+
+Obiettivo: l'app non registra soltanto, ma **costruisce e adatta** il piano alimentare e quello di allenamento a partire da chi sono e da come va. Principio: **i numeri li calcola il codice, l'AI propone e motiva, io approvo**.
+
+### 9.1 Profilo (M6)
+Tabella `user_profile` (core, una riga per utente):
+- dati: data di nascita, sesso, altezza; il peso viene da `body_weights` (media mobile);
+- livello di attività fuori dall'allenamento (sedentario … molto attivo);
+- obiettivo: `dimagrire` \| `mantenere` \| `massa` \| `ricomposizione`, con ritmo desiderato (kg/settimana) ed eventuale peso obiettivo;
+- alimentazione: pasti al giorno, cibi esclusi (allergie, intolleranze, non graditi), preferenze, note libere;
+- allenamento: esperienza (principiante/intermedio/avanzato), giorni a settimana, minuti per sessione, dove (palestra, casa, all'aperto), attrezzatura disponibile, infortuni e limitazioni, note libere.
+
+Calcoli deterministici, mostrati con la formula:
+- metabolismo basale con Mifflin-St Jeor, TDEE = BMR × fattore di attività;
+- target kcal dall'obiettivo e dal ritmo (≈ 7700 kcal per kg), con **limiti di sicurezza nel codice**: mai sotto il BMR, perdita massima ~1% del peso a settimana, surplus massimo +15%;
+- macro di default: proteine 1,6–2,2 g/kg in base all'obiettivo, grassi ≥ 0,8 g/kg, il resto carboidrati;
+- delta allenamento stimato dal volume della scheda (sostituisce il valore fisso del piano quando c'è una scheda attiva).
+
+### 9.2 Allenamento (M7)
+Tre tipi: **pesi**, **corpo libero**, **cardio** (corsa e simili).
+
+Modello:
+- `exercises`: nome, tipo (`pesi` \| `corpo_libero` \| `cardio`), gruppi muscolari, attrezzatura richiesta, note tecniche. Catalogo iniziale precaricato (seed), estendibile.
+- `training_programs`: nome, obiettivo, durata in settimane, `is_active` (una attiva), origine (`manuale` \| `ai`).
+- `program_days`: giorni della scheda (es. "A — Spinta"), con giorno della settimana suggerito (non vincolante, come `plan_schedule`).
+- `program_exercises`: per pesi e corpo libero serie, range di ripetizioni, carico o RPE target, recupero; per il cardio durata, distanza, passo o zona di frequenza cardiaca, tipo (fondo lento, ripetute…).
+- `workout_sessions`: data, giorno della scheda (nullable per sessioni libere), durata, fatica percepita (RPE 1–10), note.
+- `workout_sets`: esercizio, numero serie, ripetizioni, carico kg; per il cardio distanza, tempo, FC media.
+
+Flussi:
+- **Allenati oggi**: apro il giorno suggerito, vedo i target e l'ultima volta (carichi e ripetizioni), segno le serie una per una con il timer di recupero.
+- **Progressione** (calcolata dal codice): doppia progressione per i pesi (tutte le serie al massimo del range → carico +2,5 kg, o +5% sui multiarticolari, alla volta successiva); per il corpo libero più ripetizioni, poi una variante più difficile; per il cardio volume settimanale +10% al massimo.
+- Una sessione registrata rende automaticamente il giorno del diario un giorno di `allenamento`.
+- **Storico**: volume settimanale per gruppo muscolare, record personali, km a settimana e passo medio.
+
+### 9.3 Coach AI: generazione (M8)
+- Provider: **Regolo** (UE, zero data retention), stesso client OpenAI-compatibile della lettura etichette. Modello da scegliere con un benchmark su casi reali (qualità del piano, rispetto dei vincoli, tempi); per la pianificazione il ragionamento può restare attivo, perché non serve una risposta immediata.
+- I dati partono **solo quando lo chiedo io** (pulsante); ogni invio è registrato.
+- Input: profilo, target calcolati (§9.1), catalogo prodotti con valori, stock attuale, storico recente (aderenza, peso), catalogo esercizi, sessioni recenti.
+- Output: **JSON strutturato** validato con zod, che riferisce **solo ID esistenti** (prodotti, esercizi), più una spiegazione in italiano. Il server poi:
+  - ricalcola kcal e macro dai dati veri (non si fida dei numeri del modello);
+  - verifica i vincoli: target e limiti di sicurezza, cibi esclusi, attrezzatura, giorni e minuti disponibili, infortuni dichiarati;
+  - se qualcosa non torna, richiede una correzione al modello (massimo 2 tentativi), altrimenti mostra la bozza con gli avvisi.
+- Se servono prodotti che non ho in catalogo, la proposta li elenca come "da aggiungere" invece di inventare valori nutrizionali.
+- Le proposte sono salvate in `ai_proposals` (tipo, input inviato, output, stato `bozza` \| `approvata` \| `scartata`). Approvare crea un nuovo piano alimentare e/o una nuova scheda e li rende attivi; quelli vecchi restano consultabili.
+
+### 9.4 Coach AI: revisione e chat (M9)
+- **Revisione settimanale** (la lancio io, con promemoria in Oggi la domenica): legge aderenza, andamento del peso rispetto al ritmo atteso, sessioni fatte e saltate, progressione dei carichi, RPE. Propone modifiche puntuali (target, opzioni da sostituire, esercizi, volumi) come diff da approvare, con la motivazione.
+- **Chat** con il contesto dei miei dati (es. "stasera sono fuori a cena, come sistemo la giornata?", "mi fa male la spalla, cosa cambio?"): risponde e, se serve, prepara una proposta approvabile con lo stesso flusso.
+- L'app non è un consulto medico: con condizioni mediche, infortuni seri o obiettivi estremi l'AI lo dice e i limiti di sicurezza del codice restano comunque attivi.
