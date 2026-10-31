@@ -5,6 +5,7 @@ import { coachMessages } from '../db/schema'
 import { userContext } from './context'
 import { chat, type ChatMessage } from './llm'
 import { startProposal } from './proposals'
+import { proposalBlock } from './limits'
 import { reviewFacts } from './review'
 
 const USER_ID = 1
@@ -57,10 +58,23 @@ export async function sendMessage(content: string, fetchFn?: typeof fetch) {
   ]
   const reply = await chat(messages, { thinking: false, maxTokens: 1200, timeoutMs: 120_000, fetchFn })
   const { text, action: act } = splitAction(reply)
-  const proposal = act ? startProposal(act.kind, act.request, 'chat') : null
+  // A change suggested by the chat respects the same limits as the buttons.
+  const blocked = act ? proposalBlock() : null
+  const proposal = act && !blocked ? startProposal(act.kind, act.request, 'chat') : null
   return db
     .insert(coachMessages)
-    .values({ userId: USER_ID, role: 'assistant', content: text || '…', proposalId: proposal?.id ?? null })
+    .values({
+      userId: USER_ID,
+      role: 'assistant',
+      content:
+        (text || '…') +
+        (blocked === 'coach_busy'
+          ? '\n\n(Non preparo la bozza ora: ce n\'è già una in preparazione. Chiedimelo di nuovo tra un paio di minuti.)'
+          : blocked === 'coach_daily_limit'
+            ? '\n\n(Per oggi è stato raggiunto il limite di proposte: chiedimelo di nuovo domani.)'
+            : ''),
+      proposalId: proposal?.id ?? null,
+    })
     .returning()
     .get()
 }

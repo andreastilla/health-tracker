@@ -70,3 +70,6 @@ export const useChat = () =>
 export const useSendMessage = () => useCoachMutation(async (message: string) => unwrap(await c.chat.$post({ json: { message } })))
 
 export const useClearChat = () => useCoachMutation(async () => unwrap(await c.chat.$delete()))
+
+// True while the coach is preparing something: new requests wait (the server refuses them anyway).
+export const useCoachBusy = () => useProposals().data?.some((p) => p.status === 'in_corso') ?? false

@@ -1,7 +1,7 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Button, Chips, TextArea } from '@/web/components/ui'
-import { KIND_LABELS, STATUS_LABELS, useCoachStatus, useProposals, useRequestProposal, useReviewFacts, useStartReview, type ProposalKind } from '@/web/lib/coach'
+import { KIND_LABELS, STATUS_LABELS, useCoachBusy, useCoachStatus, useProposals, useRequestProposal, useReviewFacts, useStartReview, type ProposalKind } from '@/web/lib/coach'
 
 export const Route = createFileRoute('/coach/')({ component: CoachHome })
 
@@ -30,6 +30,9 @@ function CoachHome() {
 
       {status.data?.enabled && status.data.hasTargets && (
         <>
+          {status.data.proposalsLeftToday <= 3 && (
+            <p className="text-xs text-amber-600">Proposte del coach rimaste oggi: {status.data.proposalsLeftToday}.</p>
+          )}
           <p className="text-sm text-neutral-500">
             Il coach usa il tuo profilo, i target calcolati, il catalogo, lo storico e gli allenamenti. Propone una bozza: niente cambia finché non approvi.
           </p>
@@ -81,6 +84,7 @@ function CoachHome() {
 function Ask({ kind, placeholder }: { kind: ProposalKind; placeholder: string }) {
   const [request, setRequest] = useState('')
   const ask = useRequestProposal()
+  const busy = useCoachBusy()
   const navigate = useNavigate()
   return (
     <div className="space-y-2 rounded-2xl bg-neutral-50 p-4">
@@ -89,10 +93,10 @@ function Ask({ kind, placeholder }: { kind: ProposalKind; placeholder: string })
       {ask.error && <p className="text-sm text-red-600">{ask.error.message}</p>}
       <Button
         className="w-full"
-        disabled={ask.isPending}
+        disabled={ask.isPending || busy}
         onClick={() => ask.mutate({ kind, request: request.trim() || null }, { onSuccess: (p) => navigate({ to: '/coach/$id', params: { id: String(p.id) } }) })}
       >
-        Proponi {kind === 'scheda' ? 'una scheda' : 'un piano'}
+        {busy ? 'Coach al lavoro…' : `Proponi ${kind === 'scheda' ? 'una scheda' : 'un piano'}`}
       </Button>
     </div>
   )
@@ -105,6 +109,7 @@ function Review() {
   const [kinds, setKinds] = useState<string[]>(['piano_alimentare', 'scheda'])
   // Proposals started from this card: their progress is shown right here, not only in the list below.
   const [started, setStarted] = useState<number[]>([])
+  const busy = useCoachBusy()
   const [request, setRequest] = useState('')
   if (!f) return null
   const w = f.lastWeek
@@ -151,7 +156,7 @@ function Review() {
       {started.length > 0 && <Started ids={started} />}
       <Button
         className="w-full"
-        disabled={!kinds.length || start.isPending}
+        disabled={!kinds.length || start.isPending || busy}
         onClick={() =>
           start.mutate(
             { kinds: kinds as ProposalKind[], request: request.trim() || null },
@@ -164,7 +169,7 @@ function Review() {
           )
         }
       >
-        {start.isPending ? 'Avvio…' : started.length ? 'Avvia di nuovo' : 'Avvia revisione'}
+        {start.isPending ? 'Avvio…' : busy ? 'In preparazione…' : started.length ? 'Avvia di nuovo' : 'Avvia revisione'}
       </Button>
     </div>
   )

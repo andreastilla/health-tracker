@@ -1,26 +1,19 @@
 import { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
-import { and, desc, eq, lt, sql } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
 import { db } from '../db/client'
 import { aiProposals, coachMessages } from '../db/schema'
 import { profileSnapshot } from '../profile'
 import { coachConfig, isCoachEnabled } from '../coach/llm'
 import { approve, getProposal, startProposal } from '../coach/proposals'
 import { reviewFacts } from '../coach/review'
+import { COACH_LIMITS, chatToday, coachBusy, expireStale, proposalBlock, proposalsToday } from '../coach/limits'
 import { listMessages, sendMessage } from '../coach/chat'
 
 const USER_ID = 1
 const idParam = z.object({ id: z.coerce.number().int().positive() })
 const KINDS = ['piano_alimentare', 'scheda'] as const
-
-// A generation that never came back (server restart, provider hang) should not spin forever.
-const expireStale = () =>
-  db
-    .update(aiProposals)
-    .set({ status: 'errore', error: 'Tempo scaduto', updatedAt: sql`(unixepoch())` })
-    .where(and(eq(aiProposals.status, 'in_corso'), lt(aiProposals.createdAt, sql`(unixepoch() - 900)`)))
-    .run()
 
 // Light rows for lists: no prompt or raw reply.
 const listFields = {
@@ -50,6 +43,8 @@ export const coachRoutes = new Hono()
       hasProfile: !!profile,
       hasTargets: !!targets,
       lastReviewAt: lastReview?.at ?? null,
+      busy: coachBusy(),
+      proposalsLeftToday: Math.max(0, COACH_LIMITS.proposalsPerDay - proposalsToday()),
     })
   })
   .get('/proposals', (c) => {
@@ -64,6 +59,8 @@ export const coachRoutes = new Hono()
   .post('/proposals', zValidator('json', z.object({ kind: z.enum(KINDS), request: z.string().trim().max(1000).nullish() })), (c) => {
     if (!isCoachEnabled()) return c.json({ error: 'coach_disabled' }, 503)
     if (!profileSnapshot().targets) return c.json({ error: 'profile_incomplete' }, 400)
+    const blocked = proposalBlock()
+    if (blocked) return c.json({ error: blocked }, 429)
     const { kind, request } = c.req.valid('json')
     return c.json(startProposal(kind, request || null), 202)
   })
@@ -86,6 +83,8 @@ export const coachRoutes = new Hono()
     if (!isCoachEnabled()) return c.json({ error: 'coach_disabled' }, 503)
     if (!profileSnapshot().targets) return c.json({ error: 'profile_incomplete' }, 400)
     const { kinds, request } = c.req.valid('json')
+    const blocked = proposalBlock(new Set(kinds).size)
+    if (blocked) return c.json({ error: blocked }, 429)
     const facts = reviewFacts()
     return c.json(
       [...new Set(kinds)].map((k) => startProposal(k, request || null, 'revisione', facts)),
@@ -97,6 +96,7 @@ export const coachRoutes = new Hono()
   .get('/chat', (c) => c.json(listMessages()))
   .post('/chat', zValidator('json', z.object({ message: z.string().trim().min(1).max(2000) })), async (c) => {
     if (!isCoachEnabled()) return c.json({ error: 'coach_disabled' }, 503)
+    if (chatToday() >= COACH_LIMITS.chatPerDay) return c.json({ error: 'coach_chat_limit' }, 429)
     try {
       return c.json(await sendMessage(c.req.valid('json').message), 200)
     } catch (e) {
