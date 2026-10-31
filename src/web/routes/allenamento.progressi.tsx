@@ -1,9 +1,9 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { WeekPicker, shortDate as fmt } from '@/web/components/WeekPicker'
 import { addDays, mondayOf } from '@/shared/nutrition'
-import { todayISO } from '@/web/lib/diary'
-import { useTrainingStats } from '@/web/lib/training'
+import { formatDay, todayISO } from '@/web/lib/diary'
+import { useTrainingStats, useTrainingToday } from '@/web/lib/training'
 
 export const Route = createFileRoute('/allenamento/progressi')({
   component: Progress,
@@ -73,6 +73,36 @@ function Progress() {
           )}
         </>
       )}
+      <RecentSessions />
     </section>
+  )
+}
+
+// Last sessions, newest first (moved here from Oggi, which stays on one screen).
+function RecentSessions() {
+  const { data } = useTrainingToday(todayISO())
+  const recent = data?.recent ?? []
+  return (
+    <div className="space-y-2">
+      <h2 className="text-xs font-semibold tracking-wider text-neutral-500 uppercase">Ultime sessioni</h2>
+      {recent.length === 0 ? (
+        <p className="text-sm text-neutral-500">Ancora nessuna sessione.</p>
+      ) : (
+        <ul className="divide-y divide-neutral-200 rounded-2xl bg-neutral-50 px-4">
+          {recent.map((s) => (
+            <li key={s.id}>
+              <Link to="/allenamento/sessione/$id" params={{ id: String(s.id) }} className="flex items-baseline justify-between gap-3 py-3 text-sm">
+                <span className="min-w-0 truncate">
+                  <b className="font-medium">{s.label}</b> <span className="text-neutral-500">· {formatDay(s.date)}</span>
+                </span>
+                <span className="shrink-0 text-neutral-500">
+                  {s.finishedAt ? `${Math.round(s.durationMin ?? 0)}′${s.rpe ? ` · RPE ${s.rpe}` : ''}` : 'in corso'}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }

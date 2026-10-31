@@ -81,27 +81,30 @@ export const useFinishSession = (sessionId: number) =>
 export const useDeleteSession = () => useTrainingMutation(async (sessionId: number) => unwrap(await t.sessions[':id'].$delete(id(sessionId))))
 
 // "3×6–10 @ 60 kg · rec 90 s" / "30 min · 5 km · 6:00/km · Z2"
-export function targetLabel(e: Partial<ProgramDay['exercises'][number]> & { exercise: { kind: string } }) {
-  if (e.exercise.kind === 'cardio') {
-    return [
-      e.cardioType,
-      e.durationMin && `${e.durationMin} min`,
-      e.distanceKm && `${e.distanceKm} km`,
-      e.targetPace,
-      e.hrZone && `Z${e.hrZone}`,
-    ]
+type Prescribed = {
+  sets?: number | null
+  repsMin?: number | null
+  repsMax?: number | null
+  targetLoadKg?: number | null
+  targetRpe?: number | null
+  restSec?: number | null
+  durationMin?: number | null
+  distanceKm?: number | null
+  targetPace?: string | null
+  hrZone?: number | null
+  cardioType?: string | null
+}
+
+// Compact prescription used everywhere: "3×8–12 · 60 kg · 90″", "3 serie · 45″", cardio "fondo lento · 20′ · 5 km · Z2".
+export function targetLabel(e: Prescribed & { exercise: { kind: string } }) {
+  if (e.exercise.kind === 'cardio')
+    return [e.cardioType, e.durationMin && `${e.durationMin}′`, e.distanceKm && `${e.distanceKm} km`, e.targetPace, e.hrZone && `Z${e.hrZone}`]
       .filter(Boolean)
       .join(' · ')
-  }
-  const reps = e.repsMin && e.repsMax && e.repsMin !== e.repsMax ? `${e.repsMin}–${e.repsMax}` : (e.repsMax ?? e.repsMin ?? '?')
-  return [
-    `${e.sets ?? '?'}×${reps}`,
-    e.targetLoadKg ? `@ ${e.targetLoadKg} kg` : null,
-    e.targetRpe ? `RPE ${e.targetRpe}` : null,
-    e.restSec ? `rec ${e.restSec} s` : null,
-  ]
+  const reps = e.repsMin && e.repsMax && e.repsMin !== e.repsMax ? `${e.repsMin}–${e.repsMax}` : (e.repsMax ?? e.repsMin ?? null)
+  return [reps ? `${e.sets ?? '?'}×${reps}` : `${e.sets ?? '?'} serie`, e.targetLoadKg && `${e.targetLoadKg} kg`, e.targetRpe && `RPE ${e.targetRpe}`, e.restSec && `${e.restSec}″`]
     .filter(Boolean)
-    .join(' ')
+    .join(' · ')
 }
 
 export const useSwap = (sessionId: number) =>

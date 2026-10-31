@@ -251,6 +251,12 @@ Versioni e luoghi (dal 2026-10-31):
 - **Alternative calcolate dal codice**: ogni esercizio ha uno schema di movimento (`pattern`: squat, hinge, affondo, glutei, spinta/tirata orizzontale e verticale, spalle, bicipiti, tricipiti, polpacci, core, condizionamento, corsa, cardio). All'inizio della sessione si sceglie il luogo e ogni esercizio non fattibile lì viene sostituito dal primo dello stesso schema fattibile (stesso tipo, poi stessa natura multi/monoarticolare); "Cambia esercizio" mostra tutte le alternative. Le sostituzioni manuali sono salvate nella sessione (`swaps`).
 - Il coach costruisce le tre versioni; il codice rifiuta versioni sovrapposte, non annidate, troppo corte (< 60% del tempo) o troppo lunghe (> 125%), ed esercizi non fattibili in nessun luogo; segnala i luoghi in cui un esercizio non ha alternative.
 
+**Allenamento → Oggi** (una schermata, dal 2026-11-01) mostra uno solo di tre stati:
+- *nulla fatto oggi*: tempo (Corto/Medio/Lungo con i minuti) e luogo, una card grande con la giornata (consigliata o scelta dai chip dei giorni) con gli esercizi del luogo e "Inizia"; "Sessione libera" come link;
+- *sessione in corso*: solo "Riprendi" (con versione, luogo e serie fatte) e "Annulla sessione";
+- *fatto oggi*: riepilogo (durata, fatica, kcal), "Vedi la sessione" e un discreto "Allenati di nuovo".
+Il server non apre una seconda sessione se quella di oggi è ancora aperta: "Inizia" riapre quella. Le ultime sessioni stanno in Statistiche. Prescrizione compatta ovunque: "3×8–12 · 90″", "3 serie · 45″".
+
 Decisioni M7:
 - Giorno suggerito: quello assegnato al giorno della settimana; altrimenti il successivo all'ultimo giorno fatto (rotazione); altrimenti il primo.
 - Una sessione si crea quando la inizio e le serie si salvano una per una (niente perso se il telefono si blocca). La durata vuota = tempo trascorso dall'inizio.

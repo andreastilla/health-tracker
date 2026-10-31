@@ -1,164 +1,245 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { Button, Segmented } from '@/web/components/ui'
+import { Screen } from '@/web/components/Pager'
+import { Button, Metric, Segmented } from '@/web/components/ui'
 import { LEVELS, LEVEL_LABELS, PLACE_LABELS, inLevel, type Level, type Place } from '@/shared/training'
-import { formatDay, todayISO } from '@/web/lib/diary'
+import { todayISO } from '@/web/lib/diary'
 import { WEEKDAYS } from '@/web/lib/plans'
-import { targetLabel, usePlaceResolver, useStartSession, useTrainingToday, type ProgramDay } from '@/web/lib/training'
+import {
+  targetLabel,
+  useDeleteSession,
+  usePlaceResolver,
+  useStartSession,
+  useTrainingToday,
+  type ProgramDay,
+  type TrainingToday,
+} from '@/web/lib/training'
 
 export const Route = createFileRoute('/allenamento/')({ component: TrainingHome })
 
+type Session = TrainingToday['sessions'][number]
+
+/*
+  Today, on one screen, in exactly one of three states:
+  - a session is in progress → only "Riprendi" (no way to start another one);
+  - today's training is done → a summary, with a discreet "Allenati di nuovo";
+  - nothing yet → pick time and place, then one big day card with "Inizia".
+*/
 function TrainingHome() {
   const date = todayISO()
   const { data, isLoading } = useTrainingToday(date)
-  const navigate = useNavigate()
-  const start = useStartSession()
-  // Chosen once, used by every "Inizia": how long and where.
-  const [level, setLevel] = useState<Level>(2)
-  const [place, setPlace] = useState<Place | null>(null)
-  const begin = (programDayId: number | null) =>
-    start.mutate(
-      { date, programDayId, level, place: place ?? (data?.places[0] as Place | undefined) ?? null },
-      { onSuccess: (s) => navigate({ to: '/allenamento/sessione/$id', params: { id: String(s.id) } }) },
-    )
+  const [again, setAgain] = useState(false)
 
   if (isLoading || !data) return <p className="text-sm text-neutral-500">Caricamento…</p>
-  const { program, suggestedDayId, sessions, recent, places, estimates, levelMinutes } = data
-  const where = place ?? (places[0] as Place | undefined) ?? null
+  const { program, sessions } = data
   const open = sessions.find((s) => !s.finishedAt)
-  const suggested = program?.days.find((d) => d.id === suggestedDayId)
-  const others = program?.days.filter((d) => d.id !== suggestedDayId) ?? []
+  const done = sessions.filter((s) => s.finishedAt)
+
+  const programLink = program ? (
+    <Link to="/allenamento/schede" className="min-w-0 shrink truncate rounded-full bg-neutral-100 px-4 py-2 text-xs font-bold tracking-wide uppercase">
+      {program.program.name}
+    </Link>
+  ) : undefined
 
   return (
-    <section className="space-y-5">
-      <h1>Oggi</h1>
-
-      {open && (
-        <Link
-          to="/allenamento/sessione/$id"
-          params={{ id: String(open.id) }}
-          className="block rounded-full bg-accent-600 py-4 text-center text-sm font-bold tracking-wide text-white uppercase"
-        >
-          Riprendi: {open.label} →
-        </Link>
-      )}
-
-      {!program ? (
-        <div className="space-y-2 rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">
-          <p>Nessuna scheda attiva.</p>
-          <Link to="/allenamento/schede/$id" params={{ id: 'nuova' }} className="font-medium text-accent-700">
-            Crea una scheda →
-          </Link>
-        </div>
+    <Screen title="Oggi" action={programLink}>
+      {open ? (
+        <InProgress session={open} />
+      ) : done.length && !again ? (
+        <Done sessions={done} onAgain={() => setAgain(true)} />
+      ) : !program ? (
+        <NoProgram date={date} />
       ) : (
-        <>
-          <p className="text-sm text-neutral-500">
-            Scheda <b className="text-neutral-800">{program.program.name}</b> · oggi {formatDay(date)}
-          </p>
-          <div className="space-y-2 rounded-2xl bg-neutral-50 p-4">
-            <p className="text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">Quanto tempo hai?</p>
-            <Segmented
-              value={String(level)}
-              options={LEVELS.map((l) => ({ value: String(l.value), label: `${l.label} ~${levelMinutes[l.value]}'` }))}
-              onChange={(v) => setLevel(Number(v) as Level)}
-            />
-            {places.length > 1 && (
-              <>
-                <p className="pt-1 text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">Dove ti alleni oggi?</p>
-                <Segmented
-                  value={where ?? ''}
-                  options={(places as Place[]).map((p) => ({ value: p, label: PLACE_LABELS[p] }))}
-                  onChange={(v) => setPlace(v as Place)}
-                />
-              </>
-            )}
-          </div>
-          {suggested && (
-            <DayCard day={suggested} level={level} place={where} minutes={estimates[suggested.id]?.[level]} highlight onStart={() => begin(suggested.id)} disabled={start.isPending} />
-          )}
-          {others.length > 0 && (
-            <details>
-              <summary className="cursor-pointer py-1 text-sm text-neutral-500">Altri giorni ({others.length})</summary>
-              <div className="space-y-2 pt-1">
-                {others.map((d) => (
-                  <DayCard key={d.id} day={d} level={level} place={where} minutes={estimates[d.id]?.[level]} onStart={() => begin(d.id)} disabled={start.isPending} />
-                ))}
-              </div>
-            </details>
-          )}
-        </>
+        <Plan data={data} date={date} />
       )}
+    </Screen>
+  )
+}
 
-      <Button variant="secondary" className="w-full" disabled={start.isPending} onClick={() => begin(null)}>
+function InProgress({ session }: { session: Session }) {
+  const remove = useDeleteSession()
+  return (
+    <div className="flex flex-1 flex-col gap-3">
+      <div className="space-y-4 rounded-3xl bg-neutral-50 p-5 ring-1 ring-accent-200">
+        <p className="text-[11px] font-bold tracking-wider text-accent-600 uppercase">In corso</p>
+        <p className="font-display text-4xl leading-none font-extrabold uppercase">{session.label}</p>
+        <p className="text-xs font-semibold tracking-wider text-neutral-500 uppercase">
+          {[LEVEL_LABELS[session.level as Level], session.place && PLACE_LABELS[session.place]].filter(Boolean).join(' · ')}
+        </p>
+        <Metric value={session.setCount} label={session.setCount === 1 ? 'serie fatta' : 'serie fatte'} />
+      </div>
+      <Link
+        to="/allenamento/sessione/$id"
+        params={{ id: String(session.id) }}
+        className="mt-auto block rounded-full bg-accent-600 py-4 text-center text-base font-bold tracking-wide text-white uppercase"
+      >
+        Riprendi
+      </Link>
+      <button
+        type="button"
+        className="py-1 text-center text-sm text-neutral-500"
+        disabled={remove.isPending}
+        onClick={() => confirm('Annullare la sessione? Le serie segnate vanno perse.') && remove.mutate(session.id)}
+      >
+        Annulla sessione
+      </button>
+    </div>
+  )
+}
+
+function Done({ sessions, onAgain }: { sessions: Session[]; onAgain: () => void }) {
+  const s = sessions.at(-1)!
+  const kcal = sessions.reduce((sum, x) => sum + (x.kcalEst ?? 0), 0)
+  return (
+    <div className="flex flex-1 flex-col gap-3">
+      <div className="space-y-4 rounded-3xl bg-neutral-50 p-5">
+        <p className="text-[11px] font-bold tracking-wider text-accent-600 uppercase">Fatto oggi ✓</p>
+        <p className="font-display text-4xl leading-none font-extrabold uppercase">{sessions.length > 1 ? `${sessions.length} sessioni` : s.label}</p>
+        <div className="grid grid-cols-3 gap-3">
+          <Metric value={Math.round(sessions.reduce((sum, x) => sum + (x.durationMin ?? 0), 0))} unit="min" label="Durata" />
+          <Metric value={s.rpe ?? '—'} label="Fatica" />
+          <Metric value={kcal ? Math.round(kcal) : '—'} label="Kcal stimate" />
+        </div>
+      </div>
+      <Link to="/allenamento/sessione/$id" params={{ id: String(s.id) }} className="block rounded-full bg-neutral-100 py-3.5 text-center text-sm font-bold tracking-wide uppercase">
+        Vedi la sessione
+      </Link>
+      <button type="button" className="mt-auto py-1 text-center text-sm text-neutral-500" onClick={onAgain}>
+        Allenati di nuovo
+      </button>
+    </div>
+  )
+}
+
+function NoProgram({ date }: { date: string }) {
+  const navigate = useNavigate()
+  const start = useStartSession()
+  return (
+    <div className="flex flex-1 flex-col gap-3">
+      <div className="space-y-2 rounded-3xl bg-neutral-50 p-5 text-sm text-neutral-600">
+        <p>Nessuna scheda attiva.</p>
+        <p>
+          Chiedila al coach (bolla in basso) oppure{' '}
+          <Link to="/allenamento/schede/$id" params={{ id: 'nuova' }} className="font-semibold text-accent-700">
+            creane una a mano
+          </Link>
+          .
+        </p>
+      </div>
+      <Button
+        variant="secondary"
+        className="mt-auto w-full"
+        disabled={start.isPending}
+        onClick={() =>
+          start
+            .mutateAsync({ date, programDayId: null })
+            .then((s) => navigate({ to: '/allenamento/sessione/$id', params: { id: String(s.id) } }))
+            .catch(() => {})
+        }
+      >
         Sessione libera
       </Button>
-      {start.error && <p className="text-sm text-red-600">{start.error.message}</p>}
+    </div>
+  )
+}
 
-      <div>
-        <h2 className="mb-1 text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">Ultime sessioni</h2>
-        {recent.length === 0 ? (
-          <p className="text-sm text-neutral-500">Ancora nessuna sessione.</p>
-        ) : (
-          <ul className="divide-y divide-neutral-200">
-            {recent.map((s) => (
-              <li key={s.id}>
-                <Link to="/allenamento/sessione/$id" params={{ id: String(s.id) }} className="flex items-baseline justify-between py-2.5 text-sm">
-                  <span>
-                    <b className="font-medium">{s.label}</b> <span className="text-neutral-400">· {formatDay(s.date)}</span>
-                  </span>
-                  <span className="text-neutral-500">
-                    {s.finishedAt ? `${Math.round(s.durationMin ?? 0)} min${s.rpe ? ` · RPE ${s.rpe}` : ''}` : 'in corso'}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+function Plan({ data, date }: { data: TrainingToday; date: string }) {
+  const navigate = useNavigate()
+  const start = useStartSession()
+  const { program, suggestedDayId, places, estimates, levelMinutes } = data
+  const days = program!.days
+  const [level, setLevel] = useState<Level>(2)
+  const [chosenPlace, setPlace] = useState<Place | null>(null)
+  const [dayId, setDayId] = useState<number | null>(null)
+  const place = chosenPlace ?? (places[0] as Place | undefined) ?? null
+  const day = days.find((d) => d.id === (dayId ?? suggestedDayId)) ?? days[0]
+  // mutateAsync, not mutate's onSuccess: once the session exists this card unmounts (the page
+  // switches to "In corso") and a per-call onSuccess would never fire.
+  const begin = (programDayId: number | null) =>
+    start
+      .mutateAsync({ date, programDayId, level, place })
+      .then((s) => navigate({ to: '/allenamento/sessione/$id', params: { id: String(s.id) } }))
+      .catch(() => {})
+
+  return (
+    <>
+      <Segmented
+        value={String(level)}
+        options={LEVELS.map((l) => ({ value: String(l.value), label: `${l.label} ${levelMinutes[l.value]}′` }))}
+        onChange={(v) => setLevel(Number(v) as Level)}
+      />
+      {places.length > 1 && place && (
+        <Segmented value={place} options={(places as Place[]).map((p) => ({ value: p, label: PLACE_LABELS[p] }))} onChange={(v) => setPlace(v as Place)} />
+      )}
+      {day && (
+        <DayCard
+          day={day}
+          suggested={day.id === suggestedDayId}
+          level={level}
+          place={place}
+          minutes={estimates[day.id]?.[level]}
+          onStart={() => begin(day.id)}
+          disabled={start.isPending}
+        />
+      )}
+      {/* Other days: a tap swaps the card, no expanding lists. */}
+      <div className="flex items-center gap-2 overflow-x-auto">
+        {days.length > 1 &&
+          days.map((d, i) => (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => setDayId(d.id)}
+              className={
+                d.id === day?.id
+                  ? 'shrink-0 rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs font-bold text-white uppercase'
+                  : 'shrink-0 rounded-full bg-neutral-100 px-3.5 py-1.5 text-xs font-semibold text-neutral-600 uppercase'
+              }
+            >
+              {d.weekday ? WEEKDAYS[d.weekday - 1]!.slice(0, 3) : `G${i + 1}`}
+            </button>
+          ))}
+        <button type="button" className="ml-auto shrink-0 text-xs font-semibold text-neutral-500" disabled={start.isPending} onClick={() => begin(null)}>
+          Sessione libera
+        </button>
       </div>
-    </section>
+      {start.error && <p className="text-sm text-red-600">{start.error.message}</p>}
+    </>
   )
 }
 
 function DayCard({
   day,
+  suggested,
   level,
   place,
   minutes,
-  highlight,
   onStart,
   disabled,
 }: {
   day: ProgramDay
+  suggested: boolean
   level: Level
   place: Place | null
   minutes?: number
-  highlight?: boolean
   onStart: () => void
   disabled?: boolean
 }) {
   const rows = day.exercises.filter((e) => inLevel(e, level))
   const resolved = usePlaceResolver(place)(rows.map((e) => ({ exerciseId: e.exerciseId, name: e.exercise.name })))
-  const meta = [day.weekday && WEEKDAYS[day.weekday - 1], `${LEVEL_LABELS[level]}${minutes ? ` · ~${minutes}'` : ''}`].filter(Boolean).join(' · ')
+  const meta = [suggested ? 'Consigliato oggi' : day.weekday && WEEKDAYS[day.weekday - 1], minutes && `~${minutes}′`].filter(Boolean).join(' · ')
   return (
-    <div className={highlight ? 'space-y-4 rounded-3xl bg-neutral-50 p-5 ring-1 ring-accent-200' : 'space-y-3 rounded-2xl bg-neutral-50 p-4'}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          {highlight && <p className="text-[11px] font-bold tracking-wider text-accent-600 uppercase">Allenamento di oggi</p>}
-          <p className={highlight ? 'font-display text-4xl leading-none font-extrabold uppercase' : 'font-display text-2xl leading-none font-extrabold uppercase'}>{day.name}</p>
-          <p className="mt-1 text-xs font-semibold tracking-wider text-neutral-500 uppercase">{meta}</p>
-        </div>
-        {!highlight && (
-          <Button className="shrink-0 px-4 py-2" disabled={disabled || !rows.length} onClick={onStart}>
-            Inizia
-          </Button>
-        )}
+    <div className="flex min-h-0 flex-1 flex-col gap-3 rounded-3xl bg-neutral-50 p-5 ring-1 ring-accent-200">
+      <div>
+        <p className="text-[11px] font-bold tracking-wider text-accent-600 uppercase">{meta}</p>
+        <p className="font-display text-4xl leading-none font-extrabold uppercase">{day.name}</p>
       </div>
-      <ul className="space-y-1.5 text-sm">
-        {/* What you will actually do at the chosen place (same swap rule as the session). */}
+      {/* The list takes the room left; a very long day scrolls inside the card. */}
+      <ol className="no-scrollbar min-h-0 flex-1 space-y-1.5 overflow-y-auto text-sm">
         {rows.map((e, i) => {
           const here = resolved[i]!
           return (
-            <li key={e.id} className={here.missing ? 'flex justify-between gap-2 opacity-50' : 'flex justify-between gap-2'}>
+            <li key={e.id} className={here.missing ? 'flex justify-between gap-3 opacity-50' : 'flex justify-between gap-3'}>
               <span className="min-w-0">
                 <span className={here.missing ? 'block truncate line-through' : 'block truncate'}>{here.name}</span>
                 {here.insteadOf && <span className="block truncate text-xs text-accent-700">al posto di {here.insteadOf}</span>}
@@ -169,12 +250,10 @@ function DayCard({
           )
         })}
         {!rows.length && <li className="text-neutral-500">Nessun esercizio in questa versione.</li>}
-      </ul>
-      {highlight && (
-        <Button className="w-full py-4 text-base" disabled={disabled || !rows.length} onClick={onStart}>
-          Inizia
-        </Button>
-      )}
+      </ol>
+      <Button className="w-full py-4 text-base" disabled={disabled || !rows.length} onClick={onStart}>
+        Inizia
+      </Button>
     </div>
   )
 }

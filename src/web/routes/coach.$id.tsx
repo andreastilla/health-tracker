@@ -9,12 +9,11 @@ import { STATUS_LABELS, useApprove, useDiscard, useProposal, type NutritionDraft
 import { todayISO } from '@/web/lib/diary'
 import { WEEKDAYS, useActivePlan } from '@/web/lib/plans'
 import { useProfile } from '@/web/lib/profile'
-import { useExercises, usePlaceResolver, useTrainingToday } from '@/web/lib/training'
+import { targetLabel, useExercises, usePlaceResolver, useTrainingToday } from '@/web/lib/training'
 
 export const Route = createFileRoute('/coach/$id')({ component: ProposalPage })
 
 type Exercise = { id: number; name: string; kind: string }
-type DayRow = TrainingDraft['days'][number]['exercises'][number]
 
 /*
   A draft on one screen: a summary card (why, warnings, what changes) and one card per training
@@ -281,15 +280,6 @@ function Why({ p }: { p: Proposal }) {
 
 // --- Training day
 
-// "3×8–12 · 90″", "@ 60 kg", or for cardio "20′ · 5 km · Z2".
-function prescription(e: DayRow, kind: string | undefined) {
-  if (kind === 'cardio')
-    return [e.durationMin && `${e.durationMin}′`, e.distanceKm && `${e.distanceKm} km`, e.targetPace, e.hrZone && `Z${e.hrZone}`].filter(Boolean).join(' · ')
-  const reps = e.repsMin && e.repsMax && e.repsMin !== e.repsMax ? `${e.repsMin}–${e.repsMax}` : (e.repsMax ?? e.repsMin ?? null)
-  const volume = reps ? `${e.sets ?? '?'}×${reps}` : `${e.sets ?? '?'} serie`
-  return [volume, e.targetLoadKg && `${e.targetLoadKg} kg`, e.restSec && `${e.restSec}″`].filter(Boolean).join(' · ')
-}
-
 // Model notes often just repeat the name ("Plank - core", "Panca inclinata manubri"): keep only what adds something.
 const words = (t: string) => t.toLowerCase().match(/[a-zà-ù]{3,}/g) ?? []
 function usefulNote(note: string | null | undefined, name: string) {
@@ -341,7 +331,7 @@ function DayCard({ day, minutes, byId }: { day: TrainingDraft['days'][number]; m
                   </span>
                 )}
               </span>
-              <span className="shrink-0 text-right font-display text-lg leading-none font-bold whitespace-nowrap">{prescription(e, ex?.kind)}</span>
+              <span className="shrink-0 text-right font-display text-lg leading-none font-bold whitespace-nowrap">{targetLabel({ ...e, cardioType: null, exercise: { kind: ex?.kind ?? 'pesi' } })}</span>
             </li>
           )
         })}

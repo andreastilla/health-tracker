@@ -198,6 +198,12 @@ describe('versions, places and alternatives', () => {
     view = await json<View>(req('GET', `/training/sessions/${short.id}`))
     expect(view.items[0]!.exercise.name).toBe('Squat a corpo libero')
 
+    // While today's session is open, starting again reopens it instead of creating another.
+    const again = await json<{ id: number }>(req('POST', '/training/sessions', { date: '2026-10-26', programDayId: dayId, level: 3, place: 'palestra' }))
+    expect(again.id).toBe(short.id)
+    const today = await json<{ sessions: { id: number; setCount: number }[] }>(req('GET', '/training/today/2026-10-26'))
+    expect(today.sessions).toEqual([expect.objectContaining({ id: short.id, setCount: 0 })])
+
     // Long version at the gym: both, as planned.
     const long = await json<{ id: number }>(req('POST', '/training/sessions', { date: '2026-10-27', programDayId: dayId, level: 3, place: 'palestra' }))
     view = await json<View>(req('GET', `/training/sessions/${long.id}`))

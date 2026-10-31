@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
-import { and, asc, desc, eq, gte, inArray, like, lte, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNull, like, lte, sql } from 'drizzle-orm'
 import { db } from '../db/client'
 import { EXERCISE_KINDS, TRAINING_PLACES, exercises, programDays, trainingPrograms, workoutSessions, workoutSets } from '../db/schema'
 import { touchDay } from '../diary'
@@ -254,12 +254,16 @@ export const trainingRoutes = new Hono()
     const { date } = c.req.valid('param')
     const programId = activeProgramId()
     const program = programId ? loadProgram(programId) : null
+    // Today's sessions with how many sets they hold (the in-progress card shows it).
     const sessions = db
-      .select()
+      .select({ session: workoutSessions, setCount: sql<number>`count(${workoutSets.id})` })
       .from(workoutSessions)
+      .leftJoin(workoutSets, eq(workoutSets.sessionId, workoutSessions.id))
       .where(and(eq(workoutSessions.userId, USER_ID), eq(workoutSessions.date, date)))
+      .groupBy(workoutSessions.id)
       .orderBy(asc(workoutSessions.id))
       .all()
+      .map(({ session, setCount }) => ({ ...session, setCount }))
     const recent = db
       .select()
       .from(workoutSessions)
@@ -319,6 +323,13 @@ export const trainingRoutes = new Hono()
             .get()
         : undefined
       if (programDayId && !day) return c.json({ error: 'not_found' }, 404)
+      // One session at a time: if today's is still open, "Inizia" reopens it instead of starting another.
+      const open = db
+        .select()
+        .from(workoutSessions)
+        .where(and(eq(workoutSessions.userId, USER_ID), eq(workoutSessions.date, date), isNull(workoutSessions.finishedAt)))
+        .get()
+      if (open) return c.json(open, 200)
       const row = db.transaction((tx) => {
         const session = tx
           .insert(workoutSessions)
