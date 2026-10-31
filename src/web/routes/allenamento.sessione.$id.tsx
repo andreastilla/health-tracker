@@ -10,6 +10,7 @@ import { DEFAULT_HOLD_SEC, KIND_LABELS, LEVEL_LABELS, PLACE_LABELS, activityOf, 
 import { formatDay } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
 import { go as goSound, isMuted, setMuted, tick, unlockAudio } from '@/web/lib/sound'
+import { buzz } from '@/web/lib/haptics'
 import {
   targetLabel,
   useAddSet,
@@ -592,7 +593,7 @@ function RestTimer({ until, total, next, onDone }: { until: number; total: numbe
   useEffect(() => {
     if (left > 0) return
     goSound()
-    navigator.vibrate?.([200, 100, 200])
+    buzz([200, 100, 200])
     const t = setTimeout(onDone, 1200)
     return () => clearTimeout(t)
   }, [left, onDone])
@@ -620,7 +621,7 @@ function RestTimer({ until, total, next, onDone }: { until: number; total: numbe
         <button type="button" className="flex-1 rounded-full bg-black/15 py-2.5 text-xs font-bold uppercase" onClick={() => setEnd((e) => e + 15000)}>
           +15″
         </button>
-        <button type="button" className="flex-1 rounded-full bg-black py-2.5 text-xs font-bold text-accent-600 uppercase" onClick={onDone}>
+        <button type="button" className="flex-1 rounded-full bg-black py-2.5 text-xs font-bold text-accent-500 uppercase" onClick={onDone}>
           Salta
         </button>
       </div>
@@ -664,11 +665,11 @@ function Hold({
     if (phase !== 'count') return
     if (countLeft <= 0) {
       goSound()
-      navigator.vibrate?.(300)
+      buzz(300)
       setPhase('hold')
     } else {
       tick()
-      navigator.vibrate?.(60)
+      buzz(60)
     }
   }, [phase, countLeft])
   // The last three seconds before the target beep; reaching it beeps long.
@@ -679,7 +680,7 @@ function Hold({
   useEffect(() => {
     if (!reached) return
     goSound()
-    navigator.vibrate?.([200, 100, 200])
+    buzz([200, 100, 200])
   }, [reached])
 
   const start = () => {
@@ -953,7 +954,7 @@ function SessionSummary({ view, cards, onEditEffort }: { view: SessionView; card
         </p>
         <p className="mt-1 line-clamp-2 font-display text-4xl leading-[0.95] font-extrabold uppercase">{session.label}</p>
         <p className="mt-1 text-xs text-neutral-500">
-          {[LEVEL_LABELS[session.level as Level], session.place && PLACE_LABELS[session.place]].filter(Boolean).join(' · ')}
+          {session.activity ? 'Sessione libera' : [LEVEL_LABELS[session.level as Level], session.place && PLACE_LABELS[session.place]].filter(Boolean).join(' · ')}
         </p>
       </div>
       <div className="grid grid-cols-4 gap-2">

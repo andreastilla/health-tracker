@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Screen } from '@/web/components/Pager'
 import { Button, Loading, Metric, Segmented } from '@/web/components/ui'
 import { Effort } from '@/web/components/Effort'
-import { LEVELS, LEVEL_LABELS, PLACE_LABELS, inLevel, type ActivityId, type Level, type Place } from '@/shared/training'
+import { LEVELS, LEVEL_LABELS, PLACE_LABELS, activityOf, inLevel, type ActivityId, type Level, type Place } from '@/shared/training'
 import { ActivityPicker } from '@/web/components/ActivityPicker'
 import { todayISO } from '@/web/lib/diary'
 import { WEEKDAYS } from '@/web/lib/plans'
@@ -61,15 +61,26 @@ function TrainingHome() {
 
 function InProgress({ session }: { session: Session }) {
   const remove = useDeleteSession()
+  const activity = activityOf(session.activity)
   return (
     <div className="flex flex-1 flex-col gap-3">
       <div className="space-y-4 rounded-3xl bg-neutral-50 p-5 ring-1 ring-accent-200">
         <p className="text-[11px] font-bold tracking-wider text-accent-600 uppercase">In corso</p>
-        <p className="font-display text-4xl leading-none font-extrabold uppercase">{session.label}</p>
-        <p className="text-xs font-semibold tracking-wider text-neutral-500 uppercase">
-          {[LEVEL_LABELS[session.level as Level], session.place && PLACE_LABELS[session.place]].filter(Boolean).join(' · ')}
+        <p className="font-display text-4xl leading-none font-extrabold uppercase">
+          {activity && <span className="mr-2 not-italic">{activity.icon}</span>}
+          {session.label}
         </p>
-        <Metric value={session.setCount} label={session.setCount === 1 ? 'serie fatta' : 'serie fatte'} />
+        {/* A free activity has no version, place or sets: just when it started. */}
+        {activity ? (
+          <Metric value={new Date(session.createdAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })} label="Iniziata alle" />
+        ) : (
+          <>
+            <p className="text-xs font-semibold tracking-wider text-neutral-500 uppercase">
+              {[LEVEL_LABELS[session.level as Level], session.place && PLACE_LABELS[session.place]].filter(Boolean).join(' · ')}
+            </p>
+            <Metric value={session.setCount} label={session.setCount === 1 ? 'serie fatta' : 'serie fatte'} />
+          </>
+        )}
       </div>
       <Link
         to="/allenamento/sessione/$id"
@@ -211,7 +222,7 @@ function Plan({ data, date }: { data: TrainingToday; date: string }) {
               onClick={() => setDayId(d.id)}
               className={
                 d.id === day?.id
-                  ? 'shrink-0 rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs font-bold text-white uppercase'
+                  ? 'shrink-0 rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs font-bold text-neutral-50 uppercase'
                   : 'shrink-0 rounded-full bg-neutral-100 px-3.5 py-1.5 text-xs font-semibold text-neutral-600 uppercase'
               }
             >

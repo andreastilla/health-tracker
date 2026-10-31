@@ -6,7 +6,7 @@ import { formatDay, todayISO } from '@/web/lib/diary'
 import { useTrainingStats, useTrainingToday } from '@/web/lib/training'
 import { Loading } from '@/web/components/ui'
 import { Effort } from '@/web/components/Effort'
-import { LEVEL_LABELS, PLACE_LABELS, type Level } from '@/shared/training'
+import { LEVEL_LABELS, PLACE_LABELS, activityOf, type Level } from '@/shared/training'
 
 export const Route = createFileRoute('/allenamento/progressi')({
   component: Progress,
@@ -109,7 +109,7 @@ function RecentSessions() {
                       <p className="truncate font-display text-2xl leading-none font-extrabold uppercase">{s.label}</p>
                       <p className="mt-1 text-xs text-neutral-500">
                         <span className="capitalize">{formatDay(s.date)}</span>
-                        {[LEVEL_LABELS[s.level as Level], s.place && PLACE_LABELS[s.place]].filter(Boolean).map((x) => ` · ${x}`)}
+                        {s.activity ? ` · ${activityOf(s.activity)?.icon ?? ''}` : [LEVEL_LABELS[s.level as Level], s.place && PLACE_LABELS[s.place]].filter(Boolean).map((x) => ` · ${x}`)}
                       </p>
                     </div>
                     {!s.finishedAt && <span className="shrink-0 rounded-full bg-accent-600 px-2.5 py-1 text-[10px] font-bold text-white uppercase">In corso</span>}

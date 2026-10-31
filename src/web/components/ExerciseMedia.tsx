@@ -24,7 +24,7 @@ export function ExerciseMedia({ media, name, className = '' }: { media: string |
       type="button"
       aria-label={paused ? `Riprendi l'animazione di ${name}` : `Ferma l'animazione di ${name}`}
       onClick={() => setPaused((p) => !p)}
-      className={`relative block w-full overflow-hidden rounded-2xl ${drawing ? 'bg-black' : 'bg-neutral-100'} ${className}`}
+      className={`relative block w-full overflow-hidden rounded-2xl ${drawing ? 'line-drawing-bg bg-black' : 'bg-neutral-100'} ${className}`}
     >
       {/* Photos: the same picture, blurred, fills the letterbox around the real one. */}
       {!drawing && <img src={src(frame)} alt="" aria-hidden className="absolute inset-0 size-full scale-110 object-cover opacity-30 blur-xl" />}
@@ -34,7 +34,7 @@ export function ExerciseMedia({ media, name, className = '' }: { media: string |
           src={src(i)}
           alt={i === 0 ? `${name}: posizione iniziale` : `${name}: posizione finale`}
           loading="lazy"
-          className={`absolute inset-0 size-full object-contain transition-opacity duration-500 ${drawing ? 'p-3 invert' : ''} ${frame === i ? 'opacity-100' : 'opacity-0'}`}
+          className={`absolute inset-0 size-full object-contain transition-opacity duration-500 ${drawing ? 'line-drawing p-3 invert' : ''} ${frame === i ? 'opacity-100' : 'opacity-0'}`}
         />
       ))}
       {drawing && <span className="absolute bottom-1.5 left-2.5 text-[10px] text-neutral-500">Everkinetic · CC BY-SA</span>}

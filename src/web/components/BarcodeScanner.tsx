@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { BarcodeDetector as ZXingDetector, setZXingModuleOverrides } from 'barcode-detector/ponyfill'
 import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url'
 import { Button } from './ui'
+import { buzz } from '@/web/lib/haptics'
 
 const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e']
 
@@ -55,7 +56,7 @@ export function BarcodeScanner({ onDetected }: { onDetected: (code: string) => v
         try {
           const [hit] = await (await detectorRef.current!).detect(canvas)
           if (hit && !stopped) {
-            navigator.vibrate?.(60)
+            buzz(60)
             onDetectedRef.current(hit.rawValue)
             return
           }
@@ -140,14 +141,14 @@ export function BarcodeScanner({ onDetected }: { onDetected: (code: string) => v
         <div className="relative overflow-hidden rounded-xl bg-black">
           <video ref={videoRef} playsInline muted className="aspect-[4/3] w-full object-cover" />
           <div className="pointer-events-none absolute inset-x-[10%] top-[30%] h-[40%] rounded-lg border-2 border-white/80" />
-          <p className="absolute inset-x-0 bottom-2 text-center text-xs text-white/90">
+          <p className="absolute inset-x-0 bottom-2 text-center text-xs text-[#fff]/90">
             {status === 'starting' ? 'Avvio fotocamera…' : 'Inquadra il barcode nel riquadro'}
           </p>
           {torch !== null && (
             <button
               type="button"
               onClick={toggleTorch}
-              className="absolute top-2 right-2 rounded-full bg-black/60 px-3 py-1 text-xs text-white"
+              className="absolute top-2 right-2 rounded-full bg-black/60 px-3 py-1 text-xs text-[#fff]"
             >
               {torch ? 'Torcia off' : 'Torcia on'}
             </button>

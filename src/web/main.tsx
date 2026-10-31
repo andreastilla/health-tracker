@@ -6,6 +6,10 @@ import { registerSW } from 'virtual:pwa-register'
 import { routeTree } from './routeTree.gen'
 import { reloadOnStaleBuild } from './lib/stale-build'
 import './styles.css'
+import { applyTheme, watchSystemTheme } from './lib/theme'
+
+applyTheme()
+watchSystemTheme()
 
 // New deploy: the service worker takes over and the page reloads on the new version.
 registerSW({ immediate: true })

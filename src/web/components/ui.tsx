@@ -71,7 +71,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={cx(
             'flex-1 rounded-full px-2 py-2 font-semibold transition',
-            o.value === value ? 'bg-neutral-900 text-white' : 'text-neutral-500',
+            o.value === value ? 'bg-neutral-900 text-neutral-50' : 'text-neutral-500',
           )}
         >
           {o.label}

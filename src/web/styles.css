@@ -82,10 +82,92 @@
   --color-accent-900: #d2f6ff;
 }
 
+/*
+  Light theme (Impostazioni → Tema): html[data-theme='light'], set before the first paint by the
+  script in index.html. Same roles, light values: `bg-white` is the light page, neutral runs from
+  white cards up to near-black text, accents get deep "700+" shades for text on light.
+*/
+:root[data-theme='light'] {
+  --color-white: #f2f2f4;
+  --color-neutral-50: #ffffff;
+  --color-neutral-100: #ececef;
+  --color-neutral-200: #dedee3;
+  --color-neutral-300: #c9c9d0;
+  --color-neutral-400: #9a9aa3;
+  --color-neutral-500: #6b6b74;
+  --color-neutral-600: #4f4f57;
+  --color-neutral-700: #3a3a41;
+  --color-neutral-800: #24242a;
+  --color-neutral-900: #0d0d10;
+
+  --color-red-50: #fdecec;
+  --color-red-200: #f6c2c2;
+  --color-red-600: #d92d2d;
+  --color-red-700: #b42323;
+
+  --color-amber-50: #fff6df;
+  --color-amber-300: #f2cf74;
+  --color-amber-400: #e5a00d;
+  --color-amber-500: #e59a00;
+  --color-amber-600: #a86400;
+  --color-amber-700: #8a5200;
+  --color-amber-800: #6b4000;
+
+  --color-accent-50: #fff1e7;
+  --color-accent-100: #ffe2cf;
+  --color-accent-200: #ffc29b;
+  --color-accent-400: #ff8f4d;
+  --color-accent-500: #ff7a2e;
+  --color-accent-600: #ff6a1a;
+  --color-accent-700: #c2410c;
+  --color-accent-800: #9a3412;
+  --color-accent-900: #7c2d12;
+}
+:root[data-theme='light'] [data-section='allenamento'] {
+  --color-accent-50: #f6fcdc;
+  --color-accent-100: #ecf9b8;
+  --color-accent-200: #d8f170;
+  --color-accent-400: #d4ff33;
+  --color-accent-500: #ccff00;
+  --color-accent-600: #c6f700;
+  --color-accent-700: #4f6900;
+  --color-accent-800: #3e5300;
+  --color-accent-900: #2e3d00;
+}
+:root[data-theme='light'] [data-section='progressi'] {
+  --color-accent-50: #e6f8ff;
+  --color-accent-100: #c9f0ff;
+  --color-accent-200: #97e2ff;
+  --color-accent-400: #4dd8ff;
+  --color-accent-500: #33cfff;
+  --color-accent-600: #1cbcf0;
+  --color-accent-700: #04679a;
+  --color-accent-800: #075780;
+  --color-accent-900: #0b4766;
+}
+/* On light, `text-white` must stay ink on an accent (black), and accent-colored text uses the deep shade. */
+:root[data-theme='light'] .text-white {
+  color: #000;
+}
+:root[data-theme='light'] .text-accent-600 {
+  color: var(--color-accent-700);
+}
+/* Everkinetic line drawings: as drawn (black on white) instead of inverted. */
+:root[data-theme='light'] .line-drawing {
+  filter: none;
+}
+:root[data-theme='light'] .line-drawing-bg {
+  background: #fff;
+}
+
 @layer base {
   :root {
     color-scheme: dark;
     background: #000;
+  }
+  :root[data-theme='light'] {
+    color-scheme: light;
+    background: var(--color-white);
   }
   body {
     @apply bg-white font-sans text-neutral-900 antialiased;
@@ -97,7 +179,7 @@
   /* iOS Safari gives date inputs a native look with its own minimum width (they overflow their
      container) and collapses them when empty: make them behave like the other inputs. */
   input[type='date'] {
-    color-scheme: dark;
+    color-scheme: inherit;
     -webkit-appearance: none;
     appearance: none;
     display: block;

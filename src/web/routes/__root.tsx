@@ -2,7 +2,19 @@ import { Link, Outlet, createRootRoute, useNavigate, useRouterState } from '@tan
 import { useEffect, type ComponentType } from 'react'
 import { ONBOARDING_SKIPPED, useProfile } from '@/web/lib/profile'
 import { SECTION_HOME, isAreaNeutral, lastSection, rememberSection, sectionOf, type Section } from '@/web/lib/section'
-import { IconChat, IconChart, IconFridge, IconList, IconPlan, IconRuler, IconTarget, IconToday, IconTrend, IconUser } from '@/web/components/icons'
+import {
+  IconChat,
+  IconChart,
+  IconFridge,
+  IconList,
+  IconPlan,
+  IconRuler,
+  IconSettings,
+  IconTarget,
+  IconToday,
+  IconTrend,
+  IconUser,
+} from '@/web/components/icons'
 import { ConfirmHost } from '@/web/components/Confirm'
 
 type NavItem = { to: string; label: string; Icon: ComponentType<{ className?: string }>; exact?: boolean }
@@ -68,23 +80,36 @@ function Layout() {
   return (
     <div data-section={section} className="mx-auto flex min-h-dvh max-w-xl flex-col bg-white text-neutral-900">
       <header className="sticky top-0 z-20 bg-white/85 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-md">
-        <div className="flex rounded-full bg-neutral-100 p-1">
-          {SECTIONS.map(({ value, label }) => (
-            <button
-              key={value}
-              type="button"
-              // Each tab wears its own area's color.
-              data-section={value}
-              onClick={() => navigate({ to: SECTION_HOME[value] })}
-              className={
-                value === section
-                  ? 'flex-1 rounded-full bg-accent-600 py-2.5 text-[11px] font-bold tracking-wide text-white uppercase'
-                  : 'flex-1 rounded-full py-2.5 text-[11px] font-semibold tracking-wide text-neutral-500 uppercase'
-              }
-            >
-              {label}
-            </button>
-          ))}
+        <div className="flex items-center gap-2">
+          <div className="flex flex-1 rounded-full bg-neutral-100 p-1">
+            {SECTIONS.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                // Each tab wears its own area's color.
+                data-section={value}
+                onClick={() => navigate({ to: SECTION_HOME[value] })}
+                className={
+                  value === section
+                    ? 'flex-1 rounded-full bg-accent-600 py-2.5 text-[11px] font-bold tracking-wide text-white uppercase'
+                    : 'flex-1 rounded-full py-2.5 text-[11px] font-semibold tracking-wide text-neutral-500 uppercase'
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <Link
+            to="/impostazioni"
+            aria-label="Impostazioni"
+            className={
+              path === '/impostazioni'
+                ? 'flex size-10 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-neutral-50'
+                : 'flex size-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-500'
+            }
+          >
+            <IconSettings className="size-5" />
+          </Link>
         </div>
       </header>
 
@@ -114,7 +139,7 @@ function Layout() {
             <Link
               to="/coach/chat"
               aria-label="Chiedi al coach"
-              className="-mt-5 flex size-14 items-center justify-center rounded-full bg-accent-600 text-white shadow-lg ring-4 ring-black transition active:scale-95"
+              className="-mt-5 flex size-14 items-center justify-center rounded-full bg-accent-600 text-white shadow-lg ring-4 ring-white transition active:scale-95"
             >
               <IconChat className="size-7" />
             </Link>

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AlimentazioneRouteImport } from './routes/alimentazione'
 import { Route as BenvenutoRouteImport } from './routes/benvenuto'
+import { Route as ImpostazioniRouteImport } from './routes/impostazioni'
 import { Route as ScannerRouteImport } from './routes/scanner'
 import { Route as StoricoRouteImport } from './routes/storico'
 import { Route as AllenamentoIndexRouteImport } from './routes/allenamento.index'
@@ -50,6 +51,11 @@ const AlimentazioneRoute = AlimentazioneRouteImport.update({
 const BenvenutoRoute = BenvenutoRouteImport.update({
   id: '/benvenuto',
   path: '/benvenuto',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImpostazioniRoute = ImpostazioniRouteImport.update({
+  id: '/impostazioni',
+  path: '/impostazioni',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ScannerRoute = ScannerRouteImport.update({
@@ -178,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/alimentazione': typeof AlimentazioneRoute
   '/benvenuto': typeof BenvenutoRoute
+  '/impostazioni': typeof ImpostazioniRoute
   '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
   '/allenamento/progressi': typeof AllenamentoProgressiRoute
@@ -207,6 +214,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/alimentazione': typeof AlimentazioneRoute
   '/benvenuto': typeof BenvenutoRoute
+  '/impostazioni': typeof ImpostazioniRoute
   '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
   '/allenamento/progressi': typeof AllenamentoProgressiRoute
@@ -237,6 +245,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/alimentazione': typeof AlimentazioneRoute
   '/benvenuto': typeof BenvenutoRoute
+  '/impostazioni': typeof ImpostazioniRoute
   '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
   '/allenamento/progressi': typeof AllenamentoProgressiRoute
@@ -268,6 +277,7 @@ export interface FileRouteTypes {
     | '/'
     | '/alimentazione'
     | '/benvenuto'
+    | '/impostazioni'
     | '/scanner'
     | '/storico'
     | '/allenamento/progressi'
@@ -297,6 +307,7 @@ export interface FileRouteTypes {
     | '/'
     | '/alimentazione'
     | '/benvenuto'
+    | '/impostazioni'
     | '/scanner'
     | '/storico'
     | '/allenamento/progressi'
@@ -326,6 +337,7 @@ export interface FileRouteTypes {
     | '/'
     | '/alimentazione'
     | '/benvenuto'
+    | '/impostazioni'
     | '/scanner'
     | '/storico'
     | '/allenamento/progressi'
@@ -356,6 +368,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AlimentazioneRoute: typeof AlimentazioneRoute
   BenvenutoRoute: typeof BenvenutoRoute
+  ImpostazioniRoute: typeof ImpostazioniRoute
   ScannerRoute: typeof ScannerRoute
   StoricoRoute: typeof StoricoRoute
   AllenamentoProgressiRoute: typeof AllenamentoProgressiRoute
@@ -403,6 +416,13 @@ declare module '@tanstack/react-router' {
       path: '/benvenuto'
       fullPath: '/benvenuto'
       preLoaderRoute: typeof BenvenutoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/impostazioni': {
+      id: '/impostazioni'
+      path: '/impostazioni'
+      fullPath: '/impostazioni'
+      preLoaderRoute: typeof ImpostazioniRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/scanner': {
@@ -580,6 +600,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AlimentazioneRoute: AlimentazioneRoute,
   BenvenutoRoute: BenvenutoRoute,
+  ImpostazioniRoute: ImpostazioniRoute,
   ScannerRoute: ScannerRoute,
   StoricoRoute: StoricoRoute,
   AllenamentoProgressiRoute: AllenamentoProgressiRoute,

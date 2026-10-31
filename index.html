@@ -8,6 +8,18 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon.svg" />
     <title>Health Tracker</title>
+    <script>
+      // Theme before the first paint (see lib/theme.ts): 'dark' | 'light' | 'auto' (follows the system).
+      ;(function () {
+        var t = 'dark'
+        try {
+          t = localStorage.getItem('ht.theme') || 'dark'
+        } catch (e) {}
+        var light = t === 'light' || (t === 'auto' && matchMedia('(prefers-color-scheme: light)').matches)
+        document.documentElement.dataset.theme = light ? 'light' : 'dark'
+        document.querySelector('meta[name=theme-color]').content = light ? '#f2f2f4' : '#000000'
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

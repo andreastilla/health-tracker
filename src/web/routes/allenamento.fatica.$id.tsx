@@ -5,6 +5,7 @@ import { Button, Input, Loading, TextArea } from '@/web/components/ui'
 import { parseDecimal } from '@/web/lib/num'
 import { useFinishSession, useSession, type SessionView } from '@/web/lib/training'
 import { EFFORT } from '@/shared/effort'
+import { buzz } from '@/web/lib/haptics'
 
 export const Route = createFileRoute('/allenamento/fatica/$id')({ component: EffortPage })
 
@@ -120,7 +121,7 @@ function EffortSlider({ value, onChange }: { value: number | null; onChange: (v:
     const r = box.current!.getBoundingClientRect()
     const v = Math.min(10, Math.max(1, Math.ceil(((clientX - r.left) / r.width) * 10)))
     if (v !== value) {
-      navigator.vibrate?.(8)
+      buzz(8)
       onChange(v)
     }
   }

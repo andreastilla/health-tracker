@@ -41,7 +41,7 @@ export function WeightSection({ target, compact }: { target?: number | null; com
                 onClick={() => setPeriod(p.value)}
                 className={
                   p.value === period
-                    ? 'rounded-full bg-neutral-900 px-2.5 py-1 text-xs font-semibold text-white'
+                    ? 'rounded-full bg-neutral-900 px-2.5 py-1 text-xs font-semibold text-neutral-50'
                     : 'rounded-full px-2.5 py-1 text-xs font-semibold text-neutral-500'
                 }
               >
