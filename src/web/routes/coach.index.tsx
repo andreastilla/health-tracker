@@ -102,8 +102,9 @@ function Ask({ kind, placeholder }: { kind: ProposalKind; placeholder: string })
 function Review() {
   const { data: f } = useReviewFacts()
   const start = useStartReview()
-  const navigate = useNavigate()
   const [kinds, setKinds] = useState<string[]>(['piano_alimentare', 'scheda'])
+  // Proposals started from this card: their progress is shown right here, not only in the list below.
+  const [started, setStarted] = useState<number[]>([])
   const [request, setRequest] = useState('')
   if (!f) return null
   const w = f.lastWeek
@@ -143,21 +144,55 @@ function Review() {
         ]}
         value={kinds}
         onChange={setKinds}
+        fill
       />
       <TextArea value={request} placeholder="Com'è andata? (facoltativo) es. a cena avevo sempre fame" onChange={(e) => setRequest(e.target.value)} />
       {start.error && <p className="text-sm text-red-600">{start.error.message}</p>}
+      {started.length > 0 && <Started ids={started} />}
       <Button
         className="w-full"
         disabled={!kinds.length || start.isPending}
         onClick={() =>
           start.mutate(
             { kinds: kinds as ProposalKind[], request: request.trim() || null },
-            { onSuccess: (ps) => (ps.length === 1 ? navigate({ to: '/coach/$id', params: { id: String(ps[0]!.id) } }) : setRequest('')) },
+            {
+              onSuccess: (ps) => {
+                setRequest('')
+                setStarted(ps.map((p) => p.id))
+              },
+            },
           )
         }
       >
-        Avvia revisione
+        {start.isPending ? 'Avvio…' : started.length ? 'Avvia di nuovo' : 'Avvia revisione'}
       </Button>
     </div>
+  )
+}
+
+// Live status of the review just started (the proposals list polls while something is in progress).
+function Started({ ids }: { ids: number[] }) {
+  const { data } = useProposals()
+  const rows = ids.map((id) => data?.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p)
+  const working = rows.some((p) => p.status === 'in_corso')
+  return (
+    <ul className="space-y-1.5">
+      {working && <li className="text-xs text-neutral-500">Ci vogliono 1–2 minuti: puoi anche lasciare la pagina.</li>}
+      {rows.map((p) => (
+        <li key={p.id}>
+          <Link to="/coach/$id" params={{ id: String(p.id) }} className="flex items-center justify-between gap-2 rounded-xl bg-neutral-100 px-3 py-2.5 text-sm whitespace-nowrap">
+            <span className="font-medium">{KIND_LABELS[p.kind]}</span>
+            <span
+              className={
+                p.status === 'bozza' ? 'font-semibold text-accent-700' : p.status === 'errore' ? 'text-red-600' : 'animate-pulse text-neutral-500'
+              }
+            >
+              {p.status === 'in_corso' ? 'In preparazione…' : p.status === 'bozza' ? 'Da approvare →' : STATUS_LABELS[p.status]}
+            </span>
+          </Link>
+          {p.status === 'errore' && p.error && <p className="px-3 pt-1 text-xs text-red-600">{p.error}</p>}
+        </li>
+      ))}
+    </ul>
   )
 }

@@ -109,6 +109,7 @@ export function Chips({
   onChange,
   scroll,
   size = 'md',
+  fill,
   children,
 }: {
   options: { value: string; label: string }[]
@@ -118,11 +119,23 @@ export function Chips({
   scroll?: boolean
   // Small chips pack long lists (e.g. equipment) into fewer lines.
   size?: 'sm' | 'md'
+  // Chips share the full width equally (one column each).
+  fill?: boolean
   // Extra items at the end of the row (e.g. "+ Altro").
   children?: ReactNode
 }) {
   return (
-    <div className={scroll ? 'no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 [&>*]:shrink-0 [&>*]:whitespace-nowrap' : size === 'sm' ? 'flex flex-wrap gap-1.5' : 'flex flex-wrap gap-2'}>
+    <div
+      className={
+        fill
+          ? 'grid auto-cols-fr grid-flow-col gap-2'
+          : scroll
+            ? 'no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 [&>*]:shrink-0 [&>*]:whitespace-nowrap'
+            : size === 'sm'
+              ? 'flex flex-wrap gap-1.5'
+              : 'flex flex-wrap gap-2'
+      }
+    >
       {options.map((o) => {
         const on = value.includes(o.value)
         return (
