@@ -159,10 +159,11 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 ### Struttura (dal 2026-10-31)
 L'app è divisa in tre aree, con tre schede a tutta larghezza in alto (sinistra → destra) e una barra in basso propria per ciascuna:
 - **Alimentazione** (arancio): Oggi · Piano · Frigo (con Catalogo e Spesa) · Storico (kcal).
-- **Progressi** (azzurro), al centro: Andamento · Misure · Coach · Profilo.
+- **Progressi** (azzurro), al centro: Andamento · Misure · Profilo.
 - **Allenamento** (volt): Oggi · Schede · Statistiche.
 - L'app riapre l'ultima area usata (`/` reindirizza); la prima volta parte da Progressi.
-- **Chat con il coach sempre a portata di pollice**: una bolla rialzata all'estremità destra della barra in basso, in tutte e tre le aree. La chat resta nell'area da cui la apri (colore e barra) e "Indietro" riporta dove eri. La pagina Coach in Progressi resta per revisione e proposte.
+- **Chat con il coach sempre a portata di pollice**: una bolla rialzata all'estremità destra della barra in basso, in tutte e tre le aree. La chat resta nell'area da cui la apri (colore e barra) e "Indietro" riporta dove eri.
+- **Tutto il coach sta nella chat** (non c'è più una pagina Coach): tre azioni rapide sopra il campo di testo, **Revisione · Nuovo piano · Nuova scheda** (ciò che è scritto nel campo diventa la richiesta). La revisione risponde con una card dei numeri calcolati e poi una card per la bozza del piano e una per la scheda; ogni card segue la bozza da "in preparazione" a "da approvare" (o errore) e apre la bozza. Lo storico delle proposte si apre da "Proposte" in un pannello dal basso. Le azioni rapide contano come proposte, non come messaggi.
 - Stile scuro e sportivo: sfondo nero, titoli e numeri grandi in carattere condensato maiuscolo (Barlow Condensed, testo in Inter, entrambi locali), bottoni a pillola, anelli di avanzamento.
 
 ### Progressi

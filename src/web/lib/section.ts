@@ -9,12 +9,12 @@ export const SECTION_HOME: Record<Section, '/alimentazione' | '/progressi' | '/a
 
 const under = (path: string, prefixes: string[]) => prefixes.some((p) => path === p || path.startsWith(`${p}/`))
 
-// The coach chat is reachable from every area and stays in the area it was opened from.
-export const isAreaNeutral = (path: string) => path === '/coach/chat'
+// The coach (chat and drafts) is reachable from every area and stays in the area it was opened from.
+export const isAreaNeutral = (path: string) => path === '/coach' || path.startsWith('/coach/')
 
 export function sectionOf(path: string): Section {
   if (under(path, ['/allenamento'])) return 'allenamento'
-  if (under(path, ['/progressi', '/coach', '/profilo', '/benvenuto'])) return 'progressi'
+  if (under(path, ['/progressi', '/profilo', '/benvenuto'])) return 'progressi'
   return 'alimentazione'
 }
 

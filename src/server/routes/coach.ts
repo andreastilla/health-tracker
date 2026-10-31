@@ -9,7 +9,7 @@ import { coachConfig, isCoachEnabled } from '../coach/llm'
 import { approve, getProposal, startProposal } from '../coach/proposals'
 import { reviewFacts } from '../coach/review'
 import { COACH_LIMITS, chatToday, coachBusy, expireStale, proposalBlock, proposalsToday } from '../coach/limits'
-import { listMessages, sendMessage } from '../coach/chat'
+import { listMessages, runAction, sendMessage } from '../coach/chat'
 
 const USER_ID = 1
 const idParam = z.object({ id: z.coerce.number().int().positive() })
@@ -103,6 +103,19 @@ export const coachRoutes = new Hono()
       return c.json({ error: (e as Error).message }, 502)
     }
   })
+  // Quick actions from the chat: weekly review (plan + program) or a new plan/program from scratch.
+  .post(
+    '/chat/action',
+    zValidator('json', z.object({ action: z.enum(['revisione', 'piano_alimentare', 'scheda']), request: z.string().trim().max(1000).nullish() })),
+    (c) => {
+      if (!isCoachEnabled()) return c.json({ error: 'coach_disabled' }, 503)
+      if (!profileSnapshot().targets) return c.json({ error: 'profile_incomplete' }, 400)
+      const { action, request } = c.req.valid('json')
+      const blocked = proposalBlock(action === 'revisione' ? 2 : 1)
+      if (blocked) return c.json({ error: blocked }, 429)
+      return c.json(runAction(action, request || null), 202)
+    },
+  )
   .delete('/chat', (c) => {
     db.delete(coachMessages).where(eq(coachMessages.userId, USER_ID)).run()
     return c.json({ ok: true })

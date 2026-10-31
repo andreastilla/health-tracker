@@ -31,7 +31,11 @@ export async function chat(
     }),
     signal: AbortSignal.timeout(opts.timeoutMs ?? 300_000),
   })
-  if (!res.ok) throw new CoachError(`Regolo HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`)
+  if (!res.ok) {
+    // Error bodies can be HTML pages: keep only a short plain-text hint for the user.
+    const hint = (await res.text()).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120)
+    throw new CoachError(`Il servizio AI ha risposto con un errore (${res.status})${hint ? `: ${hint}` : ''}`)
+  }
   const body = (await res.json()) as { choices?: { message?: { content?: string } }[]; usage?: unknown }
   const content = body.choices?.[0]?.message?.content ?? ''
   // Some models leak their reasoning inline.

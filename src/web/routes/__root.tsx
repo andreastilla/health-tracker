@@ -2,7 +2,7 @@ import { Link, Outlet, createRootRoute, useNavigate, useRouterState } from '@tan
 import { useEffect, type ComponentType } from 'react'
 import { ONBOARDING_SKIPPED, useProfile } from '@/web/lib/profile'
 import { SECTION_HOME, isAreaNeutral, lastSection, rememberSection, sectionOf, type Section } from '@/web/lib/section'
-import { IconChat, IconChart, IconFridge, IconList, IconPlan, IconRuler, IconSparkle, IconTarget, IconToday, IconTrend, IconUser } from '@/web/components/icons'
+import { IconChat, IconChart, IconFridge, IconList, IconPlan, IconRuler, IconTarget, IconToday, IconTrend, IconUser } from '@/web/components/icons'
 
 type NavItem = { to: string; label: string; Icon: ComponentType<{ className?: string }>; exact?: boolean }
 
@@ -16,7 +16,6 @@ const NAV: Record<Section, NavItem[]> = {
   progressi: [
     { to: '/progressi', label: 'Andamento', Icon: IconTarget, exact: true },
     { to: '/progressi/misure', label: 'Misure', Icon: IconRuler },
-    { to: '/coach', label: 'Coach', Icon: IconSparkle },
     { to: '/profilo', label: 'Profilo', Icon: IconUser },
   ],
   allenamento: [

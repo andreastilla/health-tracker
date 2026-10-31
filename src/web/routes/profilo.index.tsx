@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { Pager, Screen } from '@/web/components/Pager'
+import { Sheet } from '@/web/components/Sheet'
 import { ACTIVITY, GOAL_LABELS, ageOn } from '@/shared/energy'
 import { PLACE_LABELS, levelMinutes, type Place } from '@/shared/training'
 import { todayISO } from '@/web/lib/diary'
@@ -173,26 +174,6 @@ function Num({ label, value, strong }: { label: string; value: number; strong?: 
         {value}
       </p>
       <p className="text-xs text-neutral-500">{label}</p>
-    </div>
-  )
-}
-
-// Bottom sheet over the page (the page itself never scrolls).
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  return (
-    <div className="fixed inset-0 z-30 flex items-end bg-black/60" onClick={onClose}>
-      <div
-        className="mx-auto max-h-[80dvh] w-full max-w-xl space-y-3 overflow-y-auto rounded-t-3xl bg-neutral-50 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-sm text-neutral-600"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-2xl font-extrabold text-neutral-900 uppercase">{title}</h2>
-          <button type="button" className="rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-bold uppercase" onClick={onClose}>
-            Chiudi
-          </button>
-        </div>
-        {children}
-      </div>
     </div>
   )
 }

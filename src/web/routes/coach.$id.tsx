@@ -22,8 +22,8 @@ function ProposalPage() {
 
   return (
     <section className="space-y-4">
-      <Link to="/coach" className="text-sm text-neutral-500">
-        ← Coach
+      <Link to="/coach/chat" className="text-sm text-neutral-500">
+        ← Chat
       </Link>
       <header>
         <h1>{KIND_LABELS[data.kind]}</h1>

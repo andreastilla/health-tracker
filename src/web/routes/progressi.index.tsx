@@ -24,7 +24,7 @@ function Progress() {
             content: (
               <div className="flex h-full flex-col gap-3 [@media(max-height:700px)]:gap-2">
                 <Goal p={data} />
-                <Link to="/coach" className="[@media(max-height:700px)]:py-3 mt-auto block rounded-full bg-accent-600 py-3.5 text-center text-sm font-bold tracking-wide text-white uppercase">
+                <Link to="/coach/chat" className="[@media(max-height:700px)]:py-3 mt-auto block rounded-full bg-accent-600 py-3.5 text-center text-sm font-bold tracking-wide text-white uppercase">
                   Revisione con il coach →
                 </Link>
               </div>

@@ -165,7 +165,7 @@ function ReviewReminder() {
   if (!data?.enabled || !data.hasTargets) return null
   if (data.lastReviewAt && Date.now() - new Date(data.lastReviewAt).getTime() < 6 * 86_400_000) return null
   return (
-    <Link to="/coach" className="block rounded-2xl bg-accent-50 p-4 ring-1 ring-accent-200 text-sm text-accent-800">
+    <Link to="/coach/chat" className="block rounded-2xl bg-accent-50 p-4 ring-1 ring-accent-200 text-sm text-accent-800">
       È domenica: fai la <b>revisione settimanale</b> con il coach →
     </Link>
   )

@@ -38,7 +38,8 @@ export const chatToday = () =>
   db
     .select({ n: sql<number>`count(*)` })
     .from(coachMessages)
-    .where(and(eq(coachMessages.userId, USER_ID), eq(coachMessages.role, 'user'), sql`date(${coachMessages.createdAt}, 'unixepoch') = ${today}`))
+    // Only typed messages cost a model call; quick actions are counted as proposals.
+    .where(and(eq(coachMessages.userId, USER_ID), eq(coachMessages.role, 'user'), eq(coachMessages.kind, 'text'), sql`date(${coachMessages.createdAt}, 'unixepoch') = ${today}`))
     .get()?.n ?? 0
 
 // Why a request for `count` new proposals must be refused, or null when it can go ahead.

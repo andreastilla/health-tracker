@@ -64,8 +64,18 @@ export const useReviewFacts = () => useQuery({ queryKey: ['coach', 'review'], qu
 export const useStartReview = () =>
   useCoachMutation(async (json: { kinds: ProposalKind[]; request?: string | null }) => unwrap(await c.review.$post({ json })))
 
+// Polls while a draft started from the chat is still being prepared, so its card updates by itself.
 export const useChat = () =>
-  useQuery({ queryKey: ['coach', 'chat'], queryFn: async () => unwrap(await c.chat.$get()) })
+  useQuery({
+    queryKey: ['coach', 'chat'],
+    queryFn: async () => unwrap(await c.chat.$get()),
+    refetchInterval: (q) => (q.state.data?.some((m) => m.proposal?.status === 'in_corso') ? 3000 : false),
+  })
+
+export type ChatAction = 'revisione' | 'piano_alimentare' | 'scheda'
+
+export const useChatAction = () =>
+  useCoachMutation(async (json: { action: ChatAction; request?: string | null }) => unwrap(await c.chat.action.$post({ json })))
 
 export const useSendMessage = () => useCoachMutation(async (message: string) => unwrap(await c.chat.$post({ json: { message } })))
 

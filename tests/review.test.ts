@@ -85,7 +85,7 @@ describe('chat', () => {
     expect(splitAction('x\nAZIONE: {broken')).toMatchObject({ action: null })
   })
 
-  test('a reply with an action starts a draft linked to the message', async () => {
+  test('a reply with an action starts a draft, shown as a card after the answer', async () => {
     seed(2000, 85, -0.5)
     let calls = 0
     const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async () => {
@@ -98,12 +98,46 @@ describe('chat', () => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ message: 'mi fa male la spalla' }),
     })
-    const msg = (await res.json()) as { content: string; proposalId: number | null }
+    const msg = (await res.json()) as { content: string }
     expect(msg.content).toBe('Togliamo le spinte sopra la testa.')
-    expect(msg.proposalId).not.toBeNull()
     await Bun.sleep(20)
     fetchSpy.mockRestore()
-    const all = (await (await app.request('/api/coach/chat')).json()) as { role: string }[]
-    expect(all.map((m) => m.role)).toEqual(['user', 'assistant'])
+    type Msg = { role: string; kind: string; proposal: { kind: string } | null }
+    const all = (await (await app.request('/api/coach/chat')).json()) as Msg[]
+    expect(all.map((m) => `${m.role}:${m.kind}`)).toEqual(['user:text', 'assistant:text', 'assistant:proposal'])
+    expect(all[2]!.proposal).toMatchObject({ kind: 'scheda' })
+  })
+})
+
+describe('chat quick actions', () => {
+  test('weekly review: facts card, then a draft card for plan and program', async () => {
+    seed(2000, 85, -0.5)
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>(() => {}))
+    const res = await app.request('/api/coach/chat/action', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'revisione', request: 'a cena ho sempre fame' }),
+    })
+    expect(res.status).toBe(202)
+    type Msg = { role: string; kind: string; content: string; data: { notes: string[] } | null; proposal: { kind: string; status: string; origin: string } | null }
+    const all = (await res.json()) as Msg[]
+    expect(all.map((m) => `${m.role}:${m.kind}`)).toEqual(['user:action', 'assistant:review', 'assistant:proposal', 'assistant:proposal'])
+    expect(all[0]!.content).toBe('Revisione settimanale: a cena ho sempre fame')
+    expect(all[1]!.data!.notes.length).toBeGreaterThan(0)
+    expect(all.slice(2).map((m) => m.proposal)).toEqual([
+      expect.objectContaining({ kind: 'piano_alimentare', status: 'in_corso', origin: 'revisione' }),
+      expect.objectContaining({ kind: 'scheda', status: 'in_corso', origin: 'revisione' }),
+    ])
+    // Quick actions are not chat messages: they do not use the chat quota.
+    const { chatToday } = await import('@/server/coach/limits')
+    expect(chatToday()).toBe(0)
+    // While those run, a new action is refused.
+    const again = await app.request('/api/coach/chat/action', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'scheda' }),
+    })
+    expect(again.status).toBe(429)
+    fetchSpy.mockRestore()
   })
 })

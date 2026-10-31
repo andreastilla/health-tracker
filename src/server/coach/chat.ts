@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { asc, desc, eq } from 'drizzle-orm'
 import { db } from '../db/client'
-import { coachMessages } from '../db/schema'
+import { aiProposals, coachMessages } from '../db/schema'
 import { userContext } from './context'
 import { chat, type ChatMessage } from './llm'
 import { startProposal } from './proposals'
@@ -36,8 +36,53 @@ export function splitAction(reply: string) {
   }
 }
 
+// Messages with the live status of the draft they refer to, so cards render without extra calls.
 export const listMessages = () =>
-  db.select().from(coachMessages).where(eq(coachMessages.userId, USER_ID)).orderBy(asc(coachMessages.id)).all()
+  db
+    .select({
+      message: coachMessages,
+      proposal: { id: aiProposals.id, kind: aiProposals.kind, status: aiProposals.status, error: aiProposals.error, origin: aiProposals.origin },
+    })
+    .from(coachMessages)
+    .leftJoin(aiProposals, eq(aiProposals.id, coachMessages.proposalId))
+    .where(eq(coachMessages.userId, USER_ID))
+    .orderBy(asc(coachMessages.id))
+    .all()
+    .map(({ message, proposal }) => ({ ...message, proposal: proposal?.id ? proposal : null }))
+
+const KIND_TEXT = { piano_alimentare: 'Piano alimentare', scheda: 'Scheda di allenamento' } as const
+
+const say = (values: Omit<typeof coachMessages.$inferInsert, 'userId'>) =>
+  db
+    .insert(coachMessages)
+    .values({ ...values, userId: USER_ID })
+    .returning()
+    .get()
+
+// A card in the chat that follows one draft from "in preparazione" to "da approvare".
+const proposalCard = (p: { id: number; kind: keyof typeof KIND_TEXT }) =>
+  say({ role: 'assistant', kind: 'proposal', proposalId: p.id, content: `Ho avviato la bozza: ${KIND_TEXT[p.kind]}.` })
+
+export type ChatAction = 'revisione' | 'piano_alimentare' | 'scheda'
+
+/**
+ * Quick actions from the chat. The caller has already checked the limits.
+ * - revisione: the computed facts as a card, then a draft for the plan and one for the program;
+ * - piano_alimentare / scheda: a new draft from scratch.
+ * `request` is what the user typed alongside, passed to the coach as the request.
+ */
+export function runAction(act: ChatAction, request: string | null) {
+  const label = act === 'revisione' ? 'Revisione settimanale' : act === 'piano_alimentare' ? 'Nuovo piano alimentare' : 'Nuova scheda di allenamento'
+  say({ role: 'user', kind: 'action', content: request ? `${label}: ${request}` : label })
+  if (act === 'revisione') {
+    const facts = reviewFacts()
+    say({ role: 'assistant', kind: 'review', data: facts, content: `I numeri della settimana: ${facts.notes.join(' ')}` })
+    for (const kind of ['piano_alimentare', 'scheda'] as const) proposalCard(startProposal(kind, request, 'revisione', facts))
+  } else {
+    proposalCard(startProposal(act, request, 'generazione'))
+  }
+  return listMessages()
+}
 
 export async function sendMessage(content: string, fetchFn?: typeof fetch) {
   const history = db
@@ -61,7 +106,7 @@ export async function sendMessage(content: string, fetchFn?: typeof fetch) {
   // A change suggested by the chat respects the same limits as the buttons.
   const blocked = act ? proposalBlock() : null
   const proposal = act && !blocked ? startProposal(act.kind, act.request, 'chat') : null
-  return db
+  const answer = db
     .insert(coachMessages)
     .values({
       userId: USER_ID,
@@ -73,8 +118,9 @@ export async function sendMessage(content: string, fetchFn?: typeof fetch) {
           : blocked === 'coach_daily_limit'
             ? '\n\n(Per oggi è stato raggiunto il limite di proposte: chiedimelo di nuovo domani.)'
             : ''),
-      proposalId: proposal?.id ?? null,
     })
     .returning()
     .get()
+  if (proposal) proposalCard(proposal)
+  return answer
 }

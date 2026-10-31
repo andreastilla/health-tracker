@@ -403,8 +403,13 @@ export const coachMessages = sqliteTable(
     id: integer('id').primaryKey({ autoIncrement: true }),
     userId: userId(),
     role: text('role', { enum: ['user', 'assistant'] }).notNull(),
+    // text = a normal message; action = a quick action the user tapped (review, new plan/program);
+    // proposal = card tracking a draft (see proposalId); review = card with the computed review facts (data).
+    kind: text('kind', { enum: ['text', 'action', 'proposal', 'review'] }).notNull().default('text'),
+    // Readable text for every kind: it is also what the model sees in the conversation history.
     content: text('content').notNull(),
-    // Set when the reply started a draft (plan or program change) to approve.
+    data: text('data', { mode: 'json' }).$type<unknown>(),
+    // Set when the message is about a draft (plan or program change) to approve.
     proposalId: integer('proposal_id').references(() => aiProposals.id, { onDelete: 'set null' }),
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
   },
