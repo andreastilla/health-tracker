@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import { Input, Macros } from '@/web/components/ui'
+import { Input, Loading, Macros } from '@/web/components/ui'
 import { useProducts } from '@/web/lib/products'
 
 export const Route = createFileRoute('/catalogo/')({ component: Catalog })
@@ -26,7 +26,7 @@ function Catalog() {
       <Input type="search" placeholder="Cerca per nome, marca o barcode" value={q} onChange={(e) => setQ(e.target.value)} />
 
       {isLoading ? (
-        <p className="text-sm text-neutral-500">Caricamento…</p>
+        <Loading size="sm" />
       ) : data?.length ? (
         <ul className="divide-y divide-neutral-200">
           {data.map((p) => (

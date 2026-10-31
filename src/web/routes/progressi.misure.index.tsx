@@ -2,6 +2,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { shortDate } from '@/web/components/WeekPicker'
 import { Pager, Screen } from '@/web/components/Pager'
 import { MEASURE_LABELS, signed, useMeasurements, type MeasureKey, type Measurement } from '@/web/lib/progress'
+import { Loading } from '@/web/components/ui'
 
 export const Route = createFileRoute('/progressi/misure/')({ component: Measures })
 
@@ -16,7 +17,7 @@ function Measures() {
       + Aggiungi
     </Link>
   )
-  if (!data) return <p className="text-sm text-neutral-500">Caricamento…</p>
+  if (!data) return <Loading />
   if (!data.length)
     return (
       <Screen title="Misure" action={add}>

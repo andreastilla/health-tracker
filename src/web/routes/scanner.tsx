@@ -4,7 +4,7 @@ import { useState, type ComponentProps, type FormEvent } from 'react'
 import { AddToStock } from '@/web/components/AddToStock'
 import { BarcodeScanner } from '@/web/components/BarcodeScanner'
 import { ProductForm } from '@/web/components/ProductForm'
-import { Button, Input } from '@/web/components/ui'
+import { Button, Input, Loading } from '@/web/components/ui'
 import { lookupBarcode, useProducts, useSaveProduct, type Product } from '@/web/lib/products'
 import type { Location } from '@/web/lib/stock'
 
@@ -108,7 +108,7 @@ function Shopping() {
         </>
       )}
 
-      {lookup.isPending && <p className="text-sm text-neutral-500">Cerco {lookup.variables}…</p>}
+      {lookup.isPending && <Loading size="sm" />}
       {lookup.isError && <p className="text-sm text-red-600">{lookup.error.message}</p>}
 
       {step.kind === 'form' && (

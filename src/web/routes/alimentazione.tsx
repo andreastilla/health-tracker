@@ -1,7 +1,7 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { MealCard } from '@/web/components/MealCard'
-import { Bar, Button, Input, Metric, Ring, Segmented } from '@/web/components/ui'
+import { Bar, Button, Input, Loading, Metric, Ring, Segmented } from '@/web/components/ui'
 import { MEAL_SLOTS, addDays, rankOptions, sumMacros, weekdayOf } from '@/shared/nutrition'
 import { useCoachStatus } from '@/web/lib/coach'
 import { formatDay, todayISO, useDay, useSaveWeight, useSetDayType, type DayView } from '@/web/lib/diary'
@@ -39,7 +39,7 @@ function Today() {
       </header>
 
       {isLoading ? (
-        <p className="text-sm text-neutral-500">Caricamento…</p>
+        <Loading />
       ) : error || !data ? (
         <p className="text-sm text-red-600">{error?.message ?? 'Errore'}</p>
       ) : (

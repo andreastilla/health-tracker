@@ -1,6 +1,6 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { ProductForm } from '@/web/components/ProductForm'
-import { Button } from '@/web/components/ui'
+import { Button, Loading } from '@/web/components/ui'
 import { useDeleteProduct, useProduct, useSaveProduct } from '@/web/lib/products'
 
 export const Route = createFileRoute('/catalogo/$id')({ component: ProductDetail })
@@ -12,7 +12,7 @@ function ProductDetail() {
   const save = useSaveProduct(id)
   const remove = useDeleteProduct()
 
-  if (isLoading) return <p className="text-sm text-neutral-500">Caricamento…</p>
+  if (isLoading) return <Loading />
   if (error || !data) return <p className="text-sm text-red-600">Prodotto non trovato.</p>
 
   return (

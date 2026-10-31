@@ -1,6 +1,6 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
-import { Button, Chips, Field, Input, Segmented, TextArea } from '@/web/components/ui'
+import { Button, Chips, Field, Input, Loading, Segmented, TextArea } from '@/web/components/ui'
 import { ACTIVITY, ACTIVITY_LEVELS, DEFAULT_RATE, GOALS, GOAL_LABELS, plausibleBirthDate } from '@/shared/energy'
 import { todayISO } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
@@ -13,7 +13,7 @@ function EditProfile() {
   const { data, isLoading } = useProfile()
   const navigate = useNavigate()
   const save = useSaveProfile()
-  if (isLoading || !data) return <p className="text-sm text-neutral-500">Caricamento…</p>
+  if (isLoading || !data) return <Loading />
   return (
     <section className="space-y-6">
       <Link to="/profilo" className="text-sm text-neutral-500">

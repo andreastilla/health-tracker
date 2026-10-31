@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { WeightChart } from './WeightChart'
 import { shortDate as fmt } from './WeekPicker'
-import { Segmented } from './ui'
+import { Loading, Segmented } from './ui'
 import { addDays } from '@/shared/nutrition'
 import { todayISO } from '@/web/lib/diary'
 import { useWeights } from '@/web/lib/history'
@@ -22,7 +22,7 @@ export function WeightSection({ target, compact }: { target?: number | null; com
   const last = data?.at(-1)
 
   const chart = isLoading ? (
-    <p className="text-sm text-neutral-500">Caricamento…</p>
+    <Loading size="sm" />
   ) : (
     <WeightChart weights={data ?? []} from={from} to={to} target={target ?? null} height={compact ? (innerHeight < 700 ? 75 : 120) : undefined} />
   )

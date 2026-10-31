@@ -222,3 +222,29 @@ export function Ring({ value, children, size = 176 }: { value: number; children?
 export function Kicker({ children }: { children: ReactNode }) {
   return <h2 className="text-xs font-semibold tracking-wider text-neutral-500 uppercase">{children}</h2>
 }
+
+// Centered spinner in the area's accent: the one way to show that something is loading.
+export function Loading({ size = 'md', className }: { size?: 'sm' | 'md'; className?: string }) {
+  const px = size === 'sm' ? 28 : 44
+  return (
+    <div
+      role="status"
+      className={cx('flex flex-1 items-center justify-center', size === 'md' ? 'min-h-[60dvh]' : 'min-h-24', className)}
+    >
+      <svg width={px} height={px} viewBox="0 0 44 44" className="loading-in" aria-hidden>
+        <circle cx="22" cy="22" r="18" fill="none" strokeWidth="4" className="stroke-neutral-200" />
+        <circle
+          cx="22"
+          cy="22"
+          r="18"
+          fill="none"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeDasharray="34 200"
+          className="origin-center animate-spin stroke-accent-600 [animation-duration:0.8s]"
+        />
+      </svg>
+      <span className="sr-only">Caricamento</span>
+    </div>
+  )
+}

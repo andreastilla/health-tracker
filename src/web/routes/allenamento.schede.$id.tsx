@@ -1,7 +1,7 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ExercisePicker } from '@/web/components/ExercisePicker'
-import { Button, Field, Input, TextArea } from '@/web/components/ui'
+import { Button, Field, Input, Loading, TextArea } from '@/web/components/ui'
 import { parseDecimal } from '@/web/lib/num'
 import { LEVEL_RANGES } from '@/shared/training'
 import { WEEKDAYS } from '@/web/lib/plans'
@@ -17,7 +17,7 @@ function ProgramPage() {
 
 function ExistingProgram({ id }: { id: number }) {
   const { data, isLoading } = useProgram(id)
-  if (isLoading) return <p className="text-sm text-neutral-500">Caricamento…</p>
+  if (isLoading) return <Loading />
   if (!data) return <p className="text-sm text-red-600">Scheda non trovata.</p>
   return <ProgramEditor key={data.program.updatedAt} full={data} />
 }

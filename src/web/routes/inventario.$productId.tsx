@@ -1,7 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { QuantityInput } from '@/web/components/QuantityInput'
-import { Button } from '@/web/components/ui'
+import { Button, Loading } from '@/web/components/ui'
 import { LOCATIONS, REASON_LABELS, formatQty, useAdjust, useStockDetail, type Location, type StockDetail } from '@/web/lib/stock'
 
 export const Route = createFileRoute('/inventario/$productId')({ component: StockDetailPage })
@@ -12,7 +12,7 @@ function StockDetailPage() {
   const productId = Number(Route.useParams().productId)
   const { data, isLoading, error } = useStockDetail(productId)
 
-  if (isLoading) return <p className="text-sm text-neutral-500">Caricamento…</p>
+  if (isLoading) return <Loading />
   if (error || !data) return <p className="text-sm text-red-600">Prodotto non trovato.</p>
 
   const { product, items, movements } = data

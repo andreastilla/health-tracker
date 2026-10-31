@@ -1,7 +1,7 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ItemsEditor, rowMacros, rowsFromItems, rowsValid } from '@/web/components/ItemsEditor'
-import { Button, Field, Input, Macros } from '@/web/components/ui'
+import { Button, Field, Input, Loading, Macros } from '@/web/components/ui'
 import { SLOT_LABELS, sumMacros } from '@/shared/nutrition'
 import { useDeleteOption, useDuplicateOption, usePlan, useSaveOption, type PlanOption } from '@/web/lib/plans'
 
@@ -12,7 +12,7 @@ function OptionPage() {
   const { data, isLoading } = usePlan(Number(planId))
   const option = data?.slots.flatMap((s) => s.options).find((o) => o.id === Number(optionId))
 
-  if (isLoading) return <p className="text-sm text-neutral-500">Caricamento…</p>
+  if (isLoading) return <Loading />
   if (!option) return <p className="text-sm text-red-600">Opzione non trovata.</p>
   return <OptionEditor key={option.id} option={option} />
 }

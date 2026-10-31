@@ -1,7 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { Pager, Screen } from '@/web/components/Pager'
 import { WeightSection } from '@/web/components/WeightSection'
-import { Kicker, Metric, Ring } from '@/web/components/ui'
+import { Kicker, Loading, Metric, Ring } from '@/web/components/ui'
 import { GOAL_LABELS } from '@/shared/energy'
 import { MEASURE_LABELS, signed, useProgress, type MeasureKey, type ProgressSummary } from '@/web/lib/progress'
 
@@ -12,7 +12,7 @@ const kg = (n: number) => n.toLocaleString('it-IT', { maximumFractionDigits: 1 }
 // One screen, three cards side by side: goal, body (weight and measurements), consistency and strength.
 function Progress() {
   const { data, isLoading } = useProgress()
-  if (isLoading || !data) return <p className="text-sm text-neutral-500">Caricamento…</p>
+  if (isLoading || !data) return <Loading />
 
   return (
     <Screen title="Andamento">

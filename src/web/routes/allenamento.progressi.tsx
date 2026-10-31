@@ -4,6 +4,7 @@ import { WeekPicker, shortDate as fmt } from '@/web/components/WeekPicker'
 import { addDays, mondayOf } from '@/shared/nutrition'
 import { formatDay, todayISO } from '@/web/lib/diary'
 import { useTrainingStats, useTrainingToday } from '@/web/lib/training'
+import { Loading } from '@/web/components/ui'
 
 export const Route = createFileRoute('/allenamento/progressi')({
   component: Progress,
@@ -21,7 +22,7 @@ function Progress() {
       <h1>Statistiche</h1>
       <WeekPicker monday={monday} onChange={setMonday} />
       {!data ? (
-        <p className="text-sm text-neutral-500">Caricamento…</p>
+        <Loading />
       ) : (
         <>
           <div className="grid grid-cols-3 gap-3 text-center">

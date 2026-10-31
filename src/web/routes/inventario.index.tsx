@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import { Segmented } from '@/web/components/ui'
+import { Loading, Segmented } from '@/web/components/ui'
 import { LOCATIONS, formatQty, isLow, useStock } from '@/web/lib/stock'
 
 export const Route = createFileRoute('/inventario/')({ component: Inventory })
@@ -40,7 +40,7 @@ function Inventory() {
       />
 
       {isLoading ? (
-        <p className="text-sm text-neutral-500">Caricamento…</p>
+        <Loading size="sm" />
       ) : rows.length === 0 ? (
         <p className="text-sm text-neutral-500">
           {filter === 'low' ? 'Niente in esaurimento.' : 'Inventario vuoto: aggiungi la spesa.'}

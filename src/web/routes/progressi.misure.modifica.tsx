@@ -1,6 +1,6 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
-import { Button, Field, Input } from '@/web/components/ui'
+import { Button, Field, Input, Loading } from '@/web/components/ui'
 import { todayISO } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
 import { MEASURE_LABELS, useDeleteMeasurements, useMeasurements, useSaveMeasurements, type MeasureKey, type Measurement } from '@/web/lib/progress'
@@ -12,7 +12,7 @@ const KEYS = Object.keys(MEASURE_LABELS) as MeasureKey[]
 function EditMeasures() {
   const { data } = useMeasurements()
   const [date, setDate] = useState(todayISO())
-  if (!data) return <p className="text-sm text-neutral-500">Caricamento…</p>
+  if (!data) return <Loading />
   const existing = data.find((m) => m.date === date)
   return (
     <section className="space-y-6">

@@ -1,5 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useActivateProgram, usePrograms } from '@/web/lib/training'
+import { Loading } from '@/web/components/ui'
 
 export const Route = createFileRoute('/allenamento/schede/')({ component: Programs })
 
@@ -16,7 +17,7 @@ function Programs() {
         </Link>
       </header>
       {isLoading ? (
-        <p className="text-sm text-neutral-500">Caricamento…</p>
+        <Loading size="sm" />
       ) : !data?.length ? (
         <p className="text-sm text-neutral-500">Nessuna scheda. Creala a mano o fattela proporre dal Coach.</p>
       ) : (

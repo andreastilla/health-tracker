@@ -1,7 +1,7 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Screen } from '@/web/components/Pager'
-import { Button, Metric, Segmented } from '@/web/components/ui'
+import { Button, Loading, Metric, Segmented } from '@/web/components/ui'
 import { LEVELS, LEVEL_LABELS, PLACE_LABELS, inLevel, type Level, type Place } from '@/shared/training'
 import { todayISO } from '@/web/lib/diary'
 import { WEEKDAYS } from '@/web/lib/plans'
@@ -30,7 +30,7 @@ function TrainingHome() {
   const { data, isLoading } = useTrainingToday(date)
   const [again, setAgain] = useState(false)
 
-  if (isLoading || !data) return <p className="text-sm text-neutral-500">Caricamento…</p>
+  if (isLoading || !data) return <Loading />
   const { program, sessions } = data
   const open = sessions.find((s) => !s.finishedAt)
   const done = sessions.filter((s) => s.finishedAt)

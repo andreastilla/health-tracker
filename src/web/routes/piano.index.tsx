@@ -1,7 +1,7 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { PlanForm } from '@/web/components/PlanForm'
-import { Button, Macros } from '@/web/components/ui'
+import { Button, Loading, Macros } from '@/web/components/ui'
 import { SLOT_LABELS, dailyRange } from '@/shared/nutrition'
 import { useProfile } from '@/web/lib/profile'
 import { useActivatePlan, useActivePlan, useCreateOption, useDeletePlan, usePlans, useSavePlan, type FullPlan } from '@/web/lib/plans'
@@ -13,7 +13,7 @@ function PlanPage() {
   const [creating, setCreating] = useState(false)
   const create = useSavePlan()
 
-  if (active.isLoading) return <p className="text-sm text-neutral-500">Caricamento…</p>
+  if (active.isLoading) return <Loading />
 
   if (!active.data || creating) {
     return (

@@ -2,7 +2,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Pager, Screen, type Page } from '@/web/components/Pager'
 import { Sheet } from '@/web/components/Sheet'
-import { Button, Segmented } from '@/web/components/ui'
+import { Button, Loading, Segmented } from '@/web/components/ui'
 import { SLOT_LABELS, type MealSlot } from '@/shared/nutrition'
 import { LEVELS, PLACE_LABELS, inLevel, type Level, type Place } from '@/shared/training'
 import { STATUS_LABELS, useApprove, useDiscard, useProposal, type NutritionDraft, type Proposal, type TrainingDraft } from '@/web/lib/coach'
@@ -28,7 +28,7 @@ function ProposalPage() {
   const discard = useDiscard()
   const [sheet, setSheet] = useState<{ title: string; body: ReactNode } | null>(null)
 
-  if (isLoading) return <p className="text-sm text-neutral-500">Caricamento…</p>
+  if (isLoading) return <Loading />
   if (!data) return <p className="text-sm text-red-600">Proposta non trovata.</p>
 
   const back = (

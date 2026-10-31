@@ -2,12 +2,13 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { MEAL_SLOTS, SLOT_LABELS } from '@/shared/nutrition'
 import { WEEKDAYS, useActivePlan, useSetCell, type FullPlan } from '@/web/lib/plans'
 import { useProfile } from '@/web/lib/profile'
+import { Loading } from '@/web/components/ui'
 
 export const Route = createFileRoute('/piano/settimana')({ component: WeekPage })
 
 function WeekPage() {
   const { data, isLoading } = useActivePlan()
-  if (isLoading) return <p className="text-sm text-neutral-500">Caricamento…</p>
+  if (isLoading) return <Loading />
   if (!data) return <p className="text-sm text-neutral-500">Nessun piano attivo.</p>
   return <WeekGrid full={data} />
 }

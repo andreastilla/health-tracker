@@ -2,7 +2,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ExercisePicker } from '@/web/components/ExercisePicker'
 import { Sheet } from '@/web/components/Sheet'
-import { Button, Metric, TextArea } from '@/web/components/ui'
+import { Button, Loading, Metric, TextArea } from '@/web/components/ui'
 import { DEFAULT_HOLD_SEC, KIND_LABELS, pace } from '@/shared/training'
 import { formatDay } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
@@ -39,7 +39,12 @@ function SessionPage() {
   const { data, isLoading, error } = useSession(id)
   useFullScreen()
 
-  if (isLoading) return <Shell>Caricamento…</Shell>
+  if (isLoading)
+    return (
+      <div className="flex h-dvh bg-white">
+        <Loading />
+      </div>
+    )
   if (error || !data) return <Shell back>Sessione non trovata.</Shell>
   return <Story view={data} />
 }
