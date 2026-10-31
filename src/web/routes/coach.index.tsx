@@ -34,11 +34,8 @@ function CoachHome() {
             <p className="text-xs text-amber-600">Proposte del coach rimaste oggi: {status.data.proposalsLeftToday}.</p>
           )}
           <p className="text-sm text-neutral-500">
-            Il coach usa il tuo profilo, i target calcolati, il catalogo, lo storico e gli allenamenti. Propone una bozza: niente cambia finché non approvi.
+            Il coach usa il tuo profilo, i target calcolati, il catalogo, lo storico e gli allenamenti. Propone una bozza: niente cambia finché non approvi. Per fargli una domanda usa la bolla in basso a destra.
           </p>
-          <Link to="/coach/chat" className="block rounded-full bg-accent-600 py-4 text-center text-sm font-bold tracking-wide text-white uppercase">
-            Chiedi al coach →
-          </Link>
           <Review />
           <details className="space-y-3">
             <summary className="cursor-pointer py-1 text-sm font-medium text-neutral-600">Crea da zero</summary>

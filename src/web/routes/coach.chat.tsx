@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button, TextArea } from '@/web/components/ui'
 import { useChat, useClearChat, useSendMessage } from '@/web/lib/coach'
@@ -6,6 +6,7 @@ import { useChat, useClearChat, useSendMessage } from '@/web/lib/coach'
 export const Route = createFileRoute('/coach/chat')({ component: ChatPage })
 
 function ChatPage() {
+  const router = useRouter()
   const { data } = useChat()
   const send = useSendMessage()
   const clear = useClearChat()
@@ -28,9 +29,10 @@ function ChatPage() {
   return (
     <section className="space-y-4">
       <header className="flex items-center justify-between">
-        <Link to="/coach" className="text-sm text-neutral-500">
-          ← Coach
-        </Link>
+        {/* Back to wherever the chat was opened from (it is reachable from every area). */}
+        <button type="button" className="text-sm text-neutral-500" onClick={() => (history.length > 1 ? router.history.back() : router.navigate({ to: '/coach' }))}>
+          ← Indietro
+        </button>
         {messages.length > 0 && (
           <button type="button" className="text-sm text-neutral-400" onClick={() => confirm('Cancellare la conversazione?') && clear.mutate()}>
             Nuova chat

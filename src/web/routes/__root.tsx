@@ -1,8 +1,8 @@
 import { Link, Outlet, createRootRoute, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, type ComponentType } from 'react'
 import { ONBOARDING_SKIPPED, useProfile } from '@/web/lib/profile'
-import { SECTION_HOME, rememberSection, sectionOf, type Section } from '@/web/lib/section'
-import { IconChart, IconFridge, IconList, IconPlan, IconRuler, IconSparkle, IconTarget, IconToday, IconTrend, IconUser } from '@/web/components/icons'
+import { SECTION_HOME, isAreaNeutral, lastSection, rememberSection, sectionOf, type Section } from '@/web/lib/section'
+import { IconChat, IconChart, IconFridge, IconList, IconPlan, IconRuler, IconSparkle, IconTarget, IconToday, IconTrend, IconUser } from '@/web/components/icons'
 
 type NavItem = { to: string; label: string; Icon: ComponentType<{ className?: string }>; exact?: boolean }
 
@@ -36,10 +36,13 @@ const SECTIONS: { value: Section; label: string }[] = [
 function Layout() {
   const path = useRouterState({ select: (s) => s.location.pathname })
   const navigate = useNavigate()
-  const section = sectionOf(path)
+  const neutral = isAreaNeutral(path)
+  const section = neutral ? lastSection() : sectionOf(path)
   const profile = useProfile()
 
-  useEffect(() => rememberSection(section), [section])
+  useEffect(() => {
+    if (!neutral) rememberSection(section)
+  }, [section, neutral])
 
   // First run: no profile yet → guided setup, unless the user chose to skip it.
   useEffect(() => {
@@ -96,6 +99,16 @@ function Layout() {
               </Link>
             </li>
           ))}
+          {/* The coach chat, always one thumb away: a raised bubble at the right end of the bar. */}
+          <li className="flex w-20 shrink-0 justify-center">
+            <Link
+              to="/coach/chat"
+              aria-label="Chiedi al coach"
+              className="-mt-5 flex size-14 items-center justify-center rounded-full bg-accent-600 text-white shadow-lg ring-4 ring-black transition active:scale-95"
+            >
+              <IconChat className="size-7" />
+            </Link>
+          </li>
         </ul>
       </nav>
     </div>

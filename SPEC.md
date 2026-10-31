@@ -162,6 +162,7 @@ L'app è divisa in tre aree, con tre schede a tutta larghezza in alto (sinistra 
 - **Progressi** (azzurro), al centro: Andamento · Misure · Coach · Profilo.
 - **Allenamento** (volt): Oggi · Schede · Statistiche.
 - L'app riapre l'ultima area usata (`/` reindirizza); la prima volta parte da Progressi.
+- **Chat con il coach sempre a portata di pollice**: una bolla rialzata all'estremità destra della barra in basso, in tutte e tre le aree. La chat resta nell'area da cui la apri (colore e barra) e "Indietro" riporta dove eri. La pagina Coach in Progressi resta per revisione e proposte.
 - Stile scuro e sportivo: sfondo nero, titoli e numeri grandi in carattere condensato maiuscolo (Barlow Condensed, testo in Inter, entrambi locali), bottoni a pillola, anelli di avanzamento.
 
 ### Progressi
