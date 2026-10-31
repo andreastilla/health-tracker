@@ -8,6 +8,7 @@ const ERRORS: Record<string, string> = {
   label_reader_disabled: 'Lettura etichetta non configurata (manca REGOLO_API_KEY)',
   image_too_large: 'Immagine troppo grande',
   not_found: 'Non trovato',
+  profile_incomplete: 'Completa il profilo e registra almeno una pesata',
 }
 
 // Hono RPC types every status a route can return; keep only the 2xx body and throw on the rest.

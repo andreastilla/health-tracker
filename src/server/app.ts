@@ -4,6 +4,7 @@ import { productRoutes } from './routes/products'
 import { stockRoutes } from './routes/stock'
 import { planRoutes } from './routes/plans'
 import { diaryRoutes, weightRoutes } from './routes/diary'
+import { profileRoutes } from './routes/profile'
 
 const api = new Hono()
   .get('/health', (c) => {
@@ -15,6 +16,7 @@ const api = new Hono()
   .route('/plans', planRoutes)
   .route('/diary', diaryRoutes)
   .route('/weights', weightRoutes)
+  .route('/profile', profileRoutes)
 
 export const app = new Hono().route('/api', api)
 

@@ -1,0 +1,47 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { InferRequestType, InferResponseType } from 'hono/client'
+import { api, unwrap } from './api'
+
+export type ProfileSnapshot = InferResponseType<typeof api.profile.$get, 200>
+export type ProfileInput = InferRequestType<typeof api.profile.$put>['json']
+
+export const EQUIPMENT = [
+  'bilanciere',
+  'manubri',
+  'kettlebell',
+  'panca',
+  'rack',
+  'sbarra trazioni',
+  'cavi e macchine',
+  'elastici',
+  'tappetino',
+  'corda',
+  'tapis roulant',
+  'cyclette',
+]
+
+export const PLACES = [
+  { value: 'palestra', label: 'Palestra' },
+  { value: 'casa', label: 'Casa' },
+  { value: 'aperto', label: "All'aperto" },
+] as const
+
+export const EXPERIENCE_LABELS = { principiante: 'Principiante', intermedio: 'Intermedio', avanzato: 'Avanzato' } as const
+
+export const useProfile = () => useQuery({ queryKey: ['profile'], queryFn: async () => unwrap(await api.profile.$get()) })
+
+export function useSaveProfile() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (json: ProfileInput) => unwrap(await api.profile.$put({ json })),
+    onSuccess: (snap) => qc.setQueryData(['profile'], snap),
+  })
+}
+
+export function useApplyTargets() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async () => unwrap(await api.profile['apply-targets'].$post()),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['plans'] }), qc.invalidateQueries({ queryKey: ['day'] })]),
+  })
+}

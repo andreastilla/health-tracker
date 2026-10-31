@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { integer, real, sqliteTable, text, uniqueIndex, index, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { MEAL_SLOTS } from '../../shared/nutrition'
+import { ACTIVITY_LEVELS, GOALS } from '../../shared/energy'
 
 const isoDate = (name: string) => text(name).notNull() // YYYY-MM-DD, local to the user
 
@@ -204,3 +205,33 @@ export const diaryEntries = sqliteTable(
 )
 
 export type DiaryEntry = typeof diaryEntries.$inferSelect
+
+export const EXPERIENCE = ['principiante', 'intermedio', 'avanzato'] as const
+export const TRAINING_PLACES = ['palestra', 'casa', 'aperto'] as const
+
+// Core table: who the user is and what they want. One row per user; feeds targets and the AI coach.
+export const userProfile = sqliteTable('user_profile', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id').notNull().default(1).unique(),
+  birthDate: text('birth_date').notNull(),
+  sex: text('sex', { enum: ['m', 'f'] }).notNull(),
+  heightCm: real('height_cm').notNull(),
+  activityLevel: text('activity_level', { enum: ACTIVITY_LEVELS }).notNull().default('sedentario'),
+  goal: text('goal', { enum: GOALS }).notNull().default('mantenere'),
+  // Magnitude in kg/week; direction comes from the goal. Null = default pace for the goal.
+  rateKgPerWeek: real('rate_kg_per_week'),
+  targetWeightKg: real('target_weight_kg'),
+  excludedFoods: text('excluded_foods'),
+  foodPreferences: text('food_preferences'),
+  nutritionNotes: text('nutrition_notes'),
+  experience: text('experience', { enum: EXPERIENCE }).notNull().default('principiante'),
+  trainingDaysPerWeek: integer('training_days_per_week').notNull().default(3),
+  sessionMinutes: integer('session_minutes').notNull().default(60),
+  trainingPlaces: text('training_places', { mode: 'json' }).$type<(typeof TRAINING_PLACES)[number][]>().notNull().default([]),
+  equipment: text('equipment', { mode: 'json' }).$type<string[]>().notNull().default([]),
+  injuries: text('injuries'),
+  trainingNotes: text('training_notes'),
+  ...timestamps(),
+})
+
+export type UserProfile = typeof userProfile.$inferSelect

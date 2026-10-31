@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
@@ -99,5 +99,42 @@ export function Bar({ label, value, target, unit = 'g' }: { label: string; value
         </div>
       ) : null}
     </div>
+  )
+}
+
+// Toggleable pills for multi-choice lists.
+export function Chips({ options, value, onChange }: { options: { value: string; label: string }[]; value: string[]; onChange: (v: string[]) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {options.map((o) => {
+        const on = value.includes(o.value)
+        return (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}
+            className={cx(
+              'rounded-full border px-3 py-1.5 text-sm',
+              on ? 'border-green-600 bg-green-50 font-medium text-green-800' : 'border-neutral-300 text-neutral-600',
+            )}
+          >
+            {o.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export function TextArea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <textarea
+      rows={2}
+      className={cx(
+        'w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-green-600 focus:ring-2 focus:ring-green-600/20',
+        className,
+      )}
+      {...props}
+    />
   )
 }

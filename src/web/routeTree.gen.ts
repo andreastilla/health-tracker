@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ProfiloRouteImport } from './routes/profilo'
 import { Route as ScannerRouteImport } from './routes/scanner'
 import { Route as StoricoRouteImport } from './routes/storico'
 import { Route as CatalogoIndexRouteImport } from './routes/catalogo.index'
@@ -24,6 +25,11 @@ import { Route as PianoPlanIdOpzioniOptionIdRouteImport } from './routes/piano.$
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfiloRoute = ProfiloRouteImport.update({
+  id: '/profilo',
+  path: '/profilo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ScannerRoute = ScannerRouteImport.update({
@@ -80,6 +86,7 @@ const PianoPlanIdOpzioniOptionIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/profilo': typeof ProfiloRoute
   '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
   '/catalogo/$id': typeof CatalogoIdRoute
@@ -93,6 +100,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/profilo': typeof ProfiloRoute
   '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
   '/catalogo/$id': typeof CatalogoIdRoute
@@ -107,6 +115,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/profilo': typeof ProfiloRoute
   '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
   '/catalogo/$id': typeof CatalogoIdRoute
@@ -122,6 +131,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/profilo'
     | '/scanner'
     | '/storico'
     | '/catalogo/$id'
@@ -135,6 +145,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/profilo'
     | '/scanner'
     | '/storico'
     | '/catalogo/$id'
@@ -148,6 +159,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/profilo'
     | '/scanner'
     | '/storico'
     | '/catalogo/$id'
@@ -162,6 +174,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ProfiloRoute: typeof ProfiloRoute
   ScannerRoute: typeof ScannerRoute
   StoricoRoute: typeof StoricoRoute
   CatalogoIdRoute: typeof CatalogoIdRoute
@@ -181,6 +194,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profilo': {
+      id: '/profilo'
+      path: '/profilo'
+      fullPath: '/profilo'
+      preLoaderRoute: typeof ProfiloRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/scanner': {
@@ -258,6 +278,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ProfiloRoute: ProfiloRoute,
   ScannerRoute: ScannerRoute,
   StoricoRoute: StoricoRoute,
   CatalogoIdRoute: CatalogoIdRoute,

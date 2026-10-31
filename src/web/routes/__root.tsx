@@ -4,8 +4,8 @@ const nav = [
   { to: '/', label: 'Oggi' },
   { to: '/piano', label: 'Piano' },
   { to: '/inventario', label: 'Frigo' },
-  { to: '/catalogo', label: 'Catalogo' },
   { to: '/storico', label: 'Storico' },
+  { to: '/profilo', label: 'Profilo' },
 ] as const
 
 export const Route = createRootRoute({

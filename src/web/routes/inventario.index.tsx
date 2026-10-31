@@ -20,9 +20,14 @@ function Inventory() {
     <section className="space-y-4">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Frigo</h1>
-        <Link to="/scanner" className="rounded-lg bg-green-600 px-3 py-2 text-sm font-medium text-white">
-          + Spesa
-        </Link>
+        <div className="flex gap-2">
+          <Link to="/catalogo" className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium">
+            Catalogo
+          </Link>
+          <Link to="/scanner" className="rounded-lg bg-green-600 px-3 py-2 text-sm font-medium text-white">
+            + Spesa
+          </Link>
+        </div>
       </header>
 
       <Segmented

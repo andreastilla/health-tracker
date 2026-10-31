@@ -167,7 +167,7 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 | M3 ✅ | Piano: target, opzioni, griglia settimanale dei suggerimenti | La dieta è in app |
 | M4 ✅ | Oggi: diario, consumo opzioni, sgarri, riadattamento, scalo dello stock, pesata | Uso quotidiano |
 | M5 ✅ | Storico settimanale + grafico del peso | Vedo l'aderenza al piano |
-| M6 | Profilo, obiettivo e fabbisogno calcolato (§9.1) | L'app sa chi sono e cosa voglio |
+| M6 ✅ | Profilo, obiettivo e fabbisogno calcolato (§9.1) | L'app sa chi sono e cosa voglio |
 | M7 | Allenamento: esercizi, schede, registro sessioni, progressione (§9.2) | Mi alleno con l'app |
 | M8 | Coach AI: generazione di piano alimentare e scheda come bozze da approvare (§9.3) | L'AI mi costruisce il piano |
 | M9 | Coach AI: revisione settimanale e chat con il contesto dei miei dati (§9.4) | Il piano si adatta a come va |
@@ -202,7 +202,10 @@ Tabella `user_profile` (core, una riga per utente):
 Calcoli deterministici, mostrati con la formula:
 - metabolismo basale con Mifflin-St Jeor, TDEE = BMR × fattore di attività;
 - target kcal dall'obiettivo e dal ritmo (≈ 7700 kcal per kg), con **limiti di sicurezza nel codice**: mai sotto il BMR, perdita massima ~1% del peso a settimana, surplus massimo +15%;
-- macro di default: proteine 1,6–2,2 g/kg in base all'obiettivo, grassi ≥ 0,8 g/kg, il resto carboidrati;
+- macro di default: proteine in base all'obiettivo (dimagrire 2,0 · mantenere 1,6 · massa 1,8 · ricomposizione 2,2 g/kg), grassi almeno 0,8 g/kg o il 25% delle kcal, il resto carboidrati;
+- ricomposizione = deficit fisso del 10% sul fabbisogno; ritmi di default: dimagrire 0,5 kg/sett., massa 0,25 kg/sett.;
+- peso usato nei calcoli: media delle pesate nei 7 giorni fino all'ultima;
+- "Applica al piano attivo" copia target e macro nel piano attivo (o ne crea uno se non c'è);
 - delta allenamento stimato dal volume della scheda (sostituisce il valore fisso del piano quando c'è una scheda attiva).
 
 ### 9.2 Allenamento (M7)
