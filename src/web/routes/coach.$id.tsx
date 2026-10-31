@@ -216,13 +216,41 @@ function Summary({ p, open }: { p: Proposal; open: (s: { title: string; body: Re
       )}
 
       {changes && (
-        <div className="shrink-0 rounded-2xl bg-accent-50 p-4 text-sm ring-1 ring-accent-200">
-          <p className="font-semibold">Cosa cambia rispetto a ora</p>
+        <button
+          type="button"
+          disabled={!changes.length}
+          onClick={() =>
+            open({
+              title: 'Cosa cambia',
+              body: (
+                <ul className="space-y-4">
+                  {changes.map((c) => (
+                    <li key={c.title}>
+                      <p className="font-semibold text-neutral-900">{c.title}</p>
+                      {c.items.length > 0 && (
+                        <ul className="mt-1 space-y-0.5">
+                          {c.items.map((i) => (
+                            <li key={i}>· {i}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ),
+            })
+          }
+          className="block w-full shrink-0 rounded-2xl bg-accent-50 p-4 text-left text-sm ring-1 ring-accent-200"
+        >
+          <p className="flex items-center justify-between font-semibold">
+            Cosa cambia rispetto a ora {changes.length > 0 && <span className="text-xs font-bold text-accent-700 uppercase">Apri ›</span>}
+          </p>
           {changes.length ? (
             <ul className="mt-1 space-y-0.5">
-              {changes.slice(0, 3).map((l) => (
-                <li key={l} className="line-clamp-1">
-                  {l}
+              {changes.slice(0, 3).map((c) => (
+                <li key={c.title} className="line-clamp-1">
+                  {c.title}
+                  {c.items.length > 0 && <span className="text-neutral-500">: {c.items.join(', ')}</span>}
                 </li>
               ))}
               {changes.length > 3 && <li className="text-xs text-neutral-500">e altre {changes.length - 3} modifiche</li>}
@@ -230,7 +258,7 @@ function Summary({ p, open }: { p: Proposal; open: (s: { title: string; body: Re
           ) : (
             <p className="text-neutral-600">Struttura uguale: cambiano solo quantità o dettagli.</p>
           )}
-        </div>
+        </button>
       )}
     </div>
   )
@@ -355,15 +383,25 @@ function MealCard({ d, slot }: { d: NutritionDraft; slot: MealSlot }) {
       </div>
       <ul className="space-y-2">
         {options.map((o) => (
-          <li key={o.name} className="rounded-2xl bg-neutral-50 p-4">
-            <div className="flex items-baseline justify-between gap-3">
-              <p className="truncate font-semibold">{o.name}</p>
+          <li key={o.name} className="space-y-2 rounded-2xl bg-neutral-50 p-4">
+            {/* Full name and one ingredient per line: nothing cut. */}
+            <div className="flex items-start justify-between gap-3">
+              <p className="min-w-0 leading-snug font-semibold">{o.name}</p>
               <p className="shrink-0 font-display text-xl leading-none font-bold">{Math.round(o.totals.kcal)} kcal</p>
             </div>
+            <ul className="space-y-0.5 text-sm text-neutral-600">
+              {o.items.map((i) => (
+                <li key={i.name} className="flex justify-between gap-3">
+                  <span className="min-w-0">{i.name}</span>
+                  <span className="shrink-0 text-neutral-500 tabular-nums">
+                    {i.quantity} {i.unit}
+                  </span>
+                </li>
+              ))}
+            </ul>
             <p className="text-xs text-neutral-500">
               P {Math.round(o.totals.protein)} · C {Math.round(o.totals.carbs)} · G {Math.round(o.totals.fat)}
             </p>
-            <p className="mt-1 line-clamp-2 text-sm text-neutral-600">{o.items.map((i) => `${i.quantity} ${i.unit} ${i.name}`).join(' · ')}</p>
           </li>
         ))}
       </ul>
@@ -373,39 +411,41 @@ function MealCard({ d, slot }: { d: NutritionDraft; slot: MealSlot }) {
 
 // --- What approving would change, compared with what is active now (null: nothing to compare).
 
-function useChanges(p: Proposal): string[] | null {
+type Change = { title: string; items: string[] }
+
+function useChanges(p: Proposal): Change[] | null {
   const plan = useActivePlan()
   const targets = useProfile().data?.targets
   const training = useTrainingToday(todayISO())
   const { data: catalog } = useExercises('')
   const name = (id: number) => catalog?.find((e) => e.id === id)?.name ?? `#${id}`
-  const lines: string[] = []
+  const lines: Change[] = []
 
   if (p.status !== 'bozza') return null
   if (p.kind === 'piano_alimentare') {
     const cur = plan.data
     if (!cur) return null
     const d = p.draft as NutritionDraft
-    if (targets && targets.kcalTarget !== d.kcalTarget) lines.push(`Target ${targets.kcalTarget} → ${d.kcalTarget} kcal (aggiustamento del coach)`)
+    if (targets && targets.kcalTarget !== d.kcalTarget) lines.push({ title: `Target ${targets.kcalTarget} → ${d.kcalTarget} kcal`, items: ['aggiustamento del coach sul target del profilo'] })
     const before = new Set(cur.slots.flatMap((s) => s.options.map((o) => o.name)))
     const after = new Set(d.options.map((o) => o.name))
     const added = [...after].filter((x) => !before.has(x))
     const removed = [...before].filter((x) => !after.has(x))
-    if (added.length) lines.push(`Nuove opzioni: ${added.join(', ')}`)
-    if (removed.length) lines.push(`Opzioni tolte: ${removed.join(', ')}`)
+    if (added.length) lines.push({ title: `${added.length} nuove opzioni`, items: added })
+    if (removed.length) lines.push({ title: `${removed.length} opzioni tolte`, items: removed })
   } else {
     const cur = training.data?.program
     if (!cur) return null
     const d = p.draft as TrainingDraft
-    if (cur.days.length !== d.days.length) lines.push(`Giorni: ${cur.days.length} → ${d.days.length}`)
+    if (cur.days.length !== d.days.length) lines.push({ title: `Giorni: ${cur.days.length} → ${d.days.length}`, items: [] })
     d.days.forEach((day, i) => {
       const old = cur.days.find((x) => x.name === day.name) ?? cur.days[i]
-      if (!old) return lines.push(`Nuovo giorno: ${day.name}`)
+      if (!old) return lines.push({ title: `Nuovo giorno: ${day.name}`, items: day.exercises.map((e) => name(e.exerciseId)) })
       const was = new Set(old.exercises.map((e) => e.exerciseId))
       const now = new Set(day.exercises.map((e) => e.exerciseId))
       const add = [...now].filter((x) => !was.has(x)).map(name)
       const del = [...was].filter((x) => !now.has(x)).map(name)
-      if (add.length || del.length) lines.push(`${day.name}: ${[add.length && `+ ${add.join(', ')}`, del.length && `− ${del.join(', ')}`].filter(Boolean).join(' · ')}`)
+      if (add.length || del.length) lines.push({ title: day.name, items: [...add.map((x) => `+ ${x}`), ...del.map((x) => `− ${x}`)] })
     })
   }
   return lines
