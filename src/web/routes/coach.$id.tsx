@@ -433,7 +433,8 @@ function DayMenu({ d, weekday }: { d: NutritionDraft; weekday: number }) {
               {option && <p className="shrink-0 font-display text-lg leading-none font-bold">{Math.round(option.totals.kcal)} kcal</p>}
             </div>
             {option && (
-              <ul className="space-y-0.5 text-sm text-neutral-600">
+              <ul className="space-y-0.5 border-l-2 border-neutral-200 pl-2.5 text-sm text-neutral-600">
+                <li className="text-[10px] font-bold tracking-wider text-neutral-500 uppercase">Ingredienti</li>
                 {option.items.map((it) => (
                   <li key={it.name} className="flex justify-between gap-3">
                     <span className="min-w-0">{it.name}</span>
@@ -446,7 +447,7 @@ function DayMenu({ d, weekday }: { d: NutritionDraft; weekday: number }) {
             )}
             {others.length > 0 && (
               <div className="no-scrollbar -mx-3.5 flex items-center gap-1.5 overflow-x-auto px-3.5 pt-0.5">
-                <span className="shrink-0 text-[11px] font-semibold text-neutral-500">Oppure</span>
+                <span className="shrink-0 text-[10px] font-bold tracking-wider text-neutral-500 uppercase">Altri piatti</span>
                 {others.map((o) => (
                   <button key={o.name} type="button" onClick={() => setAlt(o)} className="shrink-0 rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold">
                     {o.name}
