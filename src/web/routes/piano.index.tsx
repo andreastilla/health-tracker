@@ -17,7 +17,7 @@ function PlanPage() {
   if (!active.data || creating) {
     return (
       <section className="space-y-4">
-        <h1 className="text-2xl font-bold">Nuovo piano</h1>
+        <h1>Nuovo piano</h1>
         <PlanForm
           submitting={create.isPending}
           error={create.error?.message}
@@ -43,7 +43,7 @@ function ActivePlan({ full, onNew }: { full: FullPlan; onNew: () => void }) {
     <section className="space-y-5">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold">{plan.name}</h1>
+          <h1 className="truncate">{plan.name}</h1>
           <p className="text-sm text-neutral-500">
             {plan.kcalTarget} kcal
             {plan.trainingKcalDelta ? ` · allenamento +${plan.trainingKcalDelta}` : ''}
@@ -60,7 +60,7 @@ function ActivePlan({ full, onNew }: { full: FullPlan; onNew: () => void }) {
       </header>
 
       {editing && (
-        <div className="space-y-3 rounded-lg border border-neutral-200 p-3">
+        <div className="space-y-3 rounded-2xl bg-neutral-50 p-4">
           <PlanForm
             initial={plan}
             submitting={save.isPending}
@@ -79,7 +79,7 @@ function ActivePlan({ full, onNew }: { full: FullPlan; onNew: () => void }) {
         </div>
       )}
 
-      <div className="flex items-center justify-between rounded-lg bg-neutral-50 p-3 text-sm">
+      <div className="flex items-center justify-between rounded-2xl bg-neutral-50 p-4 text-sm">
         <span>
           Range giornaliero{' '}
           <b className={inRange ? 'text-accent-700' : 'text-amber-600'}>
@@ -109,7 +109,7 @@ function SlotOptions({ planId, slot, options }: { planId: number; slot: FullPlan
   return (
     <div>
       <div className="flex items-center justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-neutral-400">{SLOT_LABELS[slot]}</h2>
+        <h2 className="text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">{SLOT_LABELS[slot]}</h2>
         <button
           type="button"
           className="text-sm text-accent-700"
@@ -127,7 +127,7 @@ function SlotOptions({ planId, slot, options }: { planId: number; slot: FullPlan
       {options.length === 0 ? (
         <p className="py-2 text-sm text-neutral-400">Nessuna opzione.</p>
       ) : (
-        <ul className="divide-y divide-neutral-100">
+        <ul className="divide-y divide-neutral-200">
           {options.map((o) => (
             <li key={o.id}>
               <Link
@@ -155,7 +155,7 @@ function OtherPlans({ activeId, onNew }: { activeId: number; onNew: () => void }
   return (
     <div className="space-y-2 border-t border-neutral-100 pt-4">
       {others.length > 0 && (
-        <ul className="divide-y divide-neutral-100 text-sm">
+        <ul className="divide-y divide-neutral-200 text-sm">
           {others.map((p) => (
             <li key={p.id} className="flex items-center justify-between py-2">
               <span>

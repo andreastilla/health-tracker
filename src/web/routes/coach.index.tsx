@@ -13,13 +13,13 @@ function CoachHome() {
 
   return (
     <section className="space-y-5">
-      <h1 className="text-2xl font-bold">Coach</h1>
+      <h1>Coach</h1>
 
       {status.data && !status.data.enabled && (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Coach non configurato: manca REGOLO_API_KEY sul server.</p>
       )}
       {status.data && !status.data.hasTargets && (
-        <p className="rounded-lg bg-neutral-50 p-3 text-sm text-neutral-600">
+        <p className="rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">
           Per lavorare il coach ha bisogno del tuo{' '}
           <Link to="/profilo" className="font-medium text-accent-700">
             profilo
@@ -33,7 +33,7 @@ function CoachHome() {
           <p className="text-sm text-neutral-500">
             Il coach usa il tuo profilo, i target calcolati, il catalogo, lo storico e gli allenamenti. Propone una bozza: niente cambia finché non approvi.
           </p>
-          <Link to="/coach/chat" className="block rounded-lg bg-accent-600 p-3 text-center font-medium text-white">
+          <Link to="/coach/chat" className="block rounded-full bg-accent-600 py-4 text-center text-sm font-bold tracking-wide text-white uppercase">
             Chiedi al coach →
           </Link>
           <Review />
@@ -48,11 +48,11 @@ function CoachHome() {
       )}
 
       <div>
-        <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">Proposte</h2>
+        <h2 className="mb-1 text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">Proposte</h2>
         {!proposals.data?.length ? (
           <p className="text-sm text-neutral-500">Ancora nessuna proposta.</p>
         ) : (
-          <ul className="divide-y divide-neutral-100">
+          <ul className="divide-y divide-neutral-200">
             {proposals.data.map((p) => (
               <li key={p.id}>
                 <Link to="/coach/$id" params={{ id: String(p.id) }} className="flex items-baseline justify-between gap-2 py-2.5 text-sm">
@@ -83,7 +83,7 @@ function Ask({ kind, placeholder }: { kind: ProposalKind; placeholder: string })
   const ask = useRequestProposal()
   const navigate = useNavigate()
   return (
-    <div className="space-y-2 rounded-lg border border-neutral-200 p-3">
+    <div className="space-y-2 rounded-2xl bg-neutral-50 p-4">
       <p className="font-semibold">{KIND_LABELS[kind]}</p>
       <TextArea value={request} placeholder={placeholder} onChange={(e) => setRequest(e.target.value)} />
       {ask.error && <p className="text-sm text-red-600">{ask.error.message}</p>}
@@ -109,21 +109,21 @@ function Review() {
   const w = f.lastWeek
 
   return (
-    <div className="space-y-3 rounded-lg border border-neutral-200 p-3">
+    <div className="space-y-3 rounded-2xl bg-neutral-50 p-4">
       <p className="font-semibold">Revisione settimanale</p>
       <div className="grid grid-cols-3 gap-2 text-center text-sm">
-        <div className="rounded bg-neutral-50 p-2">
-          <p className="font-bold">{f.weeklyChangeKg === null ? '—' : `${f.weeklyChangeKg > 0 ? '+' : ''}${f.weeklyChangeKg.toLocaleString('it-IT')} kg`}</p>
+        <div className="rounded-xl bg-neutral-100 p-3">
+          <p className="font-display text-2xl leading-none font-extrabold">{f.weeklyChangeKg === null ? '—' : `${f.weeklyChangeKg > 0 ? '+' : ''}${f.weeklyChangeKg.toLocaleString('it-IT')} kg`}</p>
           <p className="text-xs text-neutral-500">
             peso / sett.{f.expectedWeeklyChangeKg !== null ? ` (atteso ${f.expectedWeeklyChangeKg > 0 ? '+' : ''}${f.expectedWeeklyChangeKg.toLocaleString('it-IT')})` : ''}
           </p>
         </div>
-        <div className="rounded bg-neutral-50 p-2">
-          <p className="font-bold">{w.avgKcal === null ? '—' : Math.round(w.avgKcal)}</p>
+        <div className="rounded-xl bg-neutral-100 p-3">
+          <p className="font-display text-2xl leading-none font-extrabold">{w.avgKcal === null ? '—' : Math.round(w.avgKcal)}</p>
           <p className="text-xs text-neutral-500">kcal medie · {w.loggedDays}/7 giorni</p>
         </div>
-        <div className="rounded bg-neutral-50 p-2">
-          <p className="font-bold">
+        <div className="rounded-xl bg-neutral-100 p-3">
+          <p className="font-display text-2xl leading-none font-extrabold">
             {w.sessions}
             {f.plannedSessions !== null ? `/${f.plannedSessions}` : ''}
           </p>

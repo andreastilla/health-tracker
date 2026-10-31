@@ -16,7 +16,7 @@ function ProfilePage() {
   return (
     <section className="space-y-6">
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Profilo</h1>
+        <h1>Profilo</h1>
         <Link to="/benvenuto" className="text-sm font-medium text-accent-700">
           Configurazione guidata
         </Link>
@@ -33,13 +33,13 @@ function Targets({ snap }: { snap: ProfileSnapshot }) {
 
   if (!profile)
     return (
-      <Link to="/benvenuto" className="block rounded-lg bg-accent-50 p-3 text-sm text-accent-800">
+      <Link to="/benvenuto" className="block rounded-2xl bg-accent-50 p-4 text-sm text-accent-800">
         Prima volta? <b>Fai la configurazione guidata</b>: 2 minuti per profilo, obiettivo e target →
       </Link>
     )
   if (!targets || !weight)
     return (
-      <p className="rounded-lg bg-neutral-50 p-3 text-sm text-neutral-600">
+      <p className="rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">
         Manca il peso: registralo in{' '}
         <Link to="/" className="font-medium text-accent-700">
           Oggi
@@ -50,7 +50,7 @@ function Targets({ snap }: { snap: ProfileSnapshot }) {
 
   const factor = ACTIVITY[profile.activityLevel].factor
   return (
-    <div className="space-y-3 rounded-lg bg-neutral-50 p-3">
+    <div className="space-y-3 rounded-2xl bg-neutral-50 p-4">
       <div className="grid grid-cols-3 text-center">
         <Num label="Basale" value={targets.bmr} />
         <Num label="Fabbisogno" value={targets.tdee} />
@@ -95,13 +95,13 @@ function Targets({ snap }: { snap: ProfileSnapshot }) {
 function Num({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
   return (
     <div>
-      <p className={strong ? 'text-2xl font-bold text-accent-700' : 'text-2xl font-bold'}>{value}</p>
+      <p className={strong ? 'font-display text-4xl leading-none font-extrabold text-accent-600' : 'font-display text-4xl leading-none font-extrabold'}>{value}</p>
       <p className="text-xs text-neutral-500">{label}</p>
     </div>
   )
 }
 
-const H = ({ children }: { children: string }) => <h2 className="text-xs font-semibold uppercase tracking-wide text-neutral-400">{children}</h2>
+const H = ({ children }: { children: string }) => <h2 className="text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">{children}</h2>
 
 function ProfileForm({ snap, save }: { snap: ProfileSnapshot; save: ReturnType<typeof useSaveProfile> }) {
   const p = snap.profile
@@ -171,7 +171,7 @@ function ProfileForm({ snap, save }: { snap: ProfileSnapshot; save: ReturnType<t
         </div>
         <Field label="Attività fuori dall'allenamento">
           <select
-            className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2"
+            className="w-full rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 px-3 py-2"
             value={f.activityLevel}
             onChange={(e) => set('activityLevel', e.target.value as typeof f.activityLevel)}
           >

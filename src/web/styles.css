@@ -1,29 +1,87 @@
 @import 'tailwindcss';
+@import '@fontsource/barlow-condensed/700.css';
+@import '@fontsource/barlow-condensed/800.css';
+@import '@fontsource/barlow-condensed/800-italic.css';
+@import '@fontsource-variable/inter';
 
-/* One accent color per area of the app. Components use `accent-*`; the root element's
-   data-section picks the palette: green for nutrition, indigo for training. */
+/*
+  Dark, high-contrast theme. The stock palettes are redefined so existing utilities keep working:
+  - white/black: `bg-white` is the page surface (black), `text-white` is ink on an accent (black).
+  - neutral: a scale from the background up to the ink. 50 = card, 100 = raised card,
+    200 = lines, 300 = input borders, 400 = faint text, 500 = muted text, 900 = main text.
+  - red/amber: vivid for text and icons, deep tints for 50 backgrounds.
+  - accent: one vivid color per area (data-section on the root): orange for Alimentazione,
+    volt for Allenamento. 50–200 are dark tints, 400–600 the color, 700–900 text on dark.
+*/
 @theme {
-  --color-accent-50: oklch(98.2% 0.018 155.826);
-  --color-accent-100: oklch(96.2% 0.044 156.743);
-  --color-accent-200: oklch(92.5% 0.084 155.995);
-  --color-accent-300: oklch(87.1% 0.15 154.449);
-  --color-accent-400: oklch(79.2% 0.209 151.711);
-  --color-accent-500: oklch(72.3% 0.219 149.579);
-  --color-accent-600: oklch(62.7% 0.194 149.214);
-  --color-accent-700: oklch(52.7% 0.154 150.069);
-  --color-accent-800: oklch(44.8% 0.119 151.328);
-  --color-accent-900: oklch(39.3% 0.095 152.535);
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', ui-sans-serif, sans-serif;
+
+  --color-white: #000;
+  --color-black: #000;
+
+  --color-neutral-50: #141416;
+  --color-neutral-100: #1d1d20;
+  --color-neutral-200: #2b2b2f;
+  --color-neutral-300: #3c3c41;
+  --color-neutral-400: #74747b;
+  --color-neutral-500: #9d9da4;
+  --color-neutral-600: #bdbdc2;
+  --color-neutral-700: #d6d6da;
+  --color-neutral-800: #e9e9eb;
+  --color-neutral-900: #f7f7f8;
+
+  --color-red-50: #2a1214;
+  --color-red-200: #5c2328;
+  --color-red-600: #ff6b6b;
+  --color-red-700: #ff8a8a;
+
+  --color-amber-50: #2a2010;
+  --color-amber-300: #6b5216;
+  --color-amber-400: #ffc53d;
+  --color-amber-500: #ffb020;
+  --color-amber-600: #ffc53d;
+  --color-amber-700: #ffd166;
+  --color-amber-800: #ffe08a;
+
+  /* Alimentazione: orange. */
+  --color-accent-50: #2a1609;
+  --color-accent-100: #3d1f0b;
+  --color-accent-200: #6b3410;
+  --color-accent-400: #ff8f4d;
+  --color-accent-500: #ff7a2e;
+  --color-accent-600: #ff6a1a;
+  --color-accent-700: #ff8f4d;
+  --color-accent-800: #ffb27f;
+  --color-accent-900: #ffd2b3;
 }
 
+/* Allenamento: volt. */
 [data-section='allenamento'] {
-  --color-accent-50: oklch(96.2% 0.018 272.314);
-  --color-accent-100: oklch(93% 0.034 272.788);
-  --color-accent-200: oklch(87% 0.065 274.039);
-  --color-accent-300: oklch(78.5% 0.115 274.713);
-  --color-accent-400: oklch(67.3% 0.182 276.935);
-  --color-accent-500: oklch(58.5% 0.233 277.117);
-  --color-accent-600: oklch(51.1% 0.262 276.966);
-  --color-accent-700: oklch(45.7% 0.24 277.023);
-  --color-accent-800: oklch(39.8% 0.195 277.366);
-  --color-accent-900: oklch(35.9% 0.144 278.697);
+  --color-accent-50: #1d2306;
+  --color-accent-100: #2a3309;
+  --color-accent-200: #46560c;
+  --color-accent-400: #dcff4a;
+  --color-accent-500: #d2ff1f;
+  --color-accent-600: #ccff00;
+  --color-accent-700: #d8ff3d;
+  --color-accent-800: #e6ff85;
+  --color-accent-900: #f1ffbf;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    background: #000;
+  }
+  body {
+    @apply bg-white font-sans text-neutral-900 antialiased;
+  }
+  /* Display type for page titles: tall, condensed, uppercase. */
+  h1 {
+    @apply font-display text-4xl leading-none font-extrabold tracking-tight uppercase;
+  }
+  input[type='date'] {
+    color-scheme: dark;
+  }
 }

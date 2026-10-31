@@ -24,7 +24,7 @@ function StockDetailPage() {
         ← Frigo
       </Link>
       <header>
-        <h1 className="text-2xl font-bold">{product.name}</h1>
+        <h1>{product.name}</h1>
         <p className="text-sm text-neutral-500">
           Totale {formatQty(total, product)} ·{' '}
           <Link to="/catalogo/$id" params={{ id: String(product.id) }} className="underline">
@@ -46,11 +46,11 @@ function StockDetailPage() {
       </ul>
 
       <div>
-        <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">Movimenti</h2>
+        <h2 className="mb-1 text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">Movimenti</h2>
         {movements.length === 0 ? (
           <p className="text-sm text-neutral-500">Nessun movimento.</p>
         ) : (
-          <ul className="divide-y divide-neutral-100 text-sm">
+          <ul className="divide-y divide-neutral-200 text-sm">
             {movements.map((m) => (
               <li key={m.id} className="flex items-baseline justify-between gap-3 py-2">
                 <span>
@@ -89,7 +89,7 @@ function LocationRow({
   const adjust = useAdjust()
 
   return (
-    <li className="rounded-lg border border-neutral-200 p-3">
+    <li className="rounded-2xl bg-neutral-50 p-4">
       <div className="flex items-center justify-between">
         <span>
           <b className="font-medium">{label}</b>

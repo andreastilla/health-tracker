@@ -19,12 +19,12 @@ function Inventory() {
   return (
     <section className="space-y-4">
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Frigo</h1>
+        <h1>Frigo</h1>
         <div className="flex gap-2">
-          <Link to="/catalogo" className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium">
+          <Link to="/catalogo" className="rounded-full bg-neutral-100 px-4 py-2 text-xs font-bold tracking-wide uppercase">
             Catalogo
           </Link>
-          <Link to="/scanner" className="rounded-lg bg-accent-600 px-3 py-2 text-sm font-medium text-white">
+          <Link to="/scanner" className="rounded-full bg-accent-600 px-4 py-2 text-xs font-bold tracking-wide text-white uppercase">
             + Spesa
           </Link>
         </div>
@@ -51,8 +51,8 @@ function Inventory() {
           if (!here.length) return null
           return (
             <div key={value}>
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-neutral-400">{label}</h2>
-              <ul className="divide-y divide-neutral-100">
+              <h2 className="text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">{label}</h2>
+              <ul className="divide-y divide-neutral-200">
                 {here.map((r) => (
                   <li key={r.id}>
                     <Link to="/inventario/$productId" params={{ productId: String(r.productId) }} className="flex items-center gap-3 py-3">

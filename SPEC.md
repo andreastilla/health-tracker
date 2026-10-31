@@ -159,8 +159,9 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 
 ### Struttura (dal 2026-10-31)
 L'app è divisa in due aree, scelte con il selettore in alto, ognuna con il suo colore e la sua barra in basso:
-- **Alimentazione** (verde): Oggi · Piano · Frigo (con Catalogo e Spesa) · Storico (kcal e peso).
-- **Allenamento** (indaco): Oggi · Schede · Progressi.
+- **Alimentazione** (arancio): Oggi · Piano · Frigo (con Catalogo e Spesa) · Storico (kcal e peso).
+- **Allenamento** (volt): Oggi · Schede · Progressi.
+- Stile scuro e sportivo: sfondo nero, titoli e numeri grandi in carattere condensato maiuscolo (Barlow Condensed, testo in Inter, entrambi locali), bottoni a pillola, anello dei progressi nella giornata.
 - **Coach** e **Profilo** sono icone in alto, comuni alle due aree.
 
 ## 7. Milestone

@@ -10,8 +10,8 @@ function Programs() {
   return (
     <section className="space-y-4">
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Schede</h1>
-        <Link to="/allenamento/schede/$id" params={{ id: 'nuova' }} className="rounded-lg bg-accent-600 px-3 py-2 text-sm font-medium text-white">
+        <h1>Schede</h1>
+        <Link to="/allenamento/schede/$id" params={{ id: 'nuova' }} className="rounded-full bg-accent-600 px-4 py-2 text-xs font-bold tracking-wide text-white uppercase">
           + Nuova
         </Link>
       </header>
@@ -20,7 +20,7 @@ function Programs() {
       ) : !data?.length ? (
         <p className="text-sm text-neutral-500">Nessuna scheda. Creala a mano o fattela proporre dal Coach.</p>
       ) : (
-        <ul className="divide-y divide-neutral-100">
+        <ul className="divide-y divide-neutral-200">
           {data.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-2 py-3">
               <Link to="/allenamento/schede/$id" params={{ id: String(p.id) }} className="min-w-0">

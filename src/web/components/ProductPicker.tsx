@@ -12,7 +12,7 @@ export function ProductPicker({ onPick, placeholder = 'Aggiungi prodotto dal cat
     <div className="space-y-1">
       <Input type="search" placeholder={placeholder} value={q} onChange={(e) => setQ(e.target.value)} />
       {q.trim() && (
-        <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
+        <ul className="divide-y divide-neutral-200 rounded-xl bg-neutral-100">
           {hits.map((p) => (
             <li key={p.id}>
               <button

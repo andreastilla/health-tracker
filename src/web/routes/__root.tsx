@@ -70,7 +70,7 @@ function Layout() {
 
   return (
     <div data-section={section} className="mx-auto flex min-h-dvh max-w-xl flex-col bg-white text-neutral-900">
-      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-neutral-100 bg-white/90 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
+      <header className="sticky top-0 z-20 flex items-center gap-2 bg-white/85 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-md">
         <div className="flex flex-1 rounded-full bg-neutral-100 p-1">
           {SECTIONS.map(({ value, label, home, Icon }) => (
             <button
@@ -80,13 +80,13 @@ function Layout() {
               onClick={() => navigate({ to: home })}
               className={
                 value === section && !SHARED.some(isShared)
-                  ? 'flex flex-1 items-center justify-center gap-1.5 rounded-full bg-accent-600 py-1.5 text-sm font-semibold text-white shadow-sm'
+                  ? 'flex flex-1 items-center justify-center gap-1.5 rounded-full bg-accent-600 py-2 text-[11px] font-bold tracking-wide text-white uppercase'
                   : value === section
-                    ? 'flex flex-1 items-center justify-center gap-1.5 rounded-full bg-white py-1.5 text-sm font-semibold text-accent-700 shadow-sm'
-                    : 'flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-sm text-neutral-500'
+                    ? 'flex flex-1 items-center justify-center gap-1.5 rounded-full bg-neutral-200 py-2 text-[11px] font-bold tracking-wide text-accent-700 uppercase'
+                    : 'flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-[11px] font-semibold tracking-wide text-neutral-500 uppercase'
               }
             >
-              <Icon className="size-4" />
+              <Icon className="hidden size-4 sm:block" />
               {label}
             </button>
           ))}
@@ -115,14 +115,14 @@ function Layout() {
         <Outlet />
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-100 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
         <ul className="mx-auto flex max-w-xl">
           {NAV[section].map(({ to, label, Icon, exact }) => (
             <li key={to} className="flex-1">
               <Link
                 to={to}
-                className="flex flex-col items-center gap-0.5 py-2 text-[11px]"
-                activeProps={{ className: 'font-semibold text-accent-700' }}
+                className="flex flex-col items-center gap-1 pt-2.5 pb-2 text-[10px] font-semibold tracking-wider uppercase"
+                activeProps={{ className: 'text-accent-600' }}
                 inactiveProps={{ className: 'text-neutral-500' }}
                 activeOptions={{ exact: exact ?? false }}
               >

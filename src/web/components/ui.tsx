@@ -8,10 +8,10 @@ export function Button({ variant = 'primary', className, ...props }: ButtonProps
   return (
     <button
       className={cx(
-        'rounded-lg px-4 py-2.5 text-sm font-medium transition disabled:opacity-50',
-        variant === 'primary' && 'bg-accent-600 text-white active:bg-accent-700',
-        variant === 'secondary' && 'border border-neutral-300 bg-white text-neutral-800 active:bg-neutral-100',
-        variant === 'danger' && 'border border-red-200 bg-white text-red-600 active:bg-red-50',
+        'rounded-full px-5 py-3 text-sm font-bold tracking-wide uppercase transition active:scale-[0.98] disabled:opacity-40',
+        variant === 'primary' && 'bg-accent-600 text-white active:bg-accent-500',
+        variant === 'secondary' && 'bg-neutral-100 text-neutral-900 active:bg-neutral-200',
+        variant === 'danger' && 'border border-red-200 text-red-600 active:bg-red-50',
         className,
       )}
       {...props}
@@ -23,7 +23,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   return (
     <input
       className={cx(
-        'w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-accent-600 focus:ring-2 focus:ring-accent-600/20',
+        'w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-base text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-accent-600',
         className,
       )}
       {...props}
@@ -33,10 +33,10 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <label className="block space-y-1">
-      <span className="text-sm font-medium text-neutral-700">
+    <label className="block space-y-1.5">
+      <span className="block text-xs font-semibold tracking-wider text-neutral-500 uppercase">
         {label}
-        {hint && <span className="ml-1 font-normal text-neutral-400">{hint}</span>}
+        {hint && <span className="ml-1.5 font-normal tracking-normal text-neutral-400 normal-case">{hint}</span>}
       </span>
       {children}
     </label>
@@ -62,15 +62,15 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void
 }) {
   return (
-    <div className="flex rounded-lg bg-neutral-100 p-0.5 text-sm">
+    <div className="flex rounded-full bg-neutral-100 p-1 text-sm">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
           className={cx(
-            'flex-1 rounded-md px-2 py-1.5 font-medium transition',
-            o.value === value ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-500',
+            'flex-1 rounded-full px-2 py-2 font-semibold transition',
+            o.value === value ? 'bg-neutral-900 text-white' : 'text-neutral-500',
           )}
         >
           {o.label}
@@ -94,7 +94,7 @@ export function Bar({ label, value, target, unit = 'g' }: { label: string; value
         </span>
       </div>
       {target ? (
-        <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100">
+        <div className="h-1.5 overflow-hidden rounded-full bg-neutral-200">
           <div className={cx('h-full rounded-full', over ? 'bg-amber-500' : 'bg-accent-600')} style={{ width: `${pct}%` }} />
         </div>
       ) : null}
@@ -114,8 +114,8 @@ export function Chips({ options, value, onChange }: { options: { value: string; 
             type="button"
             onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}
             className={cx(
-              'rounded-full border px-3 py-1.5 text-sm',
-              on ? 'border-accent-600 bg-accent-50 font-medium text-accent-800' : 'border-neutral-300 text-neutral-600',
+              'rounded-full border px-4 py-2 text-sm font-medium transition',
+              on ? 'border-accent-600 bg-accent-600 text-white' : 'border-neutral-300 text-neutral-600',
             )}
           >
             {o.label}
@@ -131,10 +131,62 @@ export function TextArea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
     <textarea
       rows={2}
       className={cx(
-        'w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-accent-600 focus:ring-2 focus:ring-accent-600/20',
+        'w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-base text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-accent-600',
         className,
       )}
       {...props}
     />
   )
+}
+
+// Big display number with a small uppercase caption: the app's main way to show a metric.
+export function Metric({ value, label, unit, tone, size = 'md' }: { value: ReactNode; label: string; unit?: string; tone?: 'accent' | 'warn'; size?: 'md' | 'lg' }) {
+  return (
+    <div>
+      <p
+        className={cx(
+          'font-display leading-none font-extrabold tracking-tight',
+          size === 'lg' ? 'text-6xl' : 'text-4xl',
+          tone === 'accent' && 'text-accent-600',
+          tone === 'warn' && 'text-amber-500',
+        )}
+      >
+        {value}
+        {unit && <span className="ml-1 text-lg font-bold text-neutral-500">{unit}</span>}
+      </p>
+      <p className="mt-1 text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">{label}</p>
+    </div>
+  )
+}
+
+// Circular progress for the day's hero (0–1+, turns amber past 100%).
+export function Ring({ value, children, size = 176 }: { value: number; children?: ReactNode; size?: number }) {
+  const r = 46
+  const c = 2 * Math.PI * r
+  const over = value > 1
+  return (
+    <div className="relative" style={{ width: size, height: size }}>
+      <svg viewBox="0 0 100 100" className="size-full -rotate-90">
+        <circle cx="50" cy="50" r={r} fill="none" strokeWidth="7" className="stroke-neutral-100" />
+        <circle
+          cx="50"
+          cy="50"
+          r={r}
+          fill="none"
+          strokeWidth="7"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - Math.min(1, value))}
+          className={over ? 'stroke-amber-500' : 'stroke-accent-600'}
+          style={{ transition: 'stroke-dashoffset 600ms ease' }}
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>
+    </div>
+  )
+}
+
+// Small uppercase section heading.
+export function Kicker({ children }: { children: ReactNode }) {
+  return <h2 className="text-xs font-semibold tracking-wider text-neutral-500 uppercase">{children}</h2>
 }

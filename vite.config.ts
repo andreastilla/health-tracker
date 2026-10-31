@@ -19,8 +19,8 @@ export default defineConfig({
       manifest: {
         name: 'Health Tracker',
         short_name: 'Health',
-        theme_color: '#16a34a',
-        background_color: '#ffffff',
+        theme_color: '#000000',
+        background_color: '#000000',
         display: 'standalone',
         icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },

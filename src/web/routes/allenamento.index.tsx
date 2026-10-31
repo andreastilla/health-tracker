@@ -31,20 +31,20 @@ function TrainingHome() {
 
   return (
     <section className="space-y-5">
-      <h1 className="text-2xl font-bold">Oggi</h1>
+      <h1>Oggi</h1>
 
       {open && (
         <Link
           to="/allenamento/sessione/$id"
           params={{ id: String(open.id) }}
-          className="block rounded-lg bg-accent-600 p-3 text-center font-medium text-white"
+          className="block rounded-full bg-accent-600 py-4 text-center text-sm font-bold tracking-wide text-white uppercase"
         >
           Riprendi: {open.label} →
         </Link>
       )}
 
       {!program ? (
-        <div className="space-y-2 rounded-lg bg-neutral-50 p-3 text-sm text-neutral-600">
+        <div className="space-y-2 rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">
           <p>Nessuna scheda attiva.</p>
           <Link to="/allenamento/schede/$id" params={{ id: 'nuova' }} className="font-medium text-accent-700">
             Crea una scheda →
@@ -55,8 +55,8 @@ function TrainingHome() {
           <p className="text-sm text-neutral-500">
             Scheda <b className="text-neutral-800">{program.program.name}</b> · oggi {formatDay(date)}
           </p>
-          <div className="space-y-2 rounded-lg bg-neutral-50 p-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">Quanto tempo hai?</p>
+          <div className="space-y-2 rounded-2xl bg-neutral-50 p-4">
+            <p className="text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">Quanto tempo hai?</p>
             <Segmented
               value={String(level)}
               options={LEVELS.map((l) => ({ value: String(l.value), label: `${l.label} ~${levelMinutes[l.value]}'` }))}
@@ -64,7 +64,7 @@ function TrainingHome() {
             />
             {places.length > 1 && (
               <>
-                <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">Dove ti alleni oggi?</p>
+                <p className="pt-1 text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">Dove ti alleni oggi?</p>
                 <Segmented
                   value={where ?? ''}
                   options={(places as Place[]).map((p) => ({ value: p, label: PLACE_LABELS[p] }))}
@@ -95,11 +95,11 @@ function TrainingHome() {
       {start.error && <p className="text-sm text-red-600">{start.error.message}</p>}
 
       <div>
-        <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">Ultime sessioni</h2>
+        <h2 className="mb-1 text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">Ultime sessioni</h2>
         {recent.length === 0 ? (
           <p className="text-sm text-neutral-500">Ancora nessuna sessione.</p>
         ) : (
-          <ul className="divide-y divide-neutral-100">
+          <ul className="divide-y divide-neutral-200">
             {recent.map((s) => (
               <li key={s.id}>
                 <Link to="/allenamento/sessione/$id" params={{ id: String(s.id) }} className="flex items-baseline justify-between py-2.5 text-sm">
@@ -135,20 +135,22 @@ function DayCard({
   disabled?: boolean
 }) {
   const rows = day.exercises.filter((e) => inLevel(e, level))
+  const meta = [day.weekday && WEEKDAYS[day.weekday - 1], `${LEVEL_LABELS[level]}${minutes ? ` · ~${minutes}'` : ''}`].filter(Boolean).join(' · ')
   return (
-    <div className={highlight ? 'space-y-2 rounded-lg border border-accent-200 bg-accent-50 p-3' : 'space-y-2 rounded-lg bg-neutral-50 p-3'}>
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <p className="font-semibold">{day.name}</p>
-          <p className="text-xs text-neutral-500">
-            {[day.weekday && WEEKDAYS[day.weekday - 1], `${LEVEL_LABELS[level]}${minutes ? ` · ~${minutes}'` : ''}`].filter(Boolean).join(' · ')}
-          </p>
+    <div className={highlight ? 'space-y-4 rounded-3xl bg-neutral-50 p-5 ring-1 ring-accent-200' : 'space-y-3 rounded-2xl bg-neutral-50 p-4'}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          {highlight && <p className="text-[11px] font-bold tracking-wider text-accent-600 uppercase">Allenamento di oggi</p>}
+          <p className={highlight ? 'font-display text-4xl leading-none font-extrabold uppercase' : 'font-display text-2xl leading-none font-extrabold uppercase'}>{day.name}</p>
+          <p className="mt-1 text-xs font-semibold tracking-wider text-neutral-500 uppercase">{meta}</p>
         </div>
-        <Button className="shrink-0 px-3 py-2" disabled={disabled || !rows.length} onClick={onStart}>
-          Inizia
-        </Button>
+        {!highlight && (
+          <Button className="shrink-0 px-4 py-2" disabled={disabled || !rows.length} onClick={onStart}>
+            Inizia
+          </Button>
+        )}
       </div>
-      <ul className="space-y-0.5 text-sm">
+      <ul className="space-y-1.5 text-sm">
         {rows.map((e) => (
           <li key={e.id} className="flex justify-between gap-2">
             <span className="truncate">{e.exercise.name}</span>
@@ -157,6 +159,11 @@ function DayCard({
         ))}
         {!rows.length && <li className="text-neutral-500">Nessun esercizio in questa versione.</li>}
       </ul>
+      {highlight && (
+        <Button className="w-full py-4 text-base" disabled={disabled || !rows.length} onClick={onStart}>
+          Inizia
+        </Button>
+      )}
     </div>
   )
 }

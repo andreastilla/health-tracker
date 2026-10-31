@@ -20,25 +20,25 @@ function Progress() {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-bold">Progressi</h1>
+      <h1>Progressi</h1>
       <WeekPicker monday={monday} onChange={setMonday} />
       {!data ? (
         <p className="text-sm text-neutral-500">Caricamento…</p>
       ) : (
         <>
           <div className="grid grid-cols-3 gap-3 text-center">
-            <div className="rounded-lg bg-neutral-50 p-2">
-              <p className="text-xl font-bold">{data.sessions}</p>
+            <div className="rounded-2xl bg-neutral-50 p-3">
+              <p className="font-display text-4xl leading-none font-extrabold">{data.sessions}</p>
               <p className="text-xs text-neutral-500">sessioni</p>
             </div>
-            <div className="rounded-lg bg-neutral-50 p-2">
-              <p className="text-xl font-bold">
+            <div className="rounded-2xl bg-neutral-50 p-3">
+              <p className="font-display text-4xl leading-none font-extrabold">
                 {data.km.toLocaleString("it-IT")}
               </p>
               <p className="text-xs text-neutral-500">km</p>
             </div>
-            <div className="rounded-lg bg-neutral-50 p-2">
-              <p className="text-xl font-bold">
+            <div className="rounded-2xl bg-neutral-50 p-3">
+              <p className="font-display text-4xl leading-none font-extrabold">
                 {(data.tonnage / 1000).toLocaleString("it-IT", {
                   maximumFractionDigits: 1,
                 })}
@@ -72,7 +72,7 @@ function Progress() {
               <p className="mb-1 text-xs text-neutral-500">
                 Record (1RM stimato)
               </p>
-              <ul className="divide-y divide-neutral-100 text-sm">
+              <ul className="divide-y divide-neutral-200 text-sm">
                 {data.records.map((r) => (
                   <li
                     key={r.exerciseId}

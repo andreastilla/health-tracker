@@ -33,7 +33,7 @@ export function ItemsEditor({ rows, onChange }: { rows: ItemRow[]; onChange: (ro
     <div className="space-y-3">
       <ul className="space-y-3">
         {rows.map((r) => (
-          <li key={r.key} className="space-y-2 rounded-lg border border-neutral-200 p-3">
+          <li key={r.key} className="space-y-2 rounded-2xl bg-neutral-50 p-4">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="truncate font-medium">{r.name}</p>

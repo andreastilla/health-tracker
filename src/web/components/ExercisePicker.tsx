@@ -21,7 +21,7 @@ export function ExercisePicker({ onPick, placeholder = 'Aggiungi esercizio' }: {
     <div className="space-y-1">
       <Input type="search" placeholder={placeholder} value={q} onChange={(e) => setQ(e.target.value)} />
       {term && (
-        <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
+        <ul className="divide-y divide-neutral-200 rounded-xl bg-neutral-100">
           {hits.map((e) => (
             <li key={e.id}>
               <button type="button" className="w-full px-3 py-2.5 text-left" onClick={() => pick(e)}>

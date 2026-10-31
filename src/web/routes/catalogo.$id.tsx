@@ -20,7 +20,7 @@ function ProductDetail() {
       <Link to="/catalogo" className="text-sm text-neutral-500">
         ← Catalogo
       </Link>
-      <h1 className="text-2xl font-bold">{data.name}</h1>
+      <h1>{data.name}</h1>
       {save.isSuccess && <p className="text-sm text-accent-700">Salvato.</p>}
       <ProductForm
         key={data.updatedAt}

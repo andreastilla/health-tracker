@@ -33,7 +33,7 @@ export function AddToStock({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-lg border border-neutral-200 p-3">
+    <form onSubmit={submit} className="space-y-3 rounded-2xl bg-neutral-50 p-4">
       <div className="flex items-center gap-3">
         {product.imageUrl && <img src={product.imageUrl} alt="" className="size-12 rounded object-contain" />}
         <div className="min-w-0">

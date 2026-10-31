@@ -39,7 +39,7 @@ function ChatPage() {
       </header>
 
       {messages.length === 0 && !send.isPending && (
-        <div className="space-y-2 rounded-lg bg-neutral-50 p-3 text-sm text-neutral-600">
+        <div className="space-y-2 rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">
           <p>Chiedi qualsiasi cosa su alimentazione e allenamento: il coach conosce profilo, piano, scheda e le ultime settimane.</p>
           <p className="text-neutral-400">Es. “Stasera sono a cena fuori, come sistemo la giornata?” · “Ho saltato la sessione di ieri, recupero?”</p>
         </div>

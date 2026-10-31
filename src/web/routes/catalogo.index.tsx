@@ -12,12 +12,12 @@ function Catalog() {
   return (
     <section className="space-y-4">
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Catalogo</h1>
+        <h1>Catalogo</h1>
         <div className="flex gap-2">
-          <Link to="/scanner" className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium">
+          <Link to="/scanner" className="rounded-full bg-neutral-100 px-4 py-2 text-xs font-bold tracking-wide uppercase">
             Scansiona
           </Link>
-          <Link to="/catalogo/nuovo" className="rounded-lg bg-accent-600 px-3 py-2 text-sm font-medium text-white">
+          <Link to="/catalogo/nuovo" className="rounded-full bg-accent-600 px-4 py-2 text-xs font-bold tracking-wide text-white uppercase">
             + Nuovo
           </Link>
         </div>
@@ -28,7 +28,7 @@ function Catalog() {
       {isLoading ? (
         <p className="text-sm text-neutral-500">Caricamento…</p>
       ) : data?.length ? (
-        <ul className="divide-y divide-neutral-100">
+        <ul className="divide-y divide-neutral-200">
           {data.map((p) => (
             <li key={p.id}>
               <Link to="/catalogo/$id" params={{ id: String(p.id) }} className="flex items-center gap-3 py-3">

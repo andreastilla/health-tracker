@@ -43,7 +43,7 @@ function SessionPage() {
         ← Allenamento
       </Link>
       <header>
-        <h1 className="text-2xl font-bold">{session.label}</h1>
+        <h1>{session.label}</h1>
         <p className="text-sm text-neutral-500">
           <span className="capitalize">{formatDay(session.date)}</span> · {LEVEL_LABELS[session.level as Level]}
           {session.place ? ` · ${PLACE_LABELS[session.place]}` : ''}
@@ -85,15 +85,15 @@ function RestTimer({ until, total, onDone }: { until: number; total: number; onD
   }, [left, onDone])
 
   return (
-    <div className="sticky top-20 z-10 flex items-center gap-3 rounded-lg bg-neutral-900 p-3 text-white shadow">
-      <span className="text-sm">{left > 0 ? 'Recupero' : 'Vai!'}</span>
-      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/20">
-        <div className="h-full bg-accent-400" style={{ width: `${(left / total) * 100}%` }} />
+    <div className="sticky top-20 z-10 flex items-center gap-3 rounded-2xl bg-accent-600 px-4 py-3 text-white shadow-lg">
+      <span className="text-xs font-bold tracking-wider uppercase">{left > 0 ? 'Recupero' : 'Vai!'}</span>
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/20">
+        <div className="h-full bg-black" style={{ width: `${(left / total) * 100}%` }} />
       </div>
-      <span className="w-12 text-right font-mono tabular-nums">
+      <span className="w-16 text-right font-display text-3xl leading-none font-extrabold tabular-nums">
         {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
       </span>
-      <button type="button" className="text-sm text-neutral-300" onClick={onDone}>
+      <button type="button" className="text-xs font-bold uppercase" onClick={onDone}>
         Salta
       </button>
     </div>
@@ -139,7 +139,7 @@ function ExerciseBlock({
   }
 
   return (
-    <div className={done ? 'space-y-2 rounded-lg border border-accent-200 p-3' : 'space-y-2 rounded-lg border border-neutral-200 p-3'}>
+    <div className={done ? 'space-y-2 rounded-2xl bg-neutral-50 p-4 ring-1 ring-accent-600' : 'space-y-2 rounded-2xl bg-neutral-50 p-4'}>
       <div>
         <p className="font-semibold">
           {exercise.name} <span className="text-xs font-normal text-neutral-400">· {KIND_LABELS[exercise.kind]}</span>
@@ -170,7 +170,7 @@ function ExerciseBlock({
             {choosing ? 'Chiudi' : `Cambia esercizio (${alternatives.length})`}
           </button>
           {choosing && (
-            <ul className="mt-1 divide-y divide-neutral-100 rounded-lg border border-neutral-200">
+            <ul className="mt-1 divide-y divide-neutral-200 rounded-xl bg-neutral-100">
               {alternatives.map((a) => (
                 <li key={a.id}>
                   <button
@@ -192,7 +192,7 @@ function ExerciseBlock({
       {sets.length > 0 && (
         <ol className="space-y-1 text-sm">
           {sets.map((s, i) => (
-            <li key={s.id} className="flex items-center justify-between rounded bg-neutral-50 px-2 py-1">
+            <li key={s.id} className="flex items-center justify-between rounded-xl bg-neutral-100 px-3 py-2">
               <span>
                 <span className="mr-2 text-neutral-400">{i + 1}</span>
                 {isCardio
@@ -259,7 +259,7 @@ function Finish({ view }: { view: SessionView }) {
 
   if (!editing) {
     return (
-      <div className="space-y-2 rounded-lg bg-neutral-50 p-3 text-sm">
+      <div className="space-y-2 rounded-2xl bg-neutral-50 p-4 text-sm">
         <p>
           Completata: <b>{Math.round(session.durationMin ?? 0)} min</b>
           {session.rpe ? ` · fatica ${session.rpe}/10` : ''}
@@ -275,7 +275,7 @@ function Finish({ view }: { view: SessionView }) {
 
   return (
     <form
-      className="space-y-3 rounded-lg bg-neutral-50 p-3"
+      className="space-y-3 rounded-2xl bg-neutral-50 p-4"
       onSubmit={(e) => {
         e.preventDefault()
         const durationMin = parseDecimal(minutes) ?? elapsed()

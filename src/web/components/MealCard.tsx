@@ -33,14 +33,14 @@ export function MealCard({ date, slot, entries, options, suggestedId, fits }: Pr
   const others = ordered.filter((o) => o.id !== featured?.id)
 
   return (
-    <div className="space-y-2 rounded-lg border border-neutral-200 p-3">
+    <div className="space-y-2 rounded-2xl bg-neutral-50 p-4">
       <div className="flex items-baseline justify-between">
-        <h2 className="font-semibold">{SLOT_LABELS[slot]}</h2>
+        <h2 className="font-display text-2xl leading-none font-extrabold uppercase">{SLOT_LABELS[slot]}</h2>
         {entries.length > 0 && <span className="text-sm font-medium">{Math.round(eaten.kcal)} kcal</span>}
       </div>
 
       {entries.length > 0 && (
-        <ul className="divide-y divide-neutral-100">
+        <ul className="divide-y divide-neutral-200">
           {entries.map((e) => (
             <EntryRow key={e.id} entry={e} />
           ))}
@@ -96,8 +96,8 @@ function OptionLine({
         fit?.exceeds
           ? 'flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 p-2.5'
           : highlight
-            ? 'flex items-center gap-3 rounded-lg bg-accent-50 p-2.5'
-            : 'flex items-center gap-3 rounded-lg bg-neutral-50 p-2.5'
+            ? 'flex items-center gap-3 rounded-2xl bg-accent-50 p-3 ring-1 ring-accent-200'
+            : 'flex items-center gap-3 rounded-2xl bg-neutral-100 p-3'
       }
     >
       <div className="min-w-0 flex-1">
@@ -125,7 +125,7 @@ function EatOption({ date, slot, option, onClose }: { date: string; slot: MealSl
   const totals = sumMacros(rows.map(rowMacros))
 
   return (
-    <div className="space-y-3 rounded-lg bg-neutral-50 p-3">
+    <div className="space-y-3 rounded-2xl bg-neutral-100 p-3">
       <div className="flex items-baseline justify-between">
         <p className="font-medium">{option.name}</p>
         <Macros {...totals} />
@@ -191,7 +191,7 @@ function OffPlan({ date, slot, onClose }: { date: string; slot: MealSlot; onClos
   })
 
   return (
-    <div className="space-y-3 rounded-lg bg-neutral-50 p-3">
+    <div className="space-y-3 rounded-2xl bg-neutral-100 p-3">
       <Segmented
         value={mode}
         options={[
@@ -340,7 +340,7 @@ function EditEntry({ entry, onClose }: { entry: DiaryEntry; onClose: () => void 
   })
 
   return (
-    <div className="mt-2 space-y-2 rounded-lg bg-neutral-50 p-3">
+    <div className="mt-2 space-y-2 rounded-2xl bg-neutral-100 p-3">
       {entry.kind === 'product' ? (
         <QuantityInput
           product={entry.product ?? { baseUnit: 'g', packageSize: null, pieceLabel: null, pieceSize: null }}

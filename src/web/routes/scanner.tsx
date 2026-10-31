@@ -58,14 +58,14 @@ function Shopping() {
   return (
     <section className="space-y-4">
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Spesa</h1>
+        <h1>Spesa</h1>
         <Link to="/inventario" className="text-sm text-neutral-500">
           Frigo →
         </Link>
       </header>
 
       {added.length > 0 && (
-        <ul className="space-y-1 rounded-lg bg-accent-50 p-3 text-sm text-accent-800">
+        <ul className="space-y-1 rounded-2xl bg-accent-50 p-4 text-sm text-accent-800">
           {added.map((m, i) => (
             <li key={i}>✓ {m}</li>
           ))}
@@ -84,7 +84,7 @@ function Shopping() {
           <div className="space-y-2">
             <Input type="search" placeholder="Senza barcode? Cerca per nome" value={q} onChange={(e) => setQ(e.target.value)} />
             {q.trim() && (
-              <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
+              <ul className="divide-y divide-neutral-200 rounded-xl bg-neutral-100">
                 {search.data?.map((p) => (
                   <li key={p.id}>
                     <button type="button" className="w-full px-3 py-2.5 text-left" onClick={() => setStep({ kind: 'qty', product: p })}>
@@ -113,7 +113,7 @@ function Shopping() {
 
       {step.kind === 'form' && (
         <div className="space-y-3">
-          <p className="rounded-lg bg-neutral-50 p-3 text-sm text-neutral-600">{step.note}</p>
+          <p className="rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">{step.note}</p>
           <ProductForm
             initial={step.initial}
             submitting={save.isPending}

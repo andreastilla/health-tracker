@@ -15,7 +15,7 @@ function NewProduct() {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-bold">Nuovo prodotto</h1>
+      <h1>Nuovo prodotto</h1>
       <ProductForm
         initial={{ barcode }}
         submitting={save.isPending}

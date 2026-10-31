@@ -161,7 +161,7 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
         <div className="flex-1 space-y-5 py-4">
           {step === 0 && (
             <>
-              <h1 className="text-3xl font-bold leading-tight">Ciao! Prepariamo l'app per te.</h1>
+              <h1 className="text-5xl">Ciao! Prepariamo l'app per te.</h1>
               <p className="text-neutral-600">Ti faccio qualche domanda (2 minuti). Con le risposte l'app calcola i tuoi target e il coach può costruirti piano e scheda.</p>
               <Feature icon={<IconMeal />} title="Alimentazione" text="Cosa mangi ogni giorno rispetto al target, il piano dei pasti, il frigo e la spesa con il barcode." />
               <Feature icon={<IconDumbbell />} title="Allenamento" text="La tua scheda in versione corta, media o lunga, che si adatta a palestra, casa, all'aperto o corsa con l'attrezzatura che hai." tone="allenamento" />
@@ -355,7 +355,7 @@ function Done({ snap }: { snap: ProfileSnapshot }) {
 function Title({ text, sub }: { text: string; sub?: string }) {
   return (
     <div className="space-y-1">
-      <h1 className="text-2xl font-bold leading-tight">{text}</h1>
+      <h1>{text}</h1>
       {sub && <p className="text-sm text-neutral-500">{sub}</p>}
     </div>
   )
@@ -393,7 +393,7 @@ function Feature({ icon, title, text, tone }: { icon: ReactNode; title: string; 
 function Num({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
   return (
     <div className="rounded-xl bg-neutral-50 p-2">
-      <p className={strong ? 'text-2xl font-bold text-accent-700' : 'text-2xl font-bold'}>{value}</p>
+      <p className={strong ? 'font-display text-4xl leading-none font-extrabold text-accent-600' : 'font-display text-4xl leading-none font-extrabold'}>{value}</p>
       <p className="text-xs text-neutral-500">{label}</p>
     </div>
   )

@@ -23,7 +23,7 @@ function WeekGrid({ full }: { full: FullPlan }) {
       <Link to="/piano" className="text-sm text-neutral-500">
         ← Piano
       </Link>
-      <h1 className="text-2xl font-bold">Settimana</h1>
+      <h1>Settimana</h1>
       <p className="text-sm text-neutral-500">Il suggerimento è solo il default della giornata: in Oggi puoi sempre scegliere un'altra opzione.</p>
       {setCell.error && <p className="text-sm text-red-600">{setCell.error.message}</p>}
 
@@ -35,7 +35,7 @@ function WeekGrid({ full }: { full: FullPlan }) {
         }, 0)
         const delta = Math.round(total - plan.kcalTarget)
         return (
-          <div key={weekday} className="space-y-2 rounded-lg border border-neutral-200 p-3">
+          <div key={weekday} className="space-y-2 rounded-2xl bg-neutral-50 p-4">
             <div className="flex items-baseline justify-between">
               <h2 className="font-semibold">{label}</h2>
               <span className="text-sm">
@@ -52,7 +52,7 @@ function WeekGrid({ full }: { full: FullPlan }) {
               <label key={slot} className="flex items-center gap-2 text-sm">
                 <span className="w-20 shrink-0 text-neutral-500">{SLOT_LABELS[slot]}</span>
                 <select
-                  className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-2 py-1.5"
+                  className="min-w-0 flex-1 rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 px-2 py-1.5"
                   value={cell(weekday, slot) ?? ''}
                   onChange={(e) => setCell.mutate({ weekday, mealSlot: slot, mealOptionId: e.target.value ? Number(e.target.value) : null })}
                 >

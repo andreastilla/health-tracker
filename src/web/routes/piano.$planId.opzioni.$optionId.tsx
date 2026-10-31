@@ -39,7 +39,7 @@ function OptionEditor({ option }: { option: PlanOption }) {
         <Input value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
 
-      <div className="rounded-lg bg-neutral-50 p-3">
+      <div className="rounded-2xl bg-neutral-50 p-4">
         <Macros {...totals} />
       </div>
 

@@ -1,7 +1,7 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { MealCard } from '@/web/components/MealCard'
-import { Bar, Button, Input, Segmented } from '@/web/components/ui'
+import { Bar, Button, Input, Metric, Ring, Segmented } from '@/web/components/ui'
 import { MEAL_SLOTS, addDays, rankOptions, sumMacros, weekdayOf } from '@/shared/nutrition'
 import { useCoachStatus } from '@/web/lib/coach'
 import { formatDay, todayISO, useDay, useSaveWeight, useSetDayType, type DayView } from '@/web/lib/diary'
@@ -30,7 +30,7 @@ function Today() {
           ‹
         </button>
         <div className="text-center">
-          <h1 className="text-xl font-bold">{date === todayISO() ? 'Oggi' : date === addDays(todayISO(), -1) ? 'Ieri' : 'Diario'}</h1>
+          <h1 className="text-5xl">{date === todayISO() ? 'Oggi' : date === addDays(todayISO(), -1) ? 'Ieri' : 'Diario'}</h1>
           <p className="text-sm capitalize text-neutral-500">{formatDay(date)}</p>
         </div>
         <button type="button" className="px-2 py-1 text-xl text-neutral-400" onClick={() => go(1)} aria-label="Giorno successivo">
@@ -68,39 +68,45 @@ function Day({ day }: { day: DayView }) {
 
   return (
     <>
-      <div className="space-y-3 rounded-lg bg-neutral-50 p-3">
-        {target ? (
-          <>
-            <div className="grid grid-cols-3 text-center">
-              <Stat label="Target" value={target.kcal} />
-              <Stat label="Mangiate" value={eaten.kcal} />
-              <Stat label="Rimanenti" value={remaining!} warn={remaining! < 0} />
+      {target ? (
+        <div className="space-y-5 rounded-3xl bg-neutral-50 p-5">
+          <div className="flex items-center gap-5">
+            <Ring value={eaten.kcal / target.kcal} size={156}>
+              <p className={remaining! < 0 ? 'font-display text-5xl leading-none font-extrabold text-amber-500' : 'font-display text-5xl leading-none font-extrabold'}>
+                {Math.abs(remaining!)}
+              </p>
+              <p className="mt-1 text-[10px] font-semibold tracking-wider text-neutral-500 uppercase">{remaining! < 0 ? 'kcal oltre' : 'kcal rimaste'}</p>
+            </Ring>
+            <div className="space-y-4">
+              <Metric value={Math.round(eaten.kcal)} label="Mangiate" />
+              <Metric value={target.kcal} label="Target" />
             </div>
-            <Bar label="Calorie" value={eaten.kcal} target={target.kcal} unit="kcal" />
-            <div className="grid grid-cols-3 gap-3">
-              <Bar label="Prot." value={eaten.protein} target={target.protein} />
-              <Bar label="Carb." value={eaten.carbs} target={target.carbs} />
-              <Bar label="Grassi" value={eaten.fat} target={target.fat} />
-            </div>
-            <Segmented
-              value={day.dayType}
-              options={[
-                { value: 'normale', label: 'Giorno normale' },
-                { value: 'allenamento', label: 'Allenamento' },
-              ]}
-              onChange={(t) => setType.mutate(t)}
-            />
-          </>
-        ) : (
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <Bar label="Prot." value={eaten.protein} target={target.protein} />
+            <Bar label="Carb." value={eaten.carbs} target={target.carbs} />
+            <Bar label="Grassi" value={eaten.fat} target={target.fat} />
+          </div>
+          <Segmented
+            value={day.dayType}
+            options={[
+              { value: 'normale', label: 'Giorno normale' },
+              { value: 'allenamento', label: 'Allenamento' },
+            ]}
+            onChange={(t) => setType.mutate(t)}
+          />
+        </div>
+      ) : (
+        <div className="space-y-3 rounded-3xl bg-neutral-50 p-5">
+          <Metric value={Math.round(eaten.kcal)} label="Kcal mangiate" size="lg" />
           <p className="text-sm text-neutral-600">
-            {Math.round(eaten.kcal)} kcal mangiate.{' '}
-            <Link to="/piano" className="font-medium text-accent-700">
+            <Link to="/piano" className="font-semibold text-accent-700">
               Crea un piano
             </Link>{' '}
             per avere target e suggerimenti.
           </p>
-        )}
-      </div>
+        </div>
+      )}
 
       {day.date === todayISO() && weekdayOf(day.date) === 7 && <ReviewReminder />}
 
@@ -118,15 +124,6 @@ function Day({ day }: { day: DayView }) {
         />
       ))}
     </>
-  )
-}
-
-function Stat({ label, value, warn }: { label: string; value: number; warn?: boolean }) {
-  return (
-    <div>
-      <p className={warn ? 'text-2xl font-bold text-amber-600' : 'text-2xl font-bold'}>{Math.round(value)}</p>
-      <p className="text-xs text-neutral-500">{label}</p>
-    </div>
   )
 }
 
@@ -168,7 +165,7 @@ function ReviewReminder() {
   if (!data?.enabled || !data.hasTargets) return null
   if (data.lastReviewAt && Date.now() - new Date(data.lastReviewAt).getTime() < 6 * 86_400_000) return null
   return (
-    <Link to="/coach" className="block rounded-lg border border-accent-200 bg-accent-50 p-3 text-sm text-accent-800">
+    <Link to="/coach" className="block rounded-2xl bg-accent-50 p-4 ring-1 ring-accent-200 text-sm text-accent-800">
       È domenica: fai la <b>revisione settimanale</b> con il coach →
     </Link>
   )

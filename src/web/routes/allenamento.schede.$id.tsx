@@ -113,11 +113,11 @@ function ProgramEditor({ full }: { full?: FullProgram }) {
       </div>
 
       {days.map((d) => (
-        <div key={d.key} className="space-y-3 rounded-lg border border-neutral-200 p-3">
+        <div key={d.key} className="space-y-3 rounded-2xl bg-neutral-50 p-4">
           <div className="flex gap-2">
             <Input value={d.name} onChange={(e) => updateDay(d.key, { name: e.target.value })} />
             <select
-              className="shrink-0 rounded-lg border border-neutral-300 bg-white px-2"
+              className="shrink-0 rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 px-2"
               value={d.weekday}
               onChange={(e) => updateDay(d.key, { weekday: e.target.value })}
             >
@@ -137,7 +137,7 @@ function ProgramEditor({ full }: { full?: FullProgram }) {
               </Field>
             )
             return (
-              <div key={e.key} className="space-y-2 rounded-lg bg-neutral-50 p-2.5">
+              <div key={e.key} className="space-y-2 rounded-2xl bg-neutral-100 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="truncate font-medium">{e.name}</p>
                   <button
@@ -172,7 +172,7 @@ function ProgramEditor({ full }: { full?: FullProgram }) {
                 <div className="flex gap-2">
                   <Input value={e.notes} placeholder="Note tecniche" onChange={(ev) => updateEx(d.key, e.key, { notes: ev.target.value })} />
                   <select
-                    className="shrink-0 rounded-lg border border-neutral-300 bg-white px-2 text-sm"
+                    className="shrink-0 rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 px-2 text-sm"
                     value={e.levels}
                     onChange={(ev) => updateEx(d.key, e.key, { levels: ev.target.value })}
                     aria-label="Versioni"

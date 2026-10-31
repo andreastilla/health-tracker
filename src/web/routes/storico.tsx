@@ -14,7 +14,7 @@ export const Route = createFileRoute('/storico')({ component: History })
 function History() {
   return (
     <section className="space-y-6">
-      <h1 className="text-2xl font-bold">Storico</h1>
+      <h1>Storico</h1>
       <Week />
       <Weight />
     </section>
@@ -39,12 +39,12 @@ function Week() {
       <WeekPicker monday={monday} onChange={setMonday} />
 
       <div className="grid grid-cols-2 gap-3 text-center">
-        <div className="rounded-lg bg-neutral-50 p-2">
-          <p className="text-xl font-bold">{avg ?? '—'}</p>
+        <div className="rounded-2xl bg-neutral-50 p-3">
+          <p className="font-display text-4xl leading-none font-extrabold">{avg ?? '—'}</p>
           <p className="text-xs text-neutral-500">kcal medie / giorno</p>
         </div>
-        <div className="rounded-lg bg-neutral-50 p-2">
-          <p className="text-xl font-bold">{logged.length ? `${hits}/${logged.length}` : '—'}</p>
+        <div className="rounded-2xl bg-neutral-50 p-3">
+          <p className="font-display text-4xl leading-none font-extrabold">{logged.length ? `${hits}/${logged.length}` : '—'}</p>
           <p className="text-xs text-neutral-500">giorni in target (±10%)</p>
         </div>
       </div>

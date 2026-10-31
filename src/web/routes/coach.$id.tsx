@@ -25,17 +25,17 @@ function ProposalPage() {
         ← Coach
       </Link>
       <header>
-        <h1 className="text-2xl font-bold">{KIND_LABELS[data.kind]}</h1>
+        <h1>{KIND_LABELS[data.kind]}</h1>
         <p className="text-sm text-neutral-500">
           {STATUS_LABELS[data.status]} · {data.model}
           {data.attempts > 1 ? ` · ${data.attempts} tentativi` : ''}
         </p>
       </header>
 
-      {data.request && <p className="rounded-lg bg-neutral-50 p-3 text-sm">“{data.request}”</p>}
+      {data.request && <p className="rounded-2xl bg-neutral-50 p-4 text-sm">“{data.request}”</p>}
 
       {data.status === 'in_corso' && (
-        <p className="animate-pulse rounded-lg bg-accent-50 p-3 text-sm text-accent-800">
+        <p className="animate-pulse rounded-2xl bg-accent-50 p-4 text-sm text-accent-800">
           Il coach sta preparando la proposta: di solito ci vuole un minuto o due. Puoi lasciare la pagina e tornare.
         </p>
       )}
@@ -100,7 +100,7 @@ function ProposalPage() {
 function NutritionView({ d }: { d: NutritionDraft }) {
   return (
     <div className="space-y-4">
-      <div className="rounded-lg bg-neutral-50 p-3 text-sm">
+      <div className="rounded-2xl bg-neutral-50 p-4 text-sm">
         <p className="font-semibold">{d.name}</p>
         <p className="text-neutral-600">
           Target {d.kcalTarget} kcal · P {d.protein} · C {d.carbs} · G {d.fat} g (calcolati dall'app)
@@ -108,10 +108,10 @@ function NutritionView({ d }: { d: NutritionDraft }) {
       </div>
       {d.slots.map((slot) => (
         <div key={slot}>
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
+          <h2 className="text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">
             {SLOT_LABELS[slot as MealSlot]} · ~{d.budgets[slot as MealSlot]} kcal
           </h2>
-          <ul className="divide-y divide-neutral-100">
+          <ul className="divide-y divide-neutral-200">
             {d.options
               .filter((o) => o.mealSlot === slot)
               .map((o) => (
@@ -125,7 +125,7 @@ function NutritionView({ d }: { d: NutritionDraft }) {
         </div>
       ))}
       {d.missingProducts.length > 0 && (
-        <div className="rounded-lg border border-neutral-200 p-3 text-sm">
+        <div className="rounded-2xl bg-neutral-50 p-4 text-sm">
           <p className="mb-1 font-semibold">Da aggiungere al catalogo</p>
           <ul className="space-y-1">
             {d.missingProducts.map((m) => (
@@ -146,13 +146,13 @@ function TrainingView({ d }: { d: TrainingDraft }) {
   const byId = new Map((catalog ?? []).map((e) => [e.id, e]))
   return (
     <div className="space-y-3">
-      <div className="rounded-lg bg-neutral-50 p-3 text-sm">
+      <div className="rounded-2xl bg-neutral-50 p-4 text-sm">
         <p className="font-semibold">{d.name}</p>
         <p className="text-neutral-600">{[d.goal, d.weeks && `${d.weeks} settimane`].filter(Boolean).join(' · ')}</p>
         {d.notes && <p className="mt-1 text-neutral-600">{d.notes}</p>}
       </div>
       {d.days.map((day, i) => (
-        <div key={day.name} className="space-y-1 rounded-lg border border-neutral-200 p-3">
+        <div key={day.name} className="space-y-1 rounded-2xl bg-neutral-50 p-4">
           <div className="flex items-baseline justify-between">
             <p className="font-semibold">{day.name}</p>
             <p className="text-xs text-neutral-500">
@@ -235,7 +235,7 @@ function Changes({ p }: { p: Proposal }) {
   }
 
   return (
-    <div className="rounded-lg border border-accent-200 bg-accent-50 p-3 text-sm">
+    <div className="rounded-2xl bg-accent-50 p-4 ring-1 ring-accent-200 text-sm">
       <p className="mb-1 font-semibold">Cosa cambia rispetto a ora</p>
       {lines.length ? (
         <ul className="space-y-0.5">
