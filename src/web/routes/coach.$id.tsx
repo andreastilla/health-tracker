@@ -5,7 +5,7 @@ import { Sheet } from '@/web/components/Sheet'
 import { Button, Loading, Segmented } from '@/web/components/ui'
 import { SLOT_LABELS, type MealSlot } from '@/shared/nutrition'
 import { LEVELS, PLACE_LABELS, inLevel, type Level, type Place } from '@/shared/training'
-import { STATUS_LABELS, useApprove, useDiscard, useProposal, type NutritionDraft, type Proposal, type TrainingDraft } from '@/web/lib/coach'
+import { STATUS_LABELS, useApprove, useDiscard, useProposal, useRetry, type NutritionDraft, type Proposal, type TrainingDraft } from '@/web/lib/coach'
 import { todayISO } from '@/web/lib/diary'
 import { WEEKDAYS, useActivePlan } from '@/web/lib/plans'
 import { useProfile } from '@/web/lib/profile'
@@ -44,7 +44,7 @@ function ProposalPage() {
         {data.status === 'in_corso' ? (
           <p className="animate-pulse rounded-3xl bg-accent-50 p-5 text-sm text-accent-800">Il coach sta preparando la proposta: 1–2 minuti. Puoi lasciare la pagina.</p>
         ) : (
-          <p className="rounded-3xl bg-red-50 p-5 text-sm text-red-700">{data.error ?? 'Nessuna proposta.'}</p>
+          <Failed p={data} />
         )}
       </Screen>
     )
@@ -410,3 +410,50 @@ function useChanges(p: Proposal): string[] | null {
   }
   return lines
 }
+
+// A draft that didn't come out: say why, and offer to ask again (a new generation, within the limits).
+function Failed({ p }: { p: Proposal }) {
+  const navigate = useNavigate()
+  const retry = useRetry()
+  const discard = useDiscard()
+  return (
+    <div className="flex flex-1 flex-col gap-3">
+      <div className="space-y-2 rounded-3xl bg-neutral-50 p-5">
+        <p className="text-[11px] font-bold tracking-wider text-red-600 uppercase">Non è andata</p>
+        <p className="font-display text-3xl leading-none font-extrabold uppercase">Il coach non è riuscito a preparare la proposta</p>
+        <p className="text-sm text-neutral-600">{p.error ?? 'Nessuna proposta.'}</p>
+        {p.request && <p className="text-xs text-neutral-500 italic">Avevi chiesto: “{p.request}”</p>}
+        <p className="text-xs text-neutral-500">Di solito è un problema momentaneo del servizio AI: riprovare rifà la stessa richiesta e conta come una proposta del giorno.</p>
+      </div>
+      {(retry.error || discard.error) && <p className="text-sm text-red-600">{(retry.error ?? discard.error)!.message}</p>}
+      <Button
+        className="mt-auto w-full py-4 text-base"
+        disabled={retry.isPending}
+        onClick={() =>
+          retry
+            .mutateAsync(p.id)
+            .then((n) => navigate({ to: '/coach/$id', params: { id: String(n.id) }, replace: true }))
+            .catch(() => {})
+        }
+      >
+        {retry.isPending ? 'Riprovo…' : 'Riprova'}
+      </Button>
+      {p.status === 'errore' && (
+        <button
+          type="button"
+          className="py-1 text-center text-sm text-neutral-500"
+          disabled={discard.isPending}
+          onClick={() =>
+            discard
+              .mutateAsync(p.id)
+              .then(() => navigate({ to: '/coach/chat', replace: true }))
+              .catch(() => {})
+          }
+        >
+          Lascia perdere
+        </button>
+      )}
+    </div>
+  )
+}
+

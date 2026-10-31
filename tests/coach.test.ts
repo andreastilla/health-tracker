@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { eq } from 'drizzle-orm'
 import { app } from '@/server/app'
 import { db } from '@/server/db/client'
-import { aiProposals, bodyWeights, exercises, plans, products, trainingPrograms, userProfile } from '@/server/db/schema'
+import { aiProposals, bodyWeights, coachMessages, exercises, plans, products, trainingPrograms, userProfile } from '@/server/db/schema'
 import { extractJson } from '@/server/coach/llm'
 import { buildMessages, generate } from '@/server/coach/proposals'
 
@@ -147,6 +147,40 @@ describe('coach', () => {
     const plan = db.select().from(plans).where(eq(plans.id, approved.appliedId)).get()!
     expect(plan).toMatchObject({ name: 'Dal coach', isActive: true })
     expect((await app.request(`/api/coach/proposals/${id}/approve`, { method: 'POST' })).status).toBe(409)
+  })
+})
+
+describe('coach retry', () => {
+  test('a failed draft can be asked again: new draft, old one discarded, chat card follows the new one', async () => {
+    const good = {
+      explanation: 'ok',
+      plan: { name: 'Dal coach', slots: ['pranzo', 'cena'], options: [meal('pranzo', 'A', [[pasta, 100], [pollo, 200]]), meal('cena', 'B', [[pollo, 250], [pasta, 120]])] },
+    }
+    const poll = async (id: number) => {
+      let p = { status: 'in_corso' } as { status: string; error?: string }
+      for (let i = 0; i < 50 && p.status === 'in_corso'; i++) {
+        await Bun.sleep(10)
+        p = (await (await app.request(`/api/coach/proposals/${id}`)).json()) as typeof p
+      }
+      return p
+    }
+    // A draft that failed (provider down), with its card in the chat…
+    const failed = db.insert(aiProposals).values({ kind: 'piano_alimentare', model: 'm', status: 'errore', error: 'giù', request: 'pranzi veloci' }).returning().get()
+    db.insert(coachMessages).values({ role: 'assistant', kind: 'proposal', proposalId: failed.id, content: 'Ho avviato la bozza' }).run()
+    // …and "Riprova" when the provider is back.
+    const spy = spyOn(globalThis, 'fetch').mockImplementation(async () => reply(good))
+    const res = await app.request(`/api/coach/proposals/${failed.id}/retry`, { method: 'POST' })
+    expect(res.status).toBe(202)
+    const fresh = (await res.json()) as { id: number; request: string }
+    expect(fresh.request).toBe('pranzi veloci')
+    expect(await poll(fresh.id)).toMatchObject({ status: 'bozza' })
+    spy.mockRestore()
+
+    expect(db.select().from(aiProposals).where(eq(aiProposals.id, failed.id)).get()!.status).toBe('scartata')
+    expect(db.select().from(coachMessages).get()!.proposalId).toBe(fresh.id)
+    // Only failed drafts can be retried.
+    expect((await app.request(`/api/coach/proposals/${fresh.id}/retry`, { method: 'POST' })).status).toBe(409)
+    db.delete(coachMessages).run()
   })
 })
 

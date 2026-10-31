@@ -54,6 +54,8 @@ export const useRequestProposal = () =>
 
 export const useApprove = () => useCoachMutation(async (proposalId: number) => unwrap(await c.proposals[':id'].approve.$post(id(proposalId))))
 
+export const useRetry = () => useCoachMutation(async (proposalId: number) => unwrap(await c.proposals[':id'].retry.$post(id(proposalId))))
+
 export const useDiscard = () => useCoachMutation(async (proposalId: number) => unwrap(await c.proposals[':id'].discard.$post(id(proposalId))))
 
 export type ReviewFacts = InferResponseType<typeof c.review.$get, 200>

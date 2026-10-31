@@ -1,12 +1,12 @@
 import { and, eq, sql } from 'drizzle-orm'
 import { db } from '../db/client'
-import { aiProposals, userProfile, type AiProposal } from '../db/schema'
+import { aiProposals, coachMessages, userProfile, type AiProposal } from '../db/schema'
 import { profileSnapshot, serverToday } from '../profile'
 import { catalogForCoach, exercisesForCoach, userContext } from './context'
 import { CoachError, chat, coachConfig, extractJson, type ChatMessage } from './llm'
 import { NUTRITION_SYSTEM, applyNutrition, nutritionOutput, validateNutrition, type NutritionDraft } from './nutrition'
 import { withKcal } from '../../shared/energy'
-import type { ReviewFacts } from './review'
+import { reviewFacts, type ReviewFacts } from './review'
 import { TRAINING_SYSTEM, applyTraining, trainingOutput, validateTraining, type TrainingDraft } from './training'
 
 const USER_ID = 1
@@ -133,6 +133,18 @@ export function startProposal(kind: ProposalKind, request: string | null, origin
         .where(eq(aiProposals.id, row.id))
         .run(),
     )
+  return row
+}
+
+/**
+ * A failed draft, asked again: a new generation with the same kind, request and origin (a review
+ * recomputes its facts). It counts toward the daily limit like any other. The old one is marked
+ * discarded and the chat card that followed it now follows the new one.
+ */
+export function retryProposal(p: AiProposal) {
+  const row = startProposal(p.kind, p.request, p.origin, p.origin === 'revisione' ? reviewFacts() : undefined)
+  db.update(aiProposals).set({ status: 'scartata', updatedAt: sql`(unixepoch())` }).where(eq(aiProposals.id, p.id)).run()
+  db.update(coachMessages).set({ proposalId: row.id }).where(eq(coachMessages.proposalId, p.id)).run()
   return row
 }
 

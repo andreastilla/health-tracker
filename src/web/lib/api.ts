@@ -15,6 +15,7 @@ const ERRORS: Record<string, string> = {
   coach_daily_limit: 'Limite di proposte del coach raggiunto per oggi: riprova domani',
   coach_chat_limit: 'Limite di messaggi al coach raggiunto per oggi: riprova domani',
   not_a_draft: 'La proposta non è più una bozza',
+  not_failed: 'Questa proposta non è in errore',
   empty_measurements: 'Inserisci almeno una misura',
   profile_incomplete: 'Completa il profilo e registra almeno una pesata',
 }

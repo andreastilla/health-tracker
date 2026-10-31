@@ -12,6 +12,7 @@ import {
   useCoachBusy,
   useCoachStatus,
   useProposals,
+  useRetry,
   useSendMessage,
   type ChatAction,
   type ChatMessage,
@@ -272,6 +273,19 @@ function Message({ m }: { m: ChatMessage }) {
   )
 }
 
+// Under a failed draft: why, and "Riprova" (same request again; the card then follows the new draft).
+function RetryLine({ id, error }: { id: number; error: string | null }) {
+  const retry = useRetry()
+  return (
+    <div className="flex items-start justify-between gap-3 px-4 pt-1">
+      <p className="min-w-0 text-xs text-red-600">{retry.error?.message ?? error ?? 'Qualcosa è andato storto.'}</p>
+      <button type="button" disabled={retry.isPending} onClick={() => retry.mutate(id)} className="shrink-0 rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold uppercase">
+        {retry.isPending ? '…' : 'Riprova'}
+      </button>
+    </div>
+  )
+}
+
 // A draft followed from "in preparazione" to "da approvare".
 function ProposalCard({ p }: { p: NonNullable<ChatMessage['proposal']> }) {
   return (
@@ -295,7 +309,7 @@ function ProposalCard({ p }: { p: NonNullable<ChatMessage['proposal']> }) {
           {p.status === 'in_corso' ? 'In preparazione…' : p.status === 'bozza' ? 'Da approvare →' : STATUS_LABELS[p.status]}
         </span>
       </Link>
-      {p.status === 'errore' && p.error && <p className="px-4 pt-1 text-xs text-red-600">{p.error}</p>}
+      {p.status === 'errore' && <RetryLine id={p.id} error={p.error} />}
     </li>
   )
 }

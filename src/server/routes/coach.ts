@@ -6,7 +6,7 @@ import { db } from '../db/client'
 import { aiProposals, coachMessages } from '../db/schema'
 import { profileSnapshot } from '../profile'
 import { coachConfig, isCoachEnabled } from '../coach/llm'
-import { approve, getProposal, startProposal } from '../coach/proposals'
+import { approve, getProposal, retryProposal, startProposal } from '../coach/proposals'
 import { reviewFacts } from '../coach/review'
 import { COACH_LIMITS, chatToday, coachBusy, expireStale, proposalBlock, proposalsToday } from '../coach/limits'
 import { listMessages, runAction, sendMessage } from '../coach/chat'
@@ -69,6 +69,16 @@ export const coachRoutes = new Hono()
     if (!p) return c.json({ error: 'not_found' }, 404)
     if (p.status !== 'bozza') return c.json({ error: 'not_a_draft' }, 409)
     return c.json({ appliedId: approve(p), kind: p.kind }, 200)
+  })
+  // A draft that failed (provider error, timeout, unusable reply): ask again, within the limits.
+  .post('/proposals/:id/retry', zValidator('param', idParam), (c) => {
+    if (!isCoachEnabled()) return c.json({ error: 'coach_disabled' }, 503)
+    const p = getProposal(c.req.valid('param').id)
+    if (!p) return c.json({ error: 'not_found' }, 404)
+    if (p.status !== 'errore') return c.json({ error: 'not_failed' }, 409)
+    const blocked = proposalBlock()
+    if (blocked) return c.json({ error: blocked }, 429)
+    return c.json(retryProposal(p), 202)
   })
   .post('/proposals/:id/discard', zValidator('param', idParam), (c) => {
     const p = getProposal(c.req.valid('param').id)
