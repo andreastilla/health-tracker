@@ -1,13 +1,14 @@
 import { z } from 'zod'
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { db } from '../db/client'
-import { mealOptionItems, mealOptions, planSchedule, plans, products, type Product } from '../db/schema'
+import { mealOptionItems, mealOptions, planSchedule, plans, products } from '../db/schema'
+import { FOOD_BY_ID, type Food } from './foods'
 import { MEAL_SLOTS, macrosFor, slotBudgets, sumMacros, type MealSlot } from '../../shared/nutrition'
 import type { EnergyResult } from '../../shared/energy'
 
 const USER_ID = 1
 
-// What the model must return. IDs must come from the catalog it was given.
+// What the model must return. Foods are ids from FOODS (everyday supermarket foods, see foods.ts).
 export const nutritionOutput = z.object({
   explanation: z.string().min(1),
   plan: z.object({
@@ -18,7 +19,7 @@ export const nutritionOutput = z.object({
         z.object({
           mealSlot: z.enum(MEAL_SLOTS),
           name: z.string().min(1),
-          items: z.array(z.object({ productId: z.number().int(), quantity: z.number().positive() })).min(1),
+          items: z.array(z.object({ food: z.string(), quantity: z.number().positive() })).min(1),
         }),
       )
       .min(1),
@@ -42,7 +43,8 @@ export type NutritionDraft = {
   options: {
     mealSlot: MealSlot
     name: string
-    items: { productId: number; name: string; quantity: number; unit: string }[]
+    // `food` = FOODS id (drafts made before 2026-10-31 carry a catalog `productId` instead).
+    items: { food?: string; productId?: number; name: string; quantity: number; unit: string }[]
     totals: ReturnType<typeof sumMacros>
   }[]
   schedule: { weekday: number; mealSlot: MealSlot; option: number }[]
@@ -57,22 +59,26 @@ const MAIN_MEALS: MealSlot[] = ['colazione', 'pranzo', 'cena']
 
 export const NUTRITION_SYSTEM = `You are a sports nutritionist building a weekly meal plan inside a personal app.
 Hard rules:
-- Use ONLY products from the CATALOG, referenced by their numeric "id". Never invent ids or nutrition values.
-- Quantities are in the product's unit (g or ml). Use realistic portions.
-- Respect excludedFoods strictly and foodPreferences as much as possible. Prefer products that are inStock > 0.
+- Build with everyday foods from any supermarket, picked from the FOODS list by their "id" (the app has their nutrition values). Never invent ids or nutrition values. The person's own pantry does not matter.
+- Quantities are in the food's unit (g or ml), weighed as listed: pasta, rice and grains dry; legumes cooked; meat and fish raw. Use realistic portions; for pieces (eggs, slices, pots) use whole pieces.
+- Respect excludedFoods strictly and foodPreferences as much as possible.
 - The app computed the daily targets and per-meal kcal budgets: design every option close to its meal budget (the app will fine-tune quantities), with protein spread across meals so the day reaches the protein target.
 - The plan covers a whole WEEK (Monday-Sunday) with variety: give at least ${MIN_MAIN_OPTIONS} different options for each main meal you use (colazione, pranzo, cena; ideally one per weekday, up to 7) and 2-4 for snacks (spuntino, merenda). Each option is a complete realistic meal (not a single ingredient unless it makes sense, e.g. a snack). Reusing the same staples across options is fine (simpler shopping), but the meals must differ.
 - Think in DISHES, not lists of ingredients: every option is a recognizable meal with a dish-like Italian name (e.g. "Pasta al pomodoro e tonno", "Insalata di farro con ceci e feta", "Salmone con patate al forno", "Porridge con frutta"). Options of the same meal must be genuinely different dishes, with a different main protein and carb source.
+- Protein: about 30-40 g in each main meal and 10-20 g in each snack, so the day reaches the protein target.
 - Variety across the day: the same product must NOT appear in two meals of the same day (small condiments under ${CONDIMENT_G} g, like oil or honey, are fine). Rotate protein sources across the week (eggs, poultry, fish, legumes, dairy, red meat… as the catalog allows): eggs at most once a day.
-- Only combine foods that a person would really eat together (no chicken with chocolate sauce). If the catalog lacks basics (carb sources, vegetables, fruit, lean proteins), vary as much as it allows and list in "missingProducts" (name + why) the products that would unlock more dishes, instead of forcing odd combinations or repeating the same food.
+- Only combine foods that a person would really eat together (no chicken with chocolate sauce). Use the breadth of FOODS: vegetables at lunch and dinner, fruit, whole grains, fish 2-3 times a week, legumes 2-3 times a week.
 - "schedule" assigns an option index (0-based, into "options") to every weekday 1-7 (1 = Monday) and every used meal: 7 × meals cells. Never the same lunch or dinner on two consecutive days, and use every option at least once.
 - Write "explanation" in Italian, 4-8 short sentences: the logic of the plan, how it fits the goal and the person. No medical claims.
 Reply with ONE JSON object only, no prose, matching:
-{"explanation": string, "plan": {"name": string, "slots": ["colazione"|"spuntino"|"pranzo"|"merenda"|"cena", ...], "options": [{"mealSlot": slot, "name": string, "items": [{"productId": number, "quantity": number}]}], "schedule": [{"weekday": 1-7, "mealSlot": slot, "option": number}]}, "missingProducts": [{"name": string, "why": string}]}`
+{"explanation": string, "plan": {"name": string, "slots": ["colazione"|"spuntino"|"pranzo"|"merenda"|"cena", ...], "options": [{"mealSlot": slot, "name": string, "items": [{"food": string, "quantity": number}]}], "schedule": [{"weekday": 1-7, "mealSlot": slot, "option": number}]}}`
+
+// The foods that make a meal (condiments under CONDIMENT_G don't count as repeats).
+const foodsOf = (o: { items: { name: string; quantity: number }[] }) => o.items.filter((i) => i.quantity > CONDIMENT_G).map((i) => i.name)
 
 // Round to something you can weigh or count: whole pieces when the product has a piece size, else 5 g/ml.
-function roundQty(q: number, p: Product) {
-  if (p.pieceSize && q >= p.pieceSize * 0.75) return Math.max(1, Math.round(q / p.pieceSize)) * p.pieceSize
+function roundQty(q: number, p: Food) {
+  if (p.piece && q >= p.piece.size * 0.75) return Math.max(1, Math.round(q / p.piece.size)) * p.piece.size
   return Math.max(5, Math.round(q / 5) * 5)
 }
 
@@ -84,12 +90,10 @@ function roundQty(q: number, p: Product) {
 export function validateNutrition(out: NutritionOutput, targets: EnergyResult, excluded: string | null) {
   const problems: string[] = []
   const warnings: string[] = []
-  const ids = [...new Set(out.plan.options.flatMap((o) => o.items.map((i) => i.productId)))]
-  const catalog = new Map(
-    (ids.length ? db.select().from(products).where(and(eq(products.userId, USER_ID), inArray(products.id, ids))).all() : []).map((p) => [p.id, p]),
-  )
+  const ids = [...new Set(out.plan.options.flatMap((o) => o.items.map((i) => i.food)))]
+  const catalog = FOOD_BY_ID
   const unknown = ids.filter((id) => !catalog.has(id))
-  if (unknown.length) problems.push(`Unknown productId(s): ${unknown.join(', ')}. Use only ids from the CATALOG.`)
+  if (unknown.length) problems.push(`Unknown food id(s): ${unknown.join(', ')}. Use only ids from FOODS.`)
 
   const slots = MEAL_SLOTS.filter((s) => out.plan.slots.includes(s))
   const budgets = slotBudgets(targets.kcalTarget, slots)
@@ -108,22 +112,22 @@ export function validateNutrition(out: NutritionOutput, targets: EnergyResult, e
       problems.push(`Option ${index} uses meal "${o.mealSlot}" which is not in slots.`)
       return
     }
-    const items = o.items.filter((i) => catalog.has(i.productId))
+    const items = o.items.filter((i) => catalog.has(i.food))
     if (!items.length) return
     for (const i of items) {
-      const name = catalog.get(i.productId)!.name.toLowerCase()
+      const name = catalog.get(i.food)!.name.toLowerCase()
       const hit = banned.find((b) => name.includes(b))
-      if (hit) problems.push(`Option "${o.name}" uses "${catalog.get(i.productId)!.name}", but the person excludes "${hit}".`)
+      if (hit) problems.push(`Option "${o.name}" uses "${catalog.get(i.food)!.name}", but the person excludes "${hit}".`)
     }
-    const raw = sumMacros(items.map((i) => macrosFor(catalog.get(i.productId)!, i.quantity))).kcal
+    const raw = sumMacros(items.map((i) => macrosFor(catalog.get(i.food)!, i.quantity))).kcal
     const budget = budgets[o.mealSlot]!
     // Portions scale at most 0.5×–2×: beyond that the meal itself is the wrong size.
     const factor = Math.min(2, Math.max(0.5, raw > 0 ? budget / raw : 1))
     const scaled = items.map((i) => {
-      const p = catalog.get(i.productId)!
-      return { productId: p.id, name: p.name, quantity: roundQty(i.quantity * factor, p), unit: p.baseUnit }
+      const p = catalog.get(i.food)!
+      return { food: p.id, name: p.name, quantity: roundQty(i.quantity * factor, p), unit: p.unit }
     })
-    const totals = sumMacros(scaled.map((i) => macrosFor(catalog.get(i.productId)!, i.quantity)))
+    const totals = sumMacros(scaled.map((i) => macrosFor(catalog.get(i.food)!, i.quantity)))
     if (Math.abs(totals.kcal - budget) > budget * 0.15)
       problems.push(`Option "${o.name}" has ${Math.round(raw)} kcal but the ${o.mealSlot} budget is ${budget}: redesign it closer to the budget.`)
     options.push({ mealSlot: o.mealSlot, name: o.name, items: scaled, totals })
@@ -157,11 +161,17 @@ export function validateNutrition(out: NutritionOutput, targets: EnergyResult, e
       if (!ofSlot.length) continue
       const cell = out.plan.schedule.find((c) => c.weekday === weekday && c.mealSlot === s)
       const original = cell ? out.plan.options[cell.option] : undefined
-      let picked = (original ? ofSlot.find((x) => x.o.name === original.name) : undefined) ?? ofSlot[(weekday - 1) % ofSlot.length]!
-      // Same lunch/dinner as yesterday: take the next option instead, when there is one.
-      const yesterday = schedule.find((c) => c.weekday === weekday - 1 && c.mealSlot === s)
-      if (MAIN_MEALS.includes(s) && yesterday?.option === picked.i && ofSlot.length > 1)
-        picked = ofSlot[(ofSlot.findIndex((x) => x.i === picked.i) + 1) % ofSlot.length]!
+      const wanted = (original ? ofSlot.find((x) => x.o.name === original.name) : undefined) ?? ofSlot[(weekday - 1) % ofSlot.length]!
+      // Starting from the model's pick, take the first option that shares no food with the meals
+      // already set for the day and (lunch/dinner) is not yesterday's: the app fixes the calendar
+      // itself before blaming the options.
+      const yesterday = schedule.find((c) => c.weekday === weekday - 1 && c.mealSlot === s)?.option
+      const today = new Set(schedule.filter((c) => c.weekday === weekday).flatMap((c) => foodsOf(options[c.option]!)))
+      const start = ofSlot.findIndex((x) => x.i === wanted.i)
+      const rotated = ofSlot.map((_, k) => ofSlot[(start + k) % ofSlot.length]!)
+      const fits = (x: (typeof ofSlot)[number], strict: boolean) =>
+        !(MAIN_MEALS.includes(s) && x.i === yesterday && ofSlot.length > 1) && (!strict || !foodsOf(x.o).some((f) => today.has(f)))
+      const picked = rotated.find((x) => fits(x, true)) ?? rotated.find((x) => fits(x, false)) ?? wanted
       schedule.push({ weekday, mealSlot: s, option: picked.i })
     }
   }
@@ -169,12 +179,11 @@ export function validateNutrition(out: NutritionOutput, targets: EnergyResult, e
   // Variety within each day: the same food in two meals of a day (eggs at breakfast and lunch…).
   const repeats: string[] = []
   for (let weekday = 1; weekday <= 7; weekday++) {
-    const seen = new Map<number, MealSlot[]>()
+    const seen = new Map<string, MealSlot[]>()
     for (const c of schedule.filter((x) => x.weekday === weekday)) {
-      for (const it of options[c.option]!.items) if (it.quantity > CONDIMENT_G) seen.set(it.productId, [...(seen.get(it.productId) ?? []), c.mealSlot])
+      for (const it of options[c.option]!.items) if (it.quantity > CONDIMENT_G) seen.set(it.name, [...(seen.get(it.name) ?? []), c.mealSlot])
     }
-    for (const [id, meals] of seen)
-      if (meals.length > 1) repeats.push(`weekday ${weekday}: "${catalog.get(id)!.name}" in ${meals.join(' and ')}`)
+    for (const [name, meals] of seen) if (meals.length > 1) repeats.push(`weekday ${weekday}: "${name}" in ${meals.join(' and ')}`)
   }
   if (repeats.length)
     problems.push(
@@ -196,6 +205,33 @@ export function validateNutrition(out: NutritionOutput, targets: EnergyResult, e
   return { draft, problems, warnings }
 }
 
+// The product for a FOODS entry: the one made by an earlier plan (same name), or a new one with the
+// reference values. Plans are made of products, so the diary and the shopping work as usual.
+function productFor(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], food: Food) {
+  const found = tx
+    .select({ id: products.id })
+    .from(products)
+    .where(and(eq(products.userId, USER_ID), eq(products.name, food.name)))
+    .get()
+  if (found) return found.id
+  return tx
+    .insert(products)
+    .values({
+      userId: USER_ID,
+      name: food.name,
+      source: 'manual',
+      baseUnit: food.unit,
+      kcal: food.kcal,
+      protein: food.protein,
+      carbs: food.carbs,
+      fat: food.fat,
+      pieceLabel: food.piece?.label ?? null,
+      pieceSize: food.piece?.size ?? null,
+    })
+    .returning({ id: products.id })
+    .get().id
+}
+
 // Approve: the draft becomes the active plan (the previous one is kept, inactive). Targets are not
 // copied: they live in the profile (see profileSnapshot).
 export function applyNutrition(d: NutritionDraft) {
@@ -209,7 +245,9 @@ export function applyNutrition(d: NutritionDraft) {
     const optionIds = d.options.map((o) => {
       const row = tx.insert(mealOptions).values({ userId: USER_ID, planId: plan.id, mealSlot: o.mealSlot, name: o.name }).returning().get()
       tx.insert(mealOptionItems)
-        .values(o.items.map((i) => ({ userId: USER_ID, mealOptionId: row.id, productId: i.productId, quantity: i.quantity })))
+        .values(
+          o.items.map((i) => ({ userId: USER_ID, mealOptionId: row.id, productId: i.productId ?? productFor(tx, FOOD_BY_ID.get(i.food!)!), quantity: i.quantity })),
+        )
         .run()
       return row.id
     })

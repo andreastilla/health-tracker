@@ -1,0 +1,138 @@
+// Everyday supermarket foods the coach builds meal plans from, independent of the user's catalog.
+// Values per 100 g (or ml) of the food as weighed when cooking: pasta, rice and grains raw/dry,
+// legumes cooked (or canned, drained), meat and fish raw. Approximate averages from public food
+// composition tables (CREA, USDA); the model picks ids, it never supplies nutrition values.
+// On approval, the foods a plan uses become products (see applyNutrition).
+
+export type Food = {
+  id: string
+  name: string
+  unit: 'g' | 'ml'
+  kcal: number
+  protein: number
+  carbs: number
+  fat: number
+  // Counted in pieces in the kitchen (an egg, a slice, a pot): label and weight of one.
+  piece?: { label: string; size: number }
+}
+
+const f = (id: string, name: string, kcal: number, protein: number, carbs: number, fat: number, extra: Partial<Food> = {}): Food => ({
+  id,
+  name,
+  unit: 'g',
+  kcal,
+  protein,
+  carbs,
+  fat,
+  ...extra,
+})
+
+export const FOODS: Food[] = [
+  // Grains, bread, potatoes (dry/raw)
+  f('pasta', 'Pasta di semola', 353, 12.5, 72, 1.5),
+  f('pasta-integrale', 'Pasta integrale', 340, 13, 64, 2.5),
+  f('riso', 'Riso', 332, 6.7, 80, 0.4),
+  f('riso-basmati', 'Riso basmati', 350, 8, 78, 0.6),
+  f('riso-integrale', 'Riso integrale', 337, 7.5, 72, 2.5),
+  f('farro', 'Farro', 335, 15, 67, 2.5),
+  f('orzo', 'Orzo perlato', 320, 9.4, 70, 1.5),
+  f('quinoa', 'Quinoa', 368, 14, 64, 6),
+  f('couscous', 'Couscous', 356, 12.8, 72, 1.9),
+  f('gnocchi', 'Gnocchi di patate', 150, 4, 33, 0.3),
+  f('polenta', 'Farina di mais (polenta)', 360, 8.7, 79, 2.7),
+  f('pane', 'Pane comune', 270, 8.5, 55, 1.5, { piece: { label: 'fetta', size: 40 } }),
+  f('pane-integrale', 'Pane integrale', 240, 9, 45, 2.5, { piece: { label: 'fetta', size: 40 } }),
+  f('piadina', 'Piadina', 310, 8, 50, 9, { piece: { label: 'piadina', size: 100 } }),
+  f('wrap', 'Tortilla wrap', 300, 8, 50, 7, { piece: { label: 'wrap', size: 60 } }),
+  f('gallette', 'Gallette di riso', 380, 8, 80, 2.8, { piece: { label: 'galletta', size: 8 } }),
+  f('fette-biscottate', 'Fette biscottate', 410, 11, 73, 6, { piece: { label: 'fetta', size: 10 } }),
+  f('avena', 'Fiocchi d’avena', 370, 13, 58, 7),
+  f('muesli', 'Muesli senza zucchero', 360, 10, 62, 6),
+  f('patate', 'Patate', 77, 2, 17, 0.1),
+  f('patate-dolci', 'Patate dolci', 86, 1.6, 20, 0.1),
+  f('pizza', 'Pizza margherita', 250, 10, 32, 9),
+  // Legumes (cooked or canned, drained), soy
+  f('ceci', 'Ceci (cotti o in scatola)', 130, 7, 17, 2.5),
+  f('lenticchie', 'Lenticchie (cotte)', 116, 9, 20, 0.4),
+  f('fagioli', 'Fagioli (cotti o in scatola)', 100, 7, 15, 0.5),
+  f('piselli', 'Piselli', 76, 5.5, 12, 0.4),
+  f('edamame', 'Edamame', 120, 11, 9, 5),
+  f('tofu', 'Tofu', 145, 15, 3, 8.5),
+  f('hummus', 'Hummus', 250, 7, 14, 18),
+  // Meat and fish (raw)
+  f('pollo', 'Petto di pollo', 100, 23, 0, 1),
+  f('tacchino', 'Fesa di tacchino', 107, 24, 0, 1.2),
+  f('manzo', 'Manzo magro', 140, 21, 0, 6),
+  f('macinato', 'Macinato di manzo magro', 150, 20, 0, 8),
+  f('maiale', 'Lonza di maiale', 146, 21, 0, 7),
+  f('salmone', 'Salmone', 185, 20, 0, 12),
+  f('merluzzo', 'Merluzzo', 82, 17, 0, 0.7),
+  f('orata', 'Orata', 120, 20, 0, 4),
+  f('gamberi', 'Gamberi', 85, 18, 0, 1),
+  f('tonno-naturale', 'Tonno al naturale', 103, 24, 0, 1),
+  f('tonno-olio', 'Tonno sott’olio sgocciolato', 190, 25, 0, 10),
+  f('salmone-affumicato', 'Salmone affumicato', 147, 25, 0, 4.5),
+  f('prosciutto-crudo', 'Prosciutto crudo', 230, 26, 0, 14),
+  f('prosciutto-cotto', 'Prosciutto cotto', 140, 19, 1, 6.5),
+  f('bresaola', 'Bresaola', 151, 32, 0.5, 2),
+  f('uova', 'Uova', 128, 12.4, 0.7, 8.7, { piece: { label: 'uovo', size: 55 } }),
+  f('albume', 'Albume', 45, 11, 0.7, 0.2),
+  // Dairy
+  f('latte', 'Latte parzialmente scremato', 46, 3.3, 5, 1.6, { unit: 'ml' }),
+  f('latte-vegetale', 'Bevanda di soia', 40, 3.3, 2.5, 1.8, { unit: 'ml' }),
+  f('yogurt-greco', 'Yogurt greco 0%', 57, 10, 4, 0, { piece: { label: 'vasetto', size: 170 } }),
+  f('yogurt-bianco', 'Yogurt bianco', 61, 3.5, 4.7, 3.3, { piece: { label: 'vasetto', size: 125 } }),
+  f('skyr', 'Skyr', 63, 11, 4, 0.2, { piece: { label: 'vasetto', size: 150 } }),
+  f('mozzarella', 'Mozzarella', 250, 18.7, 0.7, 19.5, { piece: { label: 'mozzarella', size: 125 } }),
+  f('mozzarella-light', 'Mozzarella light', 165, 20, 1.5, 9, { piece: { label: 'mozzarella', size: 125 } }),
+  f('ricotta', 'Ricotta', 146, 8.8, 3.5, 10.9),
+  f('fiocchi-latte', 'Fiocchi di latte', 100, 12, 3, 4.5),
+  f('parmigiano', 'Parmigiano Reggiano', 392, 33, 0, 28),
+  f('feta', 'Feta', 264, 14, 4, 21),
+  // Fats, nuts, seeds
+  f('olio', 'Olio extravergine d’oliva', 899, 0, 0, 99.9, { piece: { label: 'cucchiaio', size: 10 } }),
+  f('burro-arachidi', 'Burro di arachidi', 590, 25, 20, 50, { piece: { label: 'cucchiaio', size: 15 } }),
+  f('mandorle', 'Mandorle', 590, 22, 9, 52),
+  f('noci', 'Noci', 654, 15, 7, 65),
+  f('semi-chia', 'Semi di chia', 490, 17, 8, 31),
+  f('avocado', 'Avocado', 160, 2, 2, 15),
+  // Fruit
+  f('mela', 'Mela', 52, 0.3, 14, 0.2, { piece: { label: 'mela', size: 180 } }),
+  f('banana', 'Banana', 89, 1.1, 23, 0.3, { piece: { label: 'banana', size: 120 } }),
+  f('arancia', 'Arancia', 47, 0.9, 12, 0.1, { piece: { label: 'arancia', size: 180 } }),
+  f('pera', 'Pera', 57, 0.4, 15, 0.1, { piece: { label: 'pera', size: 170 } }),
+  f('kiwi', 'Kiwi', 61, 1.1, 15, 0.5, { piece: { label: 'kiwi', size: 75 } }),
+  f('fragole', 'Fragole', 32, 0.7, 7.7, 0.3),
+  f('frutti-bosco', 'Frutti di bosco', 50, 1, 10, 0.3),
+  f('uva', 'Uva', 69, 0.7, 18, 0.2),
+  f('ananas', 'Ananas', 50, 0.5, 13, 0.1),
+  // Vegetables
+  f('zucchine', 'Zucchine', 17, 1.2, 3.1, 0.3),
+  f('pomodori', 'Pomodori', 18, 0.9, 3.9, 0.2),
+  f('passata', 'Passata di pomodoro', 32, 1.4, 6, 0.2),
+  f('insalata', 'Insalata mista', 15, 1.4, 2.9, 0.2),
+  f('rucola', 'Rucola', 25, 2.6, 3.7, 0.7),
+  f('spinaci', 'Spinaci', 23, 2.9, 3.6, 0.4),
+  f('broccoli', 'Broccoli', 34, 2.8, 7, 0.4),
+  f('cavolfiore', 'Cavolfiore', 25, 1.9, 5, 0.3),
+  f('carote', 'Carote', 41, 0.9, 10, 0.2),
+  f('peperoni', 'Peperoni', 26, 1, 6, 0.3),
+  f('melanzane', 'Melanzane', 25, 1, 6, 0.2),
+  f('funghi', 'Funghi champignon', 22, 3.1, 3.3, 0.3),
+  f('fagiolini', 'Fagiolini', 31, 1.8, 7, 0.2),
+  f('asparagi', 'Asparagi', 20, 2.2, 3.9, 0.1),
+  f('cetrioli', 'Cetrioli', 15, 0.7, 3.6, 0.1),
+  f('cipolla', 'Cipolla', 40, 1.1, 9, 0.1),
+  f('minestrone', 'Minestrone di verdure (surgelato)', 35, 2, 6, 0.3),
+  // Extras
+  f('miele', 'Miele', 304, 0.3, 82, 0, { piece: { label: 'cucchiaino', size: 10 } }),
+  f('marmellata', 'Marmellata', 260, 0.5, 64, 0.1, { piece: { label: 'cucchiaino', size: 10 } }),
+  f('cioccolato-fondente', 'Cioccolato fondente 70%', 598, 7.8, 46, 43),
+  f('proteine-whey', 'Proteine in polvere (whey)', 375, 78, 6, 5, { piece: { label: 'misurino', size: 30 } }),
+]
+
+export const FOOD_BY_ID = new Map(FOODS.map((x) => [x.id, x]))
+
+// For the prompt: one compact line per food (id | name | per 100: kcal P C F | piece).
+export const foodsForCoach = () =>
+  FOODS.map((x) => `${x.id} | ${x.name} | ${x.kcal} kcal P${x.protein} C${x.carbs} F${x.fat} per 100${x.unit}${x.piece ? ` | 1 ${x.piece.label} = ${x.piece.size}${x.unit}` : ''}`).join('\n')
