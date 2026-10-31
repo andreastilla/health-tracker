@@ -17,6 +17,8 @@ import { Route as AllenamentoIndexRouteImport } from './routes/allenamento.index
 import { Route as CatalogoIndexRouteImport } from './routes/catalogo.index'
 import { Route as CatalogoIdRouteImport } from './routes/catalogo.$id'
 import { Route as CatalogoNuovoRouteImport } from './routes/catalogo.nuovo'
+import { Route as CoachIndexRouteImport } from './routes/coach.index'
+import { Route as CoachIdRouteImport } from './routes/coach.$id'
 import { Route as InventarioIndexRouteImport } from './routes/inventario.index'
 import { Route as InventarioProductIdRouteImport } from './routes/inventario.$productId'
 import { Route as PianoIndexRouteImport } from './routes/piano.index'
@@ -64,6 +66,16 @@ const CatalogoIdRoute = CatalogoIdRouteImport.update({
 const CatalogoNuovoRoute = CatalogoNuovoRouteImport.update({
   id: '/catalogo/nuovo',
   path: '/catalogo/nuovo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CoachIndexRoute = CoachIndexRouteImport.update({
+  id: '/coach/',
+  path: '/coach/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CoachIdRoute = CoachIdRouteImport.update({
+  id: '/coach/$id',
+  path: '/coach/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InventarioIndexRoute = InventarioIndexRouteImport.update({
@@ -115,10 +127,12 @@ export interface FileRoutesByFullPath {
   '/storico': typeof StoricoRoute
   '/catalogo/$id': typeof CatalogoIdRoute
   '/catalogo/nuovo': typeof CatalogoNuovoRoute
+  '/coach/$id': typeof CoachIdRoute
   '/inventario/$productId': typeof InventarioProductIdRoute
   '/piano/settimana': typeof PianoSettimanaRoute
   '/allenamento/': typeof AllenamentoIndexRoute
   '/catalogo/': typeof CatalogoIndexRoute
+  '/coach/': typeof CoachIndexRoute
   '/inventario/': typeof InventarioIndexRoute
   '/piano/': typeof PianoIndexRoute
   '/allenamento/schede/$id': typeof AllenamentoSchedeIdRoute
@@ -133,10 +147,12 @@ export interface FileRoutesByTo {
   '/storico': typeof StoricoRoute
   '/catalogo/$id': typeof CatalogoIdRoute
   '/catalogo/nuovo': typeof CatalogoNuovoRoute
+  '/coach/$id': typeof CoachIdRoute
   '/inventario/$productId': typeof InventarioProductIdRoute
   '/piano/settimana': typeof PianoSettimanaRoute
   '/allenamento': typeof AllenamentoIndexRoute
   '/catalogo': typeof CatalogoIndexRoute
+  '/coach': typeof CoachIndexRoute
   '/inventario': typeof InventarioIndexRoute
   '/piano': typeof PianoIndexRoute
   '/allenamento/schede/$id': typeof AllenamentoSchedeIdRoute
@@ -152,10 +168,12 @@ export interface FileRoutesById {
   '/storico': typeof StoricoRoute
   '/catalogo/$id': typeof CatalogoIdRoute
   '/catalogo/nuovo': typeof CatalogoNuovoRoute
+  '/coach/$id': typeof CoachIdRoute
   '/inventario/$productId': typeof InventarioProductIdRoute
   '/piano/settimana': typeof PianoSettimanaRoute
   '/allenamento/': typeof AllenamentoIndexRoute
   '/catalogo/': typeof CatalogoIndexRoute
+  '/coach/': typeof CoachIndexRoute
   '/inventario/': typeof InventarioIndexRoute
   '/piano/': typeof PianoIndexRoute
   '/allenamento/schede/$id': typeof AllenamentoSchedeIdRoute
@@ -172,10 +190,12 @@ export interface FileRouteTypes {
     | '/storico'
     | '/catalogo/$id'
     | '/catalogo/nuovo'
+    | '/coach/$id'
     | '/inventario/$productId'
     | '/piano/settimana'
     | '/allenamento/'
     | '/catalogo/'
+    | '/coach/'
     | '/inventario/'
     | '/piano/'
     | '/allenamento/schede/$id'
@@ -190,10 +210,12 @@ export interface FileRouteTypes {
     | '/storico'
     | '/catalogo/$id'
     | '/catalogo/nuovo'
+    | '/coach/$id'
     | '/inventario/$productId'
     | '/piano/settimana'
     | '/allenamento'
     | '/catalogo'
+    | '/coach'
     | '/inventario'
     | '/piano'
     | '/allenamento/schede/$id'
@@ -208,10 +230,12 @@ export interface FileRouteTypes {
     | '/storico'
     | '/catalogo/$id'
     | '/catalogo/nuovo'
+    | '/coach/$id'
     | '/inventario/$productId'
     | '/piano/settimana'
     | '/allenamento/'
     | '/catalogo/'
+    | '/coach/'
     | '/inventario/'
     | '/piano/'
     | '/allenamento/schede/$id'
@@ -227,10 +251,12 @@ export interface RootRouteChildren {
   StoricoRoute: typeof StoricoRoute
   CatalogoIdRoute: typeof CatalogoIdRoute
   CatalogoNuovoRoute: typeof CatalogoNuovoRoute
+  CoachIdRoute: typeof CoachIdRoute
   InventarioProductIdRoute: typeof InventarioProductIdRoute
   PianoSettimanaRoute: typeof PianoSettimanaRoute
   AllenamentoIndexRoute: typeof AllenamentoIndexRoute
   CatalogoIndexRoute: typeof CatalogoIndexRoute
+  CoachIndexRoute: typeof CoachIndexRoute
   InventarioIndexRoute: typeof InventarioIndexRoute
   PianoIndexRoute: typeof PianoIndexRoute
   AllenamentoSchedeIdRoute: typeof AllenamentoSchedeIdRoute
@@ -295,6 +321,20 @@ declare module '@tanstack/react-router' {
       path: '/catalogo/nuovo'
       fullPath: '/catalogo/nuovo'
       preLoaderRoute: typeof CatalogoNuovoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/coach/': {
+      id: '/coach/'
+      path: '/coach'
+      fullPath: '/coach/'
+      preLoaderRoute: typeof CoachIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/coach/$id': {
+      id: '/coach/$id'
+      path: '/coach/$id'
+      fullPath: '/coach/$id'
+      preLoaderRoute: typeof CoachIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/inventario/': {
@@ -363,10 +403,12 @@ const rootRouteChildren: RootRouteChildren = {
   StoricoRoute: StoricoRoute,
   CatalogoIdRoute: CatalogoIdRoute,
   CatalogoNuovoRoute: CatalogoNuovoRoute,
+  CoachIdRoute: CoachIdRoute,
   InventarioProductIdRoute: InventarioProductIdRoute,
   PianoSettimanaRoute: PianoSettimanaRoute,
   AllenamentoIndexRoute: AllenamentoIndexRoute,
   CatalogoIndexRoute: CatalogoIndexRoute,
+  CoachIndexRoute: CoachIndexRoute,
   InventarioIndexRoute: InventarioIndexRoute,
   PianoIndexRoute: PianoIndexRoute,
   AllenamentoSchedeIdRoute: AllenamentoSchedeIdRoute,

@@ -1,0 +1,197 @@
+import { z } from 'zod'
+import { and, eq, inArray } from 'drizzle-orm'
+import { db } from '../db/client'
+import { mealOptionItems, mealOptions, planSchedule, plans, products, type Product } from '../db/schema'
+import { MEAL_SLOTS, macrosFor, slotBudgets, sumMacros, type MealSlot } from '../../shared/nutrition'
+import type { EnergyResult } from '../../shared/energy'
+
+const USER_ID = 1
+
+// What the model must return. IDs must come from the catalog it was given.
+export const nutritionOutput = z.object({
+  explanation: z.string().min(1),
+  plan: z.object({
+    name: z.string().min(1),
+    slots: z.array(z.enum(MEAL_SLOTS)).min(1),
+    options: z
+      .array(
+        z.object({
+          mealSlot: z.enum(MEAL_SLOTS),
+          name: z.string().min(1),
+          items: z.array(z.object({ productId: z.number().int(), quantity: z.number().positive() })).min(1),
+        }),
+      )
+      .min(1),
+    // Option index (into `options`) suggested for each weekday and slot.
+    schedule: z.array(z.object({ weekday: z.number().int().min(1).max(7), mealSlot: z.enum(MEAL_SLOTS), option: z.number().int().min(0) })).default([]),
+  }),
+  missingProducts: z.array(z.object({ name: z.string(), why: z.string().default('') })).default([]),
+})
+
+export type NutritionOutput = z.infer<typeof nutritionOutput>
+
+// The validated, rescaled draft that the user sees and can approve.
+export type NutritionDraft = {
+  name: string
+  kcalTarget: number
+  protein: number
+  carbs: number
+  fat: number
+  slots: MealSlot[]
+  budgets: Partial<Record<MealSlot, number>>
+  options: {
+    mealSlot: MealSlot
+    name: string
+    items: { productId: number; name: string; quantity: number; unit: string }[]
+    totals: ReturnType<typeof sumMacros>
+  }[]
+  schedule: { weekday: number; mealSlot: MealSlot; option: number }[]
+  missingProducts: { name: string; why: string }[]
+}
+
+export const NUTRITION_SYSTEM = `You are a sports nutritionist building a weekly meal plan inside a personal app.
+Hard rules:
+- Use ONLY products from the CATALOG, referenced by their numeric "id". Never invent ids or nutrition values.
+- Quantities are in the product's unit (g or ml). Use realistic portions.
+- Respect excludedFoods strictly and foodPreferences as much as possible. Prefer products that are inStock > 0.
+- The app computed the daily targets and per-meal kcal budgets: design every option close to its meal budget (the app will fine-tune quantities), with protein spread across meals so the day reaches the protein target.
+- Give 2-3 interchangeable options per meal you use, each a complete realistic meal (not a single ingredient unless it makes sense, e.g. a snack).
+- Only combine foods that a person would really eat together (no chicken with chocolate sauce). If the catalog lacks basics (carb sources, vegetables, fruit, lean proteins), keep fewer but sensible options and list what is missing in "missingProducts" (name + why) instead of forcing odd combinations.
+- "schedule" assigns an option index (0-based, into "options") to every weekday 1-7 (1 = Monday) and every used meal, varying across the week.
+- Write "explanation" in Italian, 4-8 short sentences: the logic of the plan, how it fits the goal and the person. No medical claims.
+Reply with ONE JSON object only, no prose, matching:
+{"explanation": string, "plan": {"name": string, "slots": ["colazione"|"spuntino"|"pranzo"|"merenda"|"cena", ...], "options": [{"mealSlot": slot, "name": string, "items": [{"productId": number, "quantity": number}]}], "schedule": [{"weekday": 1-7, "mealSlot": slot, "option": number}]}, "missingProducts": [{"name": string, "why": string}]}`
+
+// Round to something you can weigh or count: whole pieces when the product has a piece size, else 5 g/ml.
+function roundQty(q: number, p: Product) {
+  if (p.pieceSize && q >= p.pieceSize * 0.75) return Math.max(1, Math.round(q / p.pieceSize)) * p.pieceSize
+  return Math.max(5, Math.round(q / 5) * 5)
+}
+
+/**
+ * Check the model's plan against the catalog and the targets, then rescale each option to its meal
+ * budget so kcal are right by construction. Returns the draft plus problems worth a retry and
+ * warnings worth showing.
+ */
+export function validateNutrition(out: NutritionOutput, targets: EnergyResult, excluded: string | null) {
+  const problems: string[] = []
+  const warnings: string[] = []
+  const ids = [...new Set(out.plan.options.flatMap((o) => o.items.map((i) => i.productId)))]
+  const catalog = new Map(
+    (ids.length ? db.select().from(products).where(and(eq(products.userId, USER_ID), inArray(products.id, ids))).all() : []).map((p) => [p.id, p]),
+  )
+  const unknown = ids.filter((id) => !catalog.has(id))
+  if (unknown.length) problems.push(`Unknown productId(s): ${unknown.join(', ')}. Use only ids from the CATALOG.`)
+
+  const slots = MEAL_SLOTS.filter((s) => out.plan.slots.includes(s))
+  const budgets = slotBudgets(targets.kcalTarget, slots)
+  for (const s of slots) if (!out.plan.options.some((o) => o.mealSlot === s)) problems.push(`Meal "${s}" is listed in slots but has no options.`)
+
+  // Excluded foods: a plain word match on product names is enough to catch the obvious misses.
+  const banned = (excluded ?? '')
+    .toLowerCase()
+    .split(/[,;\n]+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length > 2)
+
+  const options: NutritionDraft['options'] = []
+  out.plan.options.forEach((o, index) => {
+    if (!slots.includes(o.mealSlot)) {
+      problems.push(`Option ${index} uses meal "${o.mealSlot}" which is not in slots.`)
+      return
+    }
+    const items = o.items.filter((i) => catalog.has(i.productId))
+    if (!items.length) return
+    for (const i of items) {
+      const name = catalog.get(i.productId)!.name.toLowerCase()
+      const hit = banned.find((b) => name.includes(b))
+      if (hit) problems.push(`Option "${o.name}" uses "${catalog.get(i.productId)!.name}", but the person excludes "${hit}".`)
+    }
+    const raw = sumMacros(items.map((i) => macrosFor(catalog.get(i.productId)!, i.quantity))).kcal
+    const budget = budgets[o.mealSlot]!
+    // Portions scale at most 0.5×–2×: beyond that the meal itself is the wrong size.
+    const factor = Math.min(2, Math.max(0.5, raw > 0 ? budget / raw : 1))
+    const scaled = items.map((i) => {
+      const p = catalog.get(i.productId)!
+      return { productId: p.id, name: p.name, quantity: roundQty(i.quantity * factor, p), unit: p.baseUnit }
+    })
+    const totals = sumMacros(scaled.map((i) => macrosFor(catalog.get(i.productId)!, i.quantity)))
+    if (Math.abs(totals.kcal - budget) > budget * 0.15)
+      problems.push(`Option "${o.name}" has ${Math.round(raw)} kcal but the ${o.mealSlot} budget is ${budget}: redesign it closer to the budget.`)
+    options.push({ mealSlot: o.mealSlot, name: o.name, items: scaled, totals })
+  })
+
+  // Average day across the options: does protein land near the target?
+  const avgDay = sumMacros(
+    slots.map((s) => {
+      const of = options.filter((o) => o.mealSlot === s)
+      const n = of.length || 1
+      const t = sumMacros(of.map((o) => o.totals))
+      return { kcal: t.kcal / n, protein: t.protein / n, carbs: t.carbs / n, fat: t.fat / n }
+    }),
+  )
+  if (avgDay.protein < targets.protein * 0.85)
+    problems.push(`Average protein is ${Math.round(avgDay.protein)} g, target ${targets.protein} g: add protein sources.`)
+  if (Math.abs(avgDay.kcal - targets.kcalTarget) > targets.kcalTarget * 0.1)
+    warnings.push(`In media una giornata vale ${Math.round(avgDay.kcal)} kcal contro ${targets.kcalTarget} di target.`)
+
+  // Schedule: keep valid cells; fill the rest by rotating options of the slot.
+  const schedule: NutritionDraft['schedule'] = []
+  for (let weekday = 1; weekday <= 7; weekday++) {
+    for (const s of slots) {
+      const ofSlot = options.map((o, i) => ({ o, i })).filter((x) => x.o.mealSlot === s)
+      if (!ofSlot.length) continue
+      const cell = out.plan.schedule.find((c) => c.weekday === weekday && c.mealSlot === s)
+      const original = cell ? out.plan.options[cell.option] : undefined
+      const picked = original ? ofSlot.find((x) => x.o.name === original.name) : undefined
+      schedule.push({ weekday, mealSlot: s, option: (picked ?? ofSlot[(weekday - 1) % ofSlot.length]!).i })
+    }
+  }
+
+  const draft: NutritionDraft = {
+    name: out.plan.name,
+    kcalTarget: targets.kcalTarget,
+    protein: targets.protein,
+    carbs: targets.carbs,
+    fat: targets.fat,
+    slots,
+    budgets,
+    options,
+    schedule,
+    missingProducts: out.missingProducts,
+  }
+  return { draft, problems, warnings }
+}
+
+// Approve: the draft becomes the active plan (the previous one is kept, inactive).
+export function applyNutrition(d: NutritionDraft, trainingKcalDelta: number) {
+  return db.transaction((tx) => {
+    tx.update(plans).set({ isActive: false }).where(eq(plans.userId, USER_ID)).run()
+    const plan = tx
+      .insert(plans)
+      .values({
+        userId: USER_ID,
+        name: d.name,
+        kcalTarget: d.kcalTarget,
+        trainingKcalDelta,
+        proteinTarget: d.protein,
+        carbsTarget: d.carbs,
+        fatTarget: d.fat,
+        isActive: true,
+      })
+      .returning()
+      .get()
+    const optionIds = d.options.map((o) => {
+      const row = tx.insert(mealOptions).values({ userId: USER_ID, planId: plan.id, mealSlot: o.mealSlot, name: o.name }).returning().get()
+      tx.insert(mealOptionItems)
+        .values(o.items.map((i) => ({ userId: USER_ID, mealOptionId: row.id, productId: i.productId, quantity: i.quantity })))
+        .run()
+      return row.id
+    })
+    if (d.schedule.length)
+      tx.insert(planSchedule)
+        .values(d.schedule.map((c) => ({ userId: USER_ID, planId: plan.id, weekday: c.weekday, mealSlot: c.mealSlot, mealOptionId: optionIds[c.option]! })))
+        .run()
+    return plan.id
+  })
+}

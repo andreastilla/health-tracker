@@ -357,3 +357,32 @@ export const workoutSets = sqliteTable(
 
 export type Exercise = typeof exercises.$inferSelect
 export type WorkoutSet = typeof workoutSets.$inferSelect
+
+// Every request to the AI coach and what came back. Drafts become real only when approved.
+export const aiProposals = sqliteTable(
+  'ai_proposals',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    kind: text('kind', { enum: ['piano_alimentare', 'scheda'] }).notNull(),
+    origin: text('origin', { enum: ['generazione', 'revisione', 'chat'] }).notNull().default('generazione'),
+    status: text('status', { enum: ['in_corso', 'bozza', 'errore', 'approvata', 'scartata'] }).notNull().default('in_corso'),
+    model: text('model').notNull(),
+    // What the user asked for in their own words (optional).
+    request: text('request'),
+    // Exactly what was sent to the provider, for the record.
+    sent: text('sent', { mode: 'json' }).$type<unknown>(),
+    reply: text('reply'),
+    draft: text('draft', { mode: 'json' }).$type<unknown>(),
+    explanation: text('explanation'),
+    warnings: text('warnings', { mode: 'json' }).$type<string[]>().notNull().default([]),
+    error: text('error'),
+    attempts: integer('attempts').notNull().default(0),
+    // Plan or program created on approval.
+    appliedId: integer('applied_id'),
+    ...timestamps(),
+  },
+  (t) => [index('ai_proposals_user_created').on(t.userId, t.createdAt)],
+)
+
+export type AiProposal = typeof aiProposals.$inferSelect

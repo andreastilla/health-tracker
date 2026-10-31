@@ -1,0 +1,151 @@
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { eq } from 'drizzle-orm'
+import { app } from '@/server/app'
+import { db } from '@/server/db/client'
+import { aiProposals, bodyWeights, exercises, plans, products, trainingPrograms, userProfile } from '@/server/db/schema'
+import { extractJson } from '@/server/coach/llm'
+import { buildMessages, generate } from '@/server/coach/proposals'
+
+process.env.REGOLO_API_KEY = 'test'
+
+const reply = (obj: unknown) => new Response(JSON.stringify({ choices: [{ message: { content: `Ecco:\n\`\`\`json\n${JSON.stringify(obj)}\n\`\`\`` } }] }))
+
+let pasta: number
+let pollo: number
+let yogurt: number
+
+beforeEach(() => {
+  db.insert(userProfile)
+    .values({
+      birthDate: '1990-01-01',
+      sex: 'm',
+      heightCm: 180,
+      activityLevel: 'moderato',
+      goal: 'mantenere',
+      excludedFoods: 'tonno',
+      trainingDaysPerWeek: 3,
+      sessionMinutes: 45,
+      trainingPlaces: ['casa'],
+      equipment: ['manubri'],
+    })
+    .run()
+  db.insert(bodyWeights).values({ date: '2026-10-30', weightKg: 80 }).run()
+  pasta = db.insert(products).values({ name: 'Pasta', kcal: 350, protein: 12, carbs: 70, fat: 2 }).returning().get().id
+  pollo = db.insert(products).values({ name: 'Petto di pollo', kcal: 110, protein: 23, carbs: 0, fat: 1.5 }).returning().get().id
+  yogurt = db.insert(products).values({ name: 'Yogurt greco', kcal: 97, protein: 9, carbs: 3, fat: 5, pieceLabel: 'vasetto', pieceSize: 170 }).returning().get().id
+})
+
+afterEach(() => {
+  for (const t of [aiProposals, userProfile, bodyWeights, plans, trainingPrograms, products]) db.delete(t).run()
+})
+
+const meal = (mealSlot: string, name: string, items: [number, number][]) => ({ mealSlot, name, items: items.map(([productId, quantity]) => ({ productId, quantity })) })
+
+describe('coach', () => {
+  test('extractJson digs the object out of prose and fences', () => {
+    expect(extractJson('blah {"a": {"b": "}"}} trailing')).toEqual({ a: { b: '}' } })
+    expect(() => extractJson('no json here')).toThrow()
+  })
+
+  test('nutrition: retries on problems, then rescales options to the meal budgets', async () => {
+    const bad = {
+      explanation: 'x',
+      plan: { name: 'P', slots: ['pranzo', 'cena'], options: [meal('pranzo', 'Pasta', [[999, 100]])], schedule: [] },
+    }
+    const good = {
+      explanation: 'Piano semplice.',
+      plan: {
+        name: 'Piano coach',
+        slots: ['colazione', 'pranzo', 'cena'],
+        options: [
+          meal('colazione', 'Yogurt', [[yogurt, 340]]),
+          meal('pranzo', 'Pasta e pollo', [[pasta, 100], [pollo, 150]]),
+          meal('cena', 'Pollo e pasta', [[pollo, 250], [pasta, 120]]),
+        ],
+        schedule: [],
+      },
+      missingProducts: [{ name: 'Avena', why: 'colazione' }],
+    }
+    let calls = 0
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async () => reply(calls++ === 0 ? bad : good))
+    const r = await generate('piano_alimentare', buildMessages('piano_alimentare', null, 'generazione'))
+    // The retry tells the model what was wrong.
+    const retryBody = JSON.parse((fetchSpy.mock.calls[1]![1] as RequestInit).body as string)
+    expect(retryBody.messages.at(-1).content).toContain('Unknown productId(s): 999')
+    fetchSpy.mockRestore()
+
+    const d = r.draft as { budgets: Record<string, number>; kcalTarget: number; options: { mealSlot: string; totals: { kcal: number }; items: { quantity: number }[] }[]; schedule: unknown[] }
+    expect(r.attempts).toBeGreaterThanOrEqual(2)
+    // Every option lands near its budget; yogurt stays in whole pots.
+    for (const o of d.options) expect(Math.abs(o.totals.kcal - d.budgets[o.mealSlot]!)).toBeLessThan(d.budgets[o.mealSlot]! * 0.1)
+    expect(d.options[0]!.items[0]!.quantity % 170).toBe(0)
+    expect(d.schedule).toHaveLength(21)
+  })
+
+  test('nutrition: excluded foods are a problem for the model to fix', async () => {
+    const tonno = db.insert(products).values({ name: 'Tonno al naturale', kcal: 103, protein: 24, carbs: 0, fat: 1 }).returning().get().id
+    const withTuna = {
+      explanation: 'x',
+      plan: { name: 'P', slots: ['pranzo'], options: [meal('pranzo', 'Tonno', [[tonno, 300], [pasta, 200]])], schedule: [] },
+    }
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async () => reply(withTuna))
+    const r = await generate('piano_alimentare', buildMessages('piano_alimentare', null, 'generazione'))
+    fetchSpy.mockRestore()
+    // Still unresolved after the retries: the draft is shown with the problem as a warning.
+    expect(r.attempts).toBe(3)
+    expect(r.warnings.join()).toContain('tonno')
+  })
+
+  test('training: equipment and time limits are enforced', async () => {
+    const id = (name: string) => db.select().from(exercises).where(eq(exercises.name, name)).get()!.id
+    const out = {
+      explanation: 'x',
+      program: {
+        name: 'Casa',
+        days: [
+          {
+            name: 'A',
+            weekday: 1,
+            exercises: [
+              { exerciseId: id('Squat con bilanciere'), sets: 3, repsMin: 8, repsMax: 10, restSec: 90 },
+              { exerciseId: id('Goblet squat'), sets: 3, repsMin: 8, repsMax: 12, restSec: 90 },
+            ],
+          },
+        ],
+      },
+    }
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async () => reply(out))
+    const r = await generate('scheda', buildMessages('scheda', null, 'generazione'))
+    fetchSpy.mockRestore()
+    expect(r.warnings.join()).toContain('bilanciere')
+  })
+
+  test('API: async proposal, approve creates and activates the plan', async () => {
+    const good = {
+      explanation: 'ok',
+      plan: { name: 'Dal coach', slots: ['pranzo', 'cena'], options: [meal('pranzo', 'A', [[pasta, 100], [pollo, 200]]), meal('cena', 'B', [[pollo, 250], [pasta, 120]])] },
+    }
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async () => reply(good))
+    const res = await app.request('/api/coach/proposals', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ kind: 'piano_alimentare', request: 'pranzi veloci' }),
+    })
+    expect(res.status).toBe(202)
+    const { id } = (await res.json()) as { id: number }
+    let p = { status: 'in_corso' }
+    for (let i = 0; i < 50 && p.status === 'in_corso'; i++) {
+      await Bun.sleep(10)
+      p = (await (await app.request(`/api/coach/proposals/${id}`)).json()) as typeof p
+    }
+    fetchSpy.mockRestore()
+    expect(p).toMatchObject({ status: 'bozza', request: 'pranzi veloci', explanation: 'ok' })
+    // The request sent to the provider is recorded and mentions the user's words.
+    expect(JSON.stringify((p as unknown as { sent: unknown }).sent)).toContain('pranzi veloci')
+
+    const approved = (await (await app.request(`/api/coach/proposals/${id}/approve`, { method: 'POST' })).json()) as { appliedId: number }
+    const plan = db.select().from(plans).where(eq(plans.id, approved.appliedId)).get()!
+    expect(plan).toMatchObject({ name: 'Dal coach', isActive: true })
+    expect((await app.request(`/api/coach/proposals/${id}/approve`, { method: 'POST' })).status).toBe(409)
+  })
+})

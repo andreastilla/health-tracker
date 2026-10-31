@@ -1,0 +1,95 @@
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
+import { Button, TextArea } from '@/web/components/ui'
+import { KIND_LABELS, STATUS_LABELS, useCoachStatus, useProposals, useRequestProposal, type ProposalKind } from '@/web/lib/coach'
+
+export const Route = createFileRoute('/coach/')({ component: CoachHome })
+
+const when = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+function CoachHome() {
+  const status = useCoachStatus()
+  const proposals = useProposals()
+
+  return (
+    <section className="space-y-5">
+      <header className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Coach</h1>
+        <Link to="/profilo" className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium">
+          Profilo
+        </Link>
+      </header>
+
+      {status.data && !status.data.enabled && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Coach non configurato: manca REGOLO_API_KEY sul server.</p>
+      )}
+      {status.data && !status.data.hasTargets && (
+        <p className="rounded-lg bg-neutral-50 p-3 text-sm text-neutral-600">
+          Per lavorare il coach ha bisogno del tuo{' '}
+          <Link to="/profilo" className="font-medium text-green-700">
+            profilo
+          </Link>{' '}
+          {status.data.hasProfile ? 'e di almeno una pesata (in Oggi).' : 'completo e di almeno una pesata.'}
+        </p>
+      )}
+
+      {status.data?.enabled && status.data.hasTargets && (
+        <>
+          <p className="text-sm text-neutral-500">
+            Il coach usa il tuo profilo, i target calcolati, il catalogo, lo storico e gli allenamenti. Propone una bozza: niente cambia finché non approvi.
+          </p>
+          <Ask kind="piano_alimentare" placeholder="Richieste facoltative, es. pranzi da portare in ufficio, più legumi" />
+          <Ask kind="scheda" placeholder="Richieste facoltative, es. preparare la 10 km, niente panca piana" />
+        </>
+      )}
+
+      <div>
+        <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">Proposte</h2>
+        {!proposals.data?.length ? (
+          <p className="text-sm text-neutral-500">Ancora nessuna proposta.</p>
+        ) : (
+          <ul className="divide-y divide-neutral-100">
+            {proposals.data.map((p) => (
+              <li key={p.id}>
+                <Link to="/coach/$id" params={{ id: String(p.id) }} className="flex items-baseline justify-between gap-2 py-2.5 text-sm">
+                  <span className="min-w-0">
+                    <b className="font-medium">{KIND_LABELS[p.kind]}</b>
+                    {p.origin === 'revisione' && <span className="text-neutral-500"> · revisione</span>}
+                    <span className="block truncate text-xs text-neutral-400">{when.format(new Date(p.createdAt))}{p.request ? ` · ${p.request}` : ''}</span>
+                  </span>
+                  <span
+                    className={
+                      p.status === 'bozza' ? 'shrink-0 font-medium text-green-700' : p.status === 'errore' ? 'shrink-0 text-red-600' : 'shrink-0 text-neutral-500'
+                    }
+                  >
+                    {STATUS_LABELS[p.status]}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function Ask({ kind, placeholder }: { kind: ProposalKind; placeholder: string }) {
+  const [request, setRequest] = useState('')
+  const ask = useRequestProposal()
+  const navigate = useNavigate()
+  return (
+    <div className="space-y-2 rounded-lg border border-neutral-200 p-3">
+      <p className="font-semibold">{KIND_LABELS[kind]}</p>
+      <TextArea value={request} placeholder={placeholder} onChange={(e) => setRequest(e.target.value)} />
+      {ask.error && <p className="text-sm text-red-600">{ask.error.message}</p>}
+      <Button
+        className="w-full"
+        disabled={ask.isPending}
+        onClick={() => ask.mutate({ kind, request: request.trim() || null }, { onSuccess: (p) => navigate({ to: '/coach/$id', params: { id: String(p.id) } }) })}
+      >
+        Proponi {kind === 'scheda' ? 'una scheda' : 'un piano'}
+      </Button>
+    </div>
+  )
+}

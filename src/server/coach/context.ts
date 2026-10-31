@@ -1,0 +1,152 @@
+import { and, asc, desc, eq, gte, sql } from 'drizzle-orm'
+import { db } from '../db/client'
+import { bodyWeights, diaryDays, diaryEntries, exercises, products, stockItems, workoutSessions, workoutSets } from '../db/schema'
+import { activePlan, loadPlan } from '../plans'
+import { profileSnapshot, serverToday } from '../profile'
+import { activeProgramId, loadProgram } from '../training'
+import { addDays, mondayOf } from '../../shared/nutrition'
+
+const USER_ID = 1
+
+// "Gyms have everything": when the user trains in a gym, equipment is not a constraint.
+export function availableEquipment(profile: { trainingPlaces: string[]; equipment: string[] } | null) {
+  if (!profile) return null
+  if (profile.trainingPlaces.includes('palestra')) return null
+  return new Set(profile.equipment)
+}
+
+export function catalogForCoach() {
+  const stock = new Map<number, number>()
+  for (const s of db.select().from(stockItems).where(eq(stockItems.userId, USER_ID)).all())
+    stock.set(s.productId, (stock.get(s.productId) ?? 0) + s.quantity)
+  return db
+    .select()
+    .from(products)
+    .where(eq(products.userId, USER_ID))
+    .orderBy(asc(products.name))
+    .limit(300)
+    .all()
+    .map((p) => ({
+      id: p.id,
+      name: p.brand ? `${p.name} (${p.brand})` : p.name,
+      unit: p.baseUnit,
+      per100: { kcal: p.kcal, p: p.protein, c: p.carbs, g: p.fat },
+      ...(p.pieceSize ? { piece: `${p.pieceLabel ?? 'pezzo'} = ${p.pieceSize}${p.baseUnit}` } : {}),
+      inStock: Math.round(stock.get(p.id) ?? 0),
+    }))
+}
+
+export function exercisesForCoach() {
+  const allowed = availableEquipment(profileSnapshot().profile)
+  return db
+    .select()
+    .from(exercises)
+    .where(eq(exercises.userId, USER_ID))
+    .orderBy(asc(exercises.name))
+    .all()
+    .filter((e) => !allowed || e.equipment.every((x) => allowed.has(x)))
+    .map((e) => ({ id: e.id, name: e.name, kind: e.kind, compound: e.compound, muscles: e.muscles }))
+}
+
+// Weekly averages of the last `weeks` weeks: weight, intake vs target, sessions.
+export function recentHistory(weeks = 6, today = serverToday()) {
+  const from = addDays(mondayOf(today), -7 * (weeks - 1))
+  const weights = db
+    .select({ date: bodyWeights.date, kg: bodyWeights.weightKg })
+    .from(bodyWeights)
+    .where(and(eq(bodyWeights.userId, USER_ID), gte(bodyWeights.date, from)))
+    .all()
+  const intake = db
+    .select({ date: diaryEntries.date, kcal: sql<number>`sum(${diaryEntries.kcal})`, protein: sql<number>`sum(${diaryEntries.protein})` })
+    .from(diaryEntries)
+    .where(and(eq(diaryEntries.userId, USER_ID), gte(diaryEntries.date, from), sql`${diaryEntries.date} < ${today}`))
+    .groupBy(diaryEntries.date)
+    .all()
+  const targets = new Map(
+    db
+      .select()
+      .from(diaryDays)
+      .where(and(eq(diaryDays.userId, USER_ID), gte(diaryDays.date, from)))
+      .all()
+      .map((d) => [d.date, d.kcalTarget]),
+  )
+  const sessions = db
+    .select({ date: workoutSessions.date, label: workoutSessions.label, rpe: workoutSessions.rpe, minutes: workoutSessions.durationMin })
+    .from(workoutSessions)
+    .where(and(eq(workoutSessions.userId, USER_ID), gte(workoutSessions.date, from)))
+    .all()
+
+  const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null)
+  return Array.from({ length: weeks }, (_, i) => {
+    const start = addDays(from, 7 * i)
+    const end = addDays(start, 6)
+    const inWeek = <T extends { date: string }>(xs: T[]) => xs.filter((x) => x.date >= start && x.date <= end)
+    const days = inWeek(intake)
+    return {
+      week: start,
+      avgWeightKg: avg(inWeek(weights).map((w) => w.kg)),
+      loggedDays: days.length,
+      avgKcal: avg(days.map((d) => d.kcal)),
+      avgTarget: avg(days.flatMap((d) => (targets.get(d.date) ? [targets.get(d.date)!] : []))),
+      avgProtein: avg(days.map((d) => d.protein)),
+      sessions: inWeek(sessions).length,
+      avgRpe: avg(inWeek(sessions).flatMap((s) => (s.rpe ? [s.rpe] : []))),
+    }
+  })
+}
+
+// Last performance per exercise in the active program, so a new program can start from real loads.
+export function recentLifts(limit = 30) {
+  return db
+    .select({
+      exercise: exercises.name,
+      date: workoutSessions.date,
+      reps: workoutSets.reps,
+      loadKg: workoutSets.loadKg,
+      km: workoutSets.distanceKm,
+      min: workoutSets.durationMin,
+    })
+    .from(workoutSets)
+    .innerJoin(workoutSessions, eq(workoutSessions.id, workoutSets.sessionId))
+    .innerJoin(exercises, eq(exercises.id, workoutSets.exerciseId))
+    .where(eq(workoutSets.userId, USER_ID))
+    .orderBy(desc(workoutSessions.date), desc(workoutSets.id))
+    .limit(limit)
+    .all()
+}
+
+// The user, as the coach sees it. Only built when the user asks the coach for something.
+export function userContext() {
+  const { profile, weight, targets } = profileSnapshot()
+  const plan = activePlan()
+  const programId = activeProgramId()
+  return {
+    today: serverToday(),
+    profile: profile && {
+      sex: profile.sex,
+      birthDate: profile.birthDate,
+      heightCm: profile.heightCm,
+      activityLevel: profile.activityLevel,
+      goal: profile.goal,
+      rateKgPerWeek: profile.rateKgPerWeek,
+      targetWeightKg: profile.targetWeightKg,
+      excludedFoods: profile.excludedFoods,
+      foodPreferences: profile.foodPreferences,
+      nutritionNotes: profile.nutritionNotes,
+      experience: profile.experience,
+      trainingDaysPerWeek: profile.trainingDaysPerWeek,
+      sessionMinutes: profile.sessionMinutes,
+      trainingPlaces: profile.trainingPlaces,
+      equipment: profile.equipment,
+      injuries: profile.injuries,
+      trainingNotes: profile.trainingNotes,
+    },
+    weight,
+    // Computed by the app (Mifflin-St Jeor + safety limits). Constraints, not suggestions.
+    targets,
+    activePlan: plan ? loadPlan(plan.id) : null,
+    activeProgram: programId ? loadProgram(programId) : null,
+    history: recentHistory(),
+    recentLifts: recentLifts(),
+  }
+}

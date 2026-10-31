@@ -1,0 +1,140 @@
+import { and, eq, sql } from 'drizzle-orm'
+import { db } from '../db/client'
+import { aiProposals, type AiProposal } from '../db/schema'
+import { activePlan } from '../plans'
+import { profileSnapshot } from '../profile'
+import { catalogForCoach, exercisesForCoach, userContext } from './context'
+import { CoachError, chat, coachConfig, extractJson, type ChatMessage } from './llm'
+import { NUTRITION_SYSTEM, applyNutrition, nutritionOutput, validateNutrition, type NutritionDraft } from './nutrition'
+import { TRAINING_SYSTEM, applyTraining, trainingOutput, validateTraining, type TrainingDraft } from './training'
+
+const USER_ID = 1
+const MAX_RETRIES = 2
+
+export type ProposalKind = AiProposal['kind']
+type Origin = AiProposal['origin']
+
+// Compact view of the current plan/program for the prompt (names, quantities, kcal).
+function compactContext() {
+  const ctx = userContext()
+  return {
+    ...ctx,
+    activePlan: ctx.activePlan && {
+      name: ctx.activePlan.plan.name,
+      options: ctx.activePlan.slots.flatMap((s) =>
+        s.options.map((o) => ({ meal: s.slot, name: o.name, kcal: Math.round(o.totals.kcal), items: o.items.map((i) => `${i.quantity}${i.baseUnit} ${i.name}`) })),
+      ),
+    },
+    activeProgram: ctx.activeProgram && {
+      name: ctx.activeProgram.program.name,
+      days: ctx.activeProgram.days.map((d) => ({
+        name: d.name,
+        weekday: d.weekday,
+        exercises: d.exercises.map((e) => ({ id: e.exerciseId, name: e.exercise.name, sets: e.sets, reps: [e.repsMin, e.repsMax], km: e.distanceKm, min: e.durationMin })),
+      })),
+    },
+  }
+}
+
+export function buildMessages(kind: ProposalKind, request: string | null, origin: Origin, extra?: unknown): ChatMessage[] {
+  const ctx = compactContext()
+  const data =
+    kind === 'piano_alimentare'
+      ? { PERSON: ctx, CATALOG: catalogForCoach() }
+      : { PERSON: ctx, EXERCISES: exercisesForCoach() }
+  const task =
+    origin === 'revisione'
+      ? `Weekly review. Look at PERSON.history (weight trend vs the goal pace, adherence, sessions, RPE) and the current ${kind === 'piano_alimentare' ? 'activePlan' : 'activeProgram'}. Produce an improved version: keep what works, change only what the data says should change, and explain the changes in "explanation".`
+      : `Build a new ${kind === 'piano_alimentare' ? 'weekly meal plan' : 'training program'} for PERSON.`
+  return [
+    { role: 'system', content: kind === 'piano_alimentare' ? NUTRITION_SYSTEM : TRAINING_SYSTEM },
+    {
+      role: 'user',
+      content: [
+        task,
+        request ? `The person asks: "${request}"` : null,
+        extra ? `REVIEW_FACTS (computed by the app): ${JSON.stringify(extra)}` : null,
+        kind === 'piano_alimentare' ? `Daily targets: ${JSON.stringify(ctx.targets)}` : null,
+        JSON.stringify(data),
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
+    },
+  ]
+}
+
+type Outcome = { draft: NutritionDraft | TrainingDraft; explanation: string; warnings: string[] }
+
+// Ask, validate, and on problems ask again with the list of problems (at most MAX_RETRIES times).
+export async function generate(kind: ProposalKind, messages: ChatMessage[], opts: { model?: string; fetchFn?: typeof fetch } = {}) {
+  const { profile, targets } = profileSnapshot()
+  if (!profile || !targets) throw new CoachError('Profilo o peso mancanti')
+  const convo = [...messages]
+  let last: Outcome | null = null
+  let reply = ''
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    reply = await chat(convo, { model: opts.model, fetchFn: opts.fetchFn, thinking: true })
+    let problems: string[]
+    try {
+      const raw = extractJson(reply)
+      if (kind === 'piano_alimentare') {
+        const parsed = nutritionOutput.parse(raw)
+        const v = validateNutrition(parsed, targets, profile.excludedFoods)
+        last = { draft: v.draft, explanation: parsed.explanation, warnings: v.warnings }
+        problems = v.problems
+      } else {
+        const parsed = trainingOutput.parse(raw)
+        const v = validateTraining(parsed, profile)
+        last = { draft: v.draft, explanation: parsed.explanation, warnings: v.warnings }
+        problems = v.problems
+      }
+    } catch (e) {
+      problems = [`Your reply could not be used: ${(e as Error).message.slice(0, 500)}. Reply with the JSON object only.`]
+    }
+    if (!problems.length) return { ...last!, reply, attempts: attempt + 1 }
+    if (attempt === MAX_RETRIES) {
+      if (!last) throw new CoachError('Il modello non ha prodotto una proposta valida')
+      return { ...last, warnings: [...last.warnings, ...problems.map((p) => `Non risolto: ${p}`)], reply, attempts: attempt + 1 }
+    }
+    convo.push({ role: 'assistant', content: reply }, { role: 'user', content: `Fix these problems and reply with the full corrected JSON:\n- ${problems.join('\n- ')}` })
+  }
+  throw new CoachError('unreachable')
+}
+
+// Start a proposal in the background; the client polls it.
+export function startProposal(kind: ProposalKind, request: string | null, origin: Origin = 'generazione', extra?: unknown) {
+  const messages = buildMessages(kind, request, origin, extra)
+  const row = db
+    .insert(aiProposals)
+    .values({ userId: USER_ID, kind, origin, model: coachConfig().model, request, sent: messages })
+    .returning()
+    .get()
+  void generate(kind, messages)
+    .then((r) =>
+      db
+        .update(aiProposals)
+        .set({ status: 'bozza', draft: r.draft, explanation: r.explanation, warnings: r.warnings, reply: r.reply, attempts: r.attempts, updatedAt: sql`(unixepoch())` })
+        .where(eq(aiProposals.id, row.id))
+        .run(),
+    )
+    .catch((e: Error) =>
+      db
+        .update(aiProposals)
+        .set({ status: 'errore', error: e.message, updatedAt: sql`(unixepoch())` })
+        .where(eq(aiProposals.id, row.id))
+        .run(),
+    )
+  return row
+}
+
+export const getProposal = (id: number) =>
+  db.select().from(aiProposals).where(and(eq(aiProposals.userId, USER_ID), eq(aiProposals.id, id))).get()
+
+export function approve(p: AiProposal) {
+  const appliedId =
+    p.kind === 'piano_alimentare'
+      ? applyNutrition(p.draft as NutritionDraft, activePlan()?.trainingKcalDelta ?? 0)
+      : applyTraining(p.draft as TrainingDraft)
+  db.update(aiProposals).set({ status: 'approvata', appliedId, updatedAt: sql`(unixepoch())` }).where(eq(aiProposals.id, p.id)).run()
+  return appliedId
+}

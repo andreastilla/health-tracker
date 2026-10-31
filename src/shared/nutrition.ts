@@ -98,3 +98,11 @@ export function rankOptions(remaining: number, openSlots: SlotOptions[]): Map<Me
   }
   return out
 }
+
+// Default split of the day's kcal across meals; slots not used share their part proportionally.
+export const SLOT_SHARES: Record<MealSlot, number> = { colazione: 0.2, spuntino: 0.1, pranzo: 0.3, merenda: 0.1, cena: 0.3 }
+
+export function slotBudgets(kcal: number, used: MealSlot[]) {
+  const total = used.reduce((s, x) => s + SLOT_SHARES[x], 0)
+  return Object.fromEntries(used.map((s) => [s, Math.round((kcal * SLOT_SHARES[s]) / total)])) as Partial<Record<MealSlot, number>>
+}

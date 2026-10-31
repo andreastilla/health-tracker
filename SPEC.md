@@ -169,7 +169,7 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 | M5 ✅ | Storico settimanale + grafico del peso | Vedo l'aderenza al piano |
 | M6 ✅ | Profilo, obiettivo e fabbisogno calcolato (§9.1) | L'app sa chi sono e cosa voglio |
 | M7 ✅ | Allenamento: esercizi, schede, registro sessioni, progressione (§9.2) | Mi alleno con l'app |
-| M8 | Coach AI: generazione di piano alimentare e scheda come bozze da approvare (§9.3) | L'AI mi costruisce il piano |
+| M8 ✅ | Coach AI: generazione di piano alimentare e scheda come bozze da approvare (§9.3) | L'AI mi costruisce il piano |
 | M9 | Coach AI: revisione settimanale e chat con il contesto dei miei dati (§9.4) | Il piano si adatta a come va |
 
 ## 8. Decisioni
@@ -242,6 +242,10 @@ Decisioni M7:
   - verifica i vincoli: target e limiti di sicurezza, cibi esclusi, attrezzatura, giorni e minuti disponibili, infortuni dichiarati;
   - se qualcosa non torna, richiede una correzione al modello (massimo 2 tentativi), altrimenti mostra la bozza con gli avvisi.
 - Se servono prodotti che non ho in catalogo, la proposta li elenca come "da aggiungere" invece di inventare valori nutrizionali.
+- **Kcal giuste per costruzione**: il codice divide il target tra i pasti usati (colazione 20%, spuntino 10%, pranzo 30%, merenda 10%, cena 30%, rinormalizzati) e riscala le porzioni di ogni opzione sul suo budget (fattore 0,5–2; pezzi interi se il prodotto ha un pezzo, altrimenti multipli di 5 g). Il modello sceglie gli abbinamenti, non i numeri finali.
+- Validazione: id esistenti, cibi esclusi (match sul nome), budget del pasto ±15% dopo la riscalatura, proteine medie ≥ 85% del target; per la scheda attrezzatura disponibile (in palestra non è un vincolo), giorni ≤ disponibili, durata stimata ≤ minuti +25%. Ciò che resta irrisolto dopo 2 correzioni compare come avviso sulla bozza.
+- La generazione è asincrona (1–2 minuti): la richiesta crea la proposta `in_corso`, il client la interroga; dopo 15 minuti senza risposta va in `errore`.
+- **Benchmark del 2026-10-31** sul catalogo reale (13 prodotti, molto povero di basi) e un profilo di prova (dimagrire, casa + aperto, spalla dolorante, 10 km a marzo): la chiave Regolo accede solo a `qwen3.5-122b` (gli altri modelli rispondono 401). Scheda: valida in 1–2 tentativi, 40–85 s, rispetta attrezzatura, spalla e tempi; prudente sul volume di corsa. Piano: in budget dopo 3 tentativi, 85–105 s; con un catalogo così povero gli abbinamenti sono a volte strani, ma elenca correttamente cosa manca (cereali, verdure, frutta, proteine magre). Ragionamento attivo per la generazione. Il modello si cambia con `COACH_MODEL`.
 - Le proposte sono salvate in `ai_proposals` (tipo, input inviato, output, stato `bozza` \| `approvata` \| `scartata`). Approvare crea un nuovo piano alimentare e/o una nuova scheda e li rende attivi; quelli vecchi restano consultabili.
 
 ### 9.4 Coach AI: revisione e chat (M9)

@@ -10,6 +10,8 @@ const ERRORS: Record<string, string> = {
   not_found: 'Non trovato',
   exercise_exists: 'Esiste già un esercizio con questo nome',
   exercise_not_found: 'Esercizio non trovato',
+  coach_disabled: 'Coach non configurato (manca REGOLO_API_KEY)',
+  not_a_draft: 'La proposta non è più una bozza',
   profile_incomplete: 'Completa il profilo e registra almeno una pesata',
 }
 

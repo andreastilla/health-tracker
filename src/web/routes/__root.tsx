@@ -6,7 +6,7 @@ const nav = [
   { to: '/allenamento', label: 'Allena' },
   { to: '/inventario', label: 'Frigo' },
   { to: '/storico', label: 'Storico' },
-  { to: '/profilo', label: 'Profilo' },
+  { to: '/coach', label: 'Coach' },
 ] as const
 
 export const Route = createRootRoute({
