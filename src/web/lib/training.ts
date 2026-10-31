@@ -109,21 +109,25 @@ type Prescribed = {
   cardioType?: string | null
 }
 
-// Compact prescription used everywhere: "3×8–12 · 60 kg · 90″", "3 serie · 45″", cardio "fondo lento · 20′ · 5 km · Z2".
-export function targetLabel(e: Prescribed & { exercise: { kind: string; timed?: boolean } }) {
+// Prescription. Compact everywhere room is short: "3×8–12 · 60 kg · 90″", "3 serie · 45″", cardio
+// "fondo lento · 20′ · 5 km · Z2". `long` spells it out for the session card: "3 serie × 8–12 rip · rec 90″".
+export function targetLabel(e: Prescribed & { exercise: { kind: string; timed?: boolean } }, { long = false } = {}) {
   if (e.exercise.kind === 'cardio')
     return [e.cardioType, e.durationMin && `${e.durationMin}′`, e.distanceKm && `${e.distanceKm} km`, e.targetPace, e.hrZone && `Z${e.hrZone}`]
       .filter(Boolean)
       .join(' · ')
   const timed = !!e.exercise.timed
   const reps = e.repsMin && e.repsMax && e.repsMin !== e.repsMax ? `${e.repsMin}–${e.repsMax}` : (e.repsMax ?? e.repsMin ?? (timed ? DEFAULT_HOLD_SEC : null))
-  // Held positions: the range is seconds ("3×30–45 s · rec 45″"), so the rest gets its own word.
-  return [
-    reps ? `${e.sets ?? '?'}×${reps}${timed ? ' s' : ''}` : `${e.sets ?? '?'} serie`,
-    e.targetLoadKg && `${e.targetLoadKg} kg`,
-    e.targetRpe && `RPE ${e.targetRpe}`,
-    e.restSec && `${timed ? 'rec ' : ''}${e.restSec}″`,
-  ]
+  const sets = e.sets ?? '?'
+  const head = long
+    ? reps
+      ? `${sets} serie × ${reps} ${timed ? 's' : 'rip'}`
+      : `${sets} serie`
+    : reps
+      ? `${sets}×${reps}${timed ? ' s' : ''}`
+      : `${sets} serie`
+  // Held positions: the range is seconds, so the rest gets its own word ("3×30–45 s · rec 45″").
+  return [head, e.targetLoadKg && `${e.targetLoadKg} kg`, e.targetRpe && `RPE ${e.targetRpe}`, e.restSec && `${long || timed ? 'rec ' : ''}${e.restSec}″`]
     .filter(Boolean)
     .join(' · ')
 }

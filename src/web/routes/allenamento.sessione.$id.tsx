@@ -298,6 +298,7 @@ function ExerciseCard({
   const add = useAddSet(sessionId)
   const remove = useDeleteSet()
   const [swapping, setSwapping] = useState(false)
+  const [explain, setExplain] = useState(false)
   // After the planned sets the card rests on "basta così"; this reopens the inputs for one more.
   const [more, setMore] = useState(false)
   const isCardio = exercise.kind === 'cardio'
@@ -364,8 +365,15 @@ function ExerciseCard({
       )}
 
       <div className="space-y-0.5 text-sm">
-        <div className="flex items-center justify-between gap-3">
-          {target && <p className="min-w-0 truncate font-semibold">{targetLabel({ ...target, exercise })}</p>}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          {target && (
+            <button type="button" onClick={() => setExplain(true)} className="flex min-w-0 items-center gap-1.5 text-left font-semibold">
+              <span className="truncate">{targetLabel({ ...target, exercise }, { long: true })}</span>
+              <span aria-label="Cosa significa" className="flex size-4 shrink-0 items-center justify-center rounded-full border border-neutral-400 text-[10px] font-bold text-neutral-500">
+                i
+              </span>
+            </button>
+          )}
           <SetDots item={item} />
         </div>
         {target?.notes && <p className="truncate text-xs text-neutral-500">{target.notes}</p>}
@@ -455,6 +463,7 @@ function ExerciseCard({
       </div>
 
       {swapping && target && <SwapSheet sessionId={sessionId} item={item} onClose={() => setSwapping(false)} />}
+      {explain && target && <PrescriptionSheet item={item} onClose={() => setExplain(false)} />}
     </Card>
   )
 }
@@ -962,3 +971,47 @@ function setsSummary(c: SessionItem) {
       ? `${reps} × ${loads[0]} kg`
       : sets.map((x) => `${x.reps ?? '–'}×${x.loadKg ?? 0}`).join(' · ')
 }
+
+// What the prescription means, with this exercise's own numbers.
+function PrescriptionSheet({ item, onClose }: { item: SessionItem; onClose: () => void }) {
+  const t = item.target!
+  const { exercise } = item
+  const timed = !!exercise.timed
+  const range = t.repsMin && t.repsMax && t.repsMin !== t.repsMax ? `${t.repsMin}–${t.repsMax}` : (t.repsMax ?? t.repsMin ?? (timed ? DEFAULT_HOLD_SEC : null))
+  const rows: [string, string][] = []
+  if (exercise.kind === 'cardio') {
+    if (t.durationMin) rows.push([`${t.durationMin}′`, 'Durata della corsa o dell’attività, in minuti.'])
+    if (t.distanceKm) rows.push([`${t.distanceKm} km`, 'Distanza da coprire.'])
+    if (t.targetPace) rows.push([t.targetPace, 'Passo: minuti per ogni chilometro.'])
+    if (t.hrZone) rows.push([`Z${t.hrZone}`, 'Zona di frequenza cardiaca (1 molto blanda … 5 massimale). Z2 = puoi ancora parlare.'])
+  } else {
+    if (t.sets) rows.push([`${t.sets} serie`, `Fai l’esercizio, recupera, ripeti: ${t.sets} volte in tutto.`])
+    if (range)
+      rows.push(
+        timed
+          ? [`${range} s`, 'Quanti secondi tenere la posizione in ogni serie.']
+          : [
+              `${range} rip`,
+              t.repsMin && t.repsMax && t.repsMin !== t.repsMax
+                ? `Ripetizioni per serie. Scegli il carico per arrivare almeno a ${t.repsMin} e non oltre ${t.repsMax}: quando fai ${t.repsMax} in tutte le serie, la volta dopo l’app ti propone più carico.`
+                : `Ripetizioni per serie.`,
+            ],
+      )
+    if (t.targetLoadKg) rows.push([`${t.targetLoadKg} kg`, 'Carico consigliato.'])
+    if (t.targetRpe) rows.push([`RPE ${t.targetRpe}`, `Fatica a fine serie (10 = non ne fai un’altra): ${t.targetRpe} vuol dire circa ${Math.max(0, 10 - t.targetRpe)} ripetizioni di margine.`])
+    if (t.restSec) rows.push([`rec ${t.restSec}″`, 'Secondi di recupero tra una serie e l’altra: il timer parte da solo.'])
+  }
+  return (
+    <Sheet title="Cosa significa" onClose={onClose}>
+      <dl className="space-y-3">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex gap-3">
+            <dt className="w-20 shrink-0 font-display text-xl leading-tight font-extrabold text-neutral-900">{k}</dt>
+            <dd className="text-sm text-neutral-600">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </Sheet>
+  )
+}
+
