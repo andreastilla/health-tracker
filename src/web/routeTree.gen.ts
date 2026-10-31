@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AlimentazioneRouteImport } from './routes/alimentazione'
 import { Route as BenvenutoRouteImport } from './routes/benvenuto'
-import { Route as ProfiloRouteImport } from './routes/profilo'
 import { Route as ScannerRouteImport } from './routes/scanner'
 import { Route as StoricoRouteImport } from './routes/storico'
 import { Route as AllenamentoIndexRouteImport } from './routes/allenamento.index'
@@ -27,11 +26,14 @@ import { Route as InventarioIndexRouteImport } from './routes/inventario.index'
 import { Route as InventarioProductIdRouteImport } from './routes/inventario.$productId'
 import { Route as PianoIndexRouteImport } from './routes/piano.index'
 import { Route as PianoSettimanaRouteImport } from './routes/piano.settimana'
+import { Route as ProfiloIndexRouteImport } from './routes/profilo.index'
+import { Route as ProfiloModificaRouteImport } from './routes/profilo.modifica'
 import { Route as ProgressiIndexRouteImport } from './routes/progressi.index'
-import { Route as ProgressiMisureRouteImport } from './routes/progressi.misure'
 import { Route as AllenamentoSchedeIndexRouteImport } from './routes/allenamento.schede.index'
 import { Route as AllenamentoSchedeIdRouteImport } from './routes/allenamento.schede.$id'
 import { Route as AllenamentoSessioneIdRouteImport } from './routes/allenamento.sessione.$id'
+import { Route as ProgressiMisureIndexRouteImport } from './routes/progressi.misure.index'
+import { Route as ProgressiMisureModificaRouteImport } from './routes/progressi.misure.modifica'
 import { Route as PianoPlanIdOpzioniOptionIdRouteImport } from './routes/piano.$planId.opzioni.$optionId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -47,11 +49,6 @@ const AlimentazioneRoute = AlimentazioneRouteImport.update({
 const BenvenutoRoute = BenvenutoRouteImport.update({
   id: '/benvenuto',
   path: '/benvenuto',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProfiloRoute = ProfiloRouteImport.update({
-  id: '/profilo',
-  path: '/profilo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ScannerRoute = ScannerRouteImport.update({
@@ -124,14 +121,19 @@ const PianoSettimanaRoute = PianoSettimanaRouteImport.update({
   path: '/piano/settimana',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfiloIndexRoute = ProfiloIndexRouteImport.update({
+  id: '/profilo/',
+  path: '/profilo/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfiloModificaRoute = ProfiloModificaRouteImport.update({
+  id: '/profilo/modifica',
+  path: '/profilo/modifica',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProgressiIndexRoute = ProgressiIndexRouteImport.update({
   id: '/progressi/',
   path: '/progressi/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProgressiMisureRoute = ProgressiMisureRouteImport.update({
-  id: '/progressi/misure',
-  path: '/progressi/misure',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AllenamentoSchedeIndexRoute = AllenamentoSchedeIndexRouteImport.update({
@@ -149,6 +151,16 @@ const AllenamentoSessioneIdRoute = AllenamentoSessioneIdRouteImport.update({
   path: '/allenamento/sessione/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProgressiMisureIndexRoute = ProgressiMisureIndexRouteImport.update({
+  id: '/progressi/misure/',
+  path: '/progressi/misure/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProgressiMisureModificaRoute = ProgressiMisureModificaRouteImport.update({
+  id: '/progressi/misure/modifica',
+  path: '/progressi/misure/modifica',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PianoPlanIdOpzioniOptionIdRoute =
   PianoPlanIdOpzioniOptionIdRouteImport.update({
     id: '/piano/$planId/opzioni/$optionId',
@@ -160,7 +172,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/alimentazione': typeof AlimentazioneRoute
   '/benvenuto': typeof BenvenutoRoute
-  '/profilo': typeof ProfiloRoute
   '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
   '/allenamento/progressi': typeof AllenamentoProgressiRoute
@@ -170,23 +181,25 @@ export interface FileRoutesByFullPath {
   '/coach/chat': typeof CoachChatRoute
   '/inventario/$productId': typeof InventarioProductIdRoute
   '/piano/settimana': typeof PianoSettimanaRoute
-  '/progressi/misure': typeof ProgressiMisureRoute
+  '/profilo/modifica': typeof ProfiloModificaRoute
   '/allenamento/': typeof AllenamentoIndexRoute
   '/catalogo/': typeof CatalogoIndexRoute
   '/coach/': typeof CoachIndexRoute
   '/inventario/': typeof InventarioIndexRoute
   '/piano/': typeof PianoIndexRoute
+  '/profilo/': typeof ProfiloIndexRoute
   '/progressi/': typeof ProgressiIndexRoute
   '/allenamento/schede/$id': typeof AllenamentoSchedeIdRoute
   '/allenamento/sessione/$id': typeof AllenamentoSessioneIdRoute
+  '/progressi/misure/modifica': typeof ProgressiMisureModificaRoute
   '/allenamento/schede/': typeof AllenamentoSchedeIndexRoute
+  '/progressi/misure/': typeof ProgressiMisureIndexRoute
   '/piano/$planId/opzioni/$optionId': typeof PianoPlanIdOpzioniOptionIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/alimentazione': typeof AlimentazioneRoute
   '/benvenuto': typeof BenvenutoRoute
-  '/profilo': typeof ProfiloRoute
   '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
   '/allenamento/progressi': typeof AllenamentoProgressiRoute
@@ -196,16 +209,19 @@ export interface FileRoutesByTo {
   '/coach/chat': typeof CoachChatRoute
   '/inventario/$productId': typeof InventarioProductIdRoute
   '/piano/settimana': typeof PianoSettimanaRoute
-  '/progressi/misure': typeof ProgressiMisureRoute
+  '/profilo/modifica': typeof ProfiloModificaRoute
   '/allenamento': typeof AllenamentoIndexRoute
   '/catalogo': typeof CatalogoIndexRoute
   '/coach': typeof CoachIndexRoute
   '/inventario': typeof InventarioIndexRoute
   '/piano': typeof PianoIndexRoute
+  '/profilo': typeof ProfiloIndexRoute
   '/progressi': typeof ProgressiIndexRoute
   '/allenamento/schede/$id': typeof AllenamentoSchedeIdRoute
   '/allenamento/sessione/$id': typeof AllenamentoSessioneIdRoute
+  '/progressi/misure/modifica': typeof ProgressiMisureModificaRoute
   '/allenamento/schede': typeof AllenamentoSchedeIndexRoute
+  '/progressi/misure': typeof ProgressiMisureIndexRoute
   '/piano/$planId/opzioni/$optionId': typeof PianoPlanIdOpzioniOptionIdRoute
 }
 export interface FileRoutesById {
@@ -213,7 +229,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/alimentazione': typeof AlimentazioneRoute
   '/benvenuto': typeof BenvenutoRoute
-  '/profilo': typeof ProfiloRoute
   '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
   '/allenamento/progressi': typeof AllenamentoProgressiRoute
@@ -223,16 +238,19 @@ export interface FileRoutesById {
   '/coach/chat': typeof CoachChatRoute
   '/inventario/$productId': typeof InventarioProductIdRoute
   '/piano/settimana': typeof PianoSettimanaRoute
-  '/progressi/misure': typeof ProgressiMisureRoute
+  '/profilo/modifica': typeof ProfiloModificaRoute
   '/allenamento/': typeof AllenamentoIndexRoute
   '/catalogo/': typeof CatalogoIndexRoute
   '/coach/': typeof CoachIndexRoute
   '/inventario/': typeof InventarioIndexRoute
   '/piano/': typeof PianoIndexRoute
+  '/profilo/': typeof ProfiloIndexRoute
   '/progressi/': typeof ProgressiIndexRoute
   '/allenamento/schede/$id': typeof AllenamentoSchedeIdRoute
   '/allenamento/sessione/$id': typeof AllenamentoSessioneIdRoute
+  '/progressi/misure/modifica': typeof ProgressiMisureModificaRoute
   '/allenamento/schede/': typeof AllenamentoSchedeIndexRoute
+  '/progressi/misure/': typeof ProgressiMisureIndexRoute
   '/piano/$planId/opzioni/$optionId': typeof PianoPlanIdOpzioniOptionIdRoute
 }
 export interface FileRouteTypes {
@@ -241,7 +259,6 @@ export interface FileRouteTypes {
     | '/'
     | '/alimentazione'
     | '/benvenuto'
-    | '/profilo'
     | '/scanner'
     | '/storico'
     | '/allenamento/progressi'
@@ -251,23 +268,25 @@ export interface FileRouteTypes {
     | '/coach/chat'
     | '/inventario/$productId'
     | '/piano/settimana'
-    | '/progressi/misure'
+    | '/profilo/modifica'
     | '/allenamento/'
     | '/catalogo/'
     | '/coach/'
     | '/inventario/'
     | '/piano/'
+    | '/profilo/'
     | '/progressi/'
     | '/allenamento/schede/$id'
     | '/allenamento/sessione/$id'
+    | '/progressi/misure/modifica'
     | '/allenamento/schede/'
+    | '/progressi/misure/'
     | '/piano/$planId/opzioni/$optionId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/alimentazione'
     | '/benvenuto'
-    | '/profilo'
     | '/scanner'
     | '/storico'
     | '/allenamento/progressi'
@@ -277,23 +296,25 @@ export interface FileRouteTypes {
     | '/coach/chat'
     | '/inventario/$productId'
     | '/piano/settimana'
-    | '/progressi/misure'
+    | '/profilo/modifica'
     | '/allenamento'
     | '/catalogo'
     | '/coach'
     | '/inventario'
     | '/piano'
+    | '/profilo'
     | '/progressi'
     | '/allenamento/schede/$id'
     | '/allenamento/sessione/$id'
+    | '/progressi/misure/modifica'
     | '/allenamento/schede'
+    | '/progressi/misure'
     | '/piano/$planId/opzioni/$optionId'
   id:
     | '__root__'
     | '/'
     | '/alimentazione'
     | '/benvenuto'
-    | '/profilo'
     | '/scanner'
     | '/storico'
     | '/allenamento/progressi'
@@ -303,16 +324,19 @@ export interface FileRouteTypes {
     | '/coach/chat'
     | '/inventario/$productId'
     | '/piano/settimana'
-    | '/progressi/misure'
+    | '/profilo/modifica'
     | '/allenamento/'
     | '/catalogo/'
     | '/coach/'
     | '/inventario/'
     | '/piano/'
+    | '/profilo/'
     | '/progressi/'
     | '/allenamento/schede/$id'
     | '/allenamento/sessione/$id'
+    | '/progressi/misure/modifica'
     | '/allenamento/schede/'
+    | '/progressi/misure/'
     | '/piano/$planId/opzioni/$optionId'
   fileRoutesById: FileRoutesById
 }
@@ -320,7 +344,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AlimentazioneRoute: typeof AlimentazioneRoute
   BenvenutoRoute: typeof BenvenutoRoute
-  ProfiloRoute: typeof ProfiloRoute
   ScannerRoute: typeof ScannerRoute
   StoricoRoute: typeof StoricoRoute
   AllenamentoProgressiRoute: typeof AllenamentoProgressiRoute
@@ -330,16 +353,19 @@ export interface RootRouteChildren {
   CoachChatRoute: typeof CoachChatRoute
   InventarioProductIdRoute: typeof InventarioProductIdRoute
   PianoSettimanaRoute: typeof PianoSettimanaRoute
-  ProgressiMisureRoute: typeof ProgressiMisureRoute
+  ProfiloModificaRoute: typeof ProfiloModificaRoute
   AllenamentoIndexRoute: typeof AllenamentoIndexRoute
   CatalogoIndexRoute: typeof CatalogoIndexRoute
   CoachIndexRoute: typeof CoachIndexRoute
   InventarioIndexRoute: typeof InventarioIndexRoute
   PianoIndexRoute: typeof PianoIndexRoute
+  ProfiloIndexRoute: typeof ProfiloIndexRoute
   ProgressiIndexRoute: typeof ProgressiIndexRoute
   AllenamentoSchedeIdRoute: typeof AllenamentoSchedeIdRoute
   AllenamentoSessioneIdRoute: typeof AllenamentoSessioneIdRoute
+  ProgressiMisureModificaRoute: typeof ProgressiMisureModificaRoute
   AllenamentoSchedeIndexRoute: typeof AllenamentoSchedeIndexRoute
+  ProgressiMisureIndexRoute: typeof ProgressiMisureIndexRoute
   PianoPlanIdOpzioniOptionIdRoute: typeof PianoPlanIdOpzioniOptionIdRoute
 }
 
@@ -364,13 +390,6 @@ declare module '@tanstack/react-router' {
       path: '/benvenuto'
       fullPath: '/benvenuto'
       preLoaderRoute: typeof BenvenutoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/profilo': {
-      id: '/profilo'
-      path: '/profilo'
-      fullPath: '/profilo'
-      preLoaderRoute: typeof ProfiloRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/scanner': {
@@ -471,18 +490,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PianoSettimanaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profilo/': {
+      id: '/profilo/'
+      path: '/profilo'
+      fullPath: '/profilo/'
+      preLoaderRoute: typeof ProfiloIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profilo/modifica': {
+      id: '/profilo/modifica'
+      path: '/profilo/modifica'
+      fullPath: '/profilo/modifica'
+      preLoaderRoute: typeof ProfiloModificaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/progressi/': {
       id: '/progressi/'
       path: '/progressi'
       fullPath: '/progressi/'
       preLoaderRoute: typeof ProgressiIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/progressi/misure': {
-      id: '/progressi/misure'
-      path: '/progressi/misure'
-      fullPath: '/progressi/misure'
-      preLoaderRoute: typeof ProgressiMisureRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/allenamento/schede/': {
@@ -506,6 +532,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AllenamentoSessioneIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/progressi/misure/': {
+      id: '/progressi/misure/'
+      path: '/progressi/misure'
+      fullPath: '/progressi/misure/'
+      preLoaderRoute: typeof ProgressiMisureIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/progressi/misure/modifica': {
+      id: '/progressi/misure/modifica'
+      path: '/progressi/misure/modifica'
+      fullPath: '/progressi/misure/modifica'
+      preLoaderRoute: typeof ProgressiMisureModificaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/piano/$planId/opzioni/$optionId': {
       id: '/piano/$planId/opzioni/$optionId'
       path: '/piano/$planId/opzioni/$optionId'
@@ -520,7 +560,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AlimentazioneRoute: AlimentazioneRoute,
   BenvenutoRoute: BenvenutoRoute,
-  ProfiloRoute: ProfiloRoute,
   ScannerRoute: ScannerRoute,
   StoricoRoute: StoricoRoute,
   AllenamentoProgressiRoute: AllenamentoProgressiRoute,
@@ -530,16 +569,19 @@ const rootRouteChildren: RootRouteChildren = {
   CoachChatRoute: CoachChatRoute,
   InventarioProductIdRoute: InventarioProductIdRoute,
   PianoSettimanaRoute: PianoSettimanaRoute,
-  ProgressiMisureRoute: ProgressiMisureRoute,
+  ProfiloModificaRoute: ProfiloModificaRoute,
   AllenamentoIndexRoute: AllenamentoIndexRoute,
   CatalogoIndexRoute: CatalogoIndexRoute,
   CoachIndexRoute: CoachIndexRoute,
   InventarioIndexRoute: InventarioIndexRoute,
   PianoIndexRoute: PianoIndexRoute,
+  ProfiloIndexRoute: ProfiloIndexRoute,
   ProgressiIndexRoute: ProgressiIndexRoute,
   AllenamentoSchedeIdRoute: AllenamentoSchedeIdRoute,
   AllenamentoSessioneIdRoute: AllenamentoSessioneIdRoute,
+  ProgressiMisureModificaRoute: ProgressiMisureModificaRoute,
   AllenamentoSchedeIndexRoute: AllenamentoSchedeIndexRoute,
+  ProgressiMisureIndexRoute: ProgressiMisureIndexRoute,
   PianoPlanIdOpzioniOptionIdRoute: PianoPlanIdOpzioniOptionIdRoute,
 }
 export const routeTree = rootRouteImport

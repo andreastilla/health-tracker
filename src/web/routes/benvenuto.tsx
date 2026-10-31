@@ -45,10 +45,8 @@ const STEPS = [
   { id: 'welcome', label: 'Benvenuto' },
   { id: 'me', label: 'Chi sei' },
   { id: 'goal', label: 'Obiettivo' },
-  { id: 'day', label: 'Giornata tipo' },
   { id: 'food', label: 'Alimentazione' },
   { id: 'training', label: 'Allenamento' },
-  { id: 'where', label: 'Dove ti alleni' },
   { id: 'why', label: 'Il tuo obiettivo' },
   { id: 'done', label: 'Il tuo piano' },
 ] as const
@@ -107,10 +105,8 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
     id === 'me'
       ? plausibleBirthDate(s.birthDate, todayISO()) && !!parseDecimal(s.heightCm) && !!parseDecimal(s.weightKg)
       : id === 'training'
-        ? !!parseDecimal(s.sessionMinutes) && (parseDecimal(s.trainingDaysPerWeek) ?? -1) >= 0
-        : id === 'where'
-          ? s.trainingPlaces.length > 0
-          : true
+        ? !!parseDecimal(s.sessionMinutes) && (parseDecimal(s.trainingDaysPerWeek) ?? -1) >= 0 && s.trainingPlaces.length > 0
+        : true
   const last = STEPS.length - 1
 
   // Weight first: the profile response then already carries the computed targets.
@@ -209,6 +205,20 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
                   <Input inputMode="decimal" placeholder="80,5" {...text('weightKg')} />
                 </Field>
               </div>
+              <Field label="Giornata tipo" hint="senza contare l'allenamento">
+                <div className="space-y-2">
+                  <Chips
+                    scroll
+                    options={ACTIVITY_LEVELS.map((a) => ({ value: a, label: ACTIVITY[a].label.split(' (')[0]! }))}
+                    value={[s.activityLevel]}
+                    onChange={(v) => {
+                      const next = v.find((a) => a !== s.activityLevel)
+                      if (next) set('activityLevel', next as ActivityLevel)
+                    }}
+                  />
+                  <p className="text-xs text-neutral-500">{ACTIVITY[s.activityLevel].label.split(' (')[1]?.replace(')', '')}</p>
+                </div>
+              </Field>
             </>
           )}
 
@@ -222,27 +232,15 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {(s.goal === 'dimagrire' || s.goal === 'massa') && (
-                  <Field label="Ritmo" hint="kg/settimana">
+                  <Field label="Ritmo" hint="kg/sett.">
                     <Input inputMode="decimal" placeholder={String(DEFAULT_RATE[s.goal]).replace('.', ',')} {...text('rateKgPerWeek')} />
                   </Field>
                 )}
-                <Field label="Peso obiettivo" hint="facoltativo">
-                  <Input inputMode="decimal" {...text('targetWeightKg')} />
+                <Field label="Peso obiettivo" hint="kg">
+                  <Input inputMode="decimal" placeholder="facoltativo" {...text('targetWeightKg')} />
                 </Field>
               </div>
               {s.goal === 'dimagrire' && <p className="text-xs text-neutral-500">Consigliato 0,3–0,7 kg a settimana. L'app non scende mai sotto il tuo metabolismo basale.</p>}
-            </>
-          )}
-
-          {id === 'day' && (
-            <>
-              <Title text="Com'è una tua giornata tipo?" sub="Senza contare l'allenamento: quello lo aggiunge l'app nei giorni in cui ti alleni." />
-              <div className="space-y-1.5">
-                {ACTIVITY_LEVELS.map((a) => {
-                  const [title, detail] = ACTIVITY[a].label.split(' (')
-                  return <Choice key={a} selected={s.activityLevel === a} title={title!} text={detail?.replace(')', '') ?? ''} onClick={() => set('activityLevel', a)} />
-                })}
-              </div>
             </>
           )}
 
@@ -281,17 +279,13 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
               </div>
               {!!parseDecimal(s.sessionMinutes) && (
                 <p className="text-xs text-neutral-500">
-                  Ogni allenamento avrà tre versioni: corta ~{levelMinutes(parseDecimal(s.sessionMinutes)!)[1]}', media ~{levelMinutes(parseDecimal(s.sessionMinutes)!)[2]}', lunga ~
-                  {levelMinutes(parseDecimal(s.sessionMinutes)!)[3]}'. Scegli quella giusta quando inizi, in base al tempo che hai.
+                  Ogni allenamento in tre versioni: corta ~{levelMinutes(parseDecimal(s.sessionMinutes)!)[1]}', media ~{levelMinutes(parseDecimal(s.sessionMinutes)!)[2]}', lunga ~
+                  {levelMinutes(parseDecimal(s.sessionMinutes)!)[3]}'.
                 </p>
               )}
-            </>
-          )}
-
-          {id === 'where' && (
-            <>
-              <Title text="Dove ti alleni?" sub="Anche più di un posto: la corsa conta come all'aperto." />
-              <Chips scroll options={[...PLACES]} value={s.trainingPlaces} onChange={(v) => set('trainingPlaces', v)} />
+              <Field label="Dove ti alleni" hint="anche più di uno; la corsa è all'aperto">
+                <Chips scroll options={[...PLACES]} value={s.trainingPlaces} onChange={(v) => set('trainingPlaces', v)} />
+              </Field>
               {isGym && <p className="text-xs text-neutral-500">In palestra c'è tutto: non serve indicare l'attrezzatura.</p>}
               <EquipmentByPlaceInput places={s.trainingPlaces} value={s.equipmentByPlace} onChange={(v) => set('equipmentByPlace', v)} />
             </>

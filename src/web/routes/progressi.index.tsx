@@ -89,8 +89,8 @@ function Goal({ p }: { p: ProgressSummary }) {
       {onPace && <p className="text-sm text-neutral-600">Andamento {onPace}.</p>}
       {trendKgPerWeek === null && <p className="text-xs text-neutral-500">Serve almeno una settimana di pesate per calcolare la tendenza.</p>}
       {target === null && (
-        <Link to="/profilo" className="block text-sm font-semibold text-accent-700">
-          Imposta un peso obiettivo nel profilo →
+        <Link to="/profilo/modifica" className="block text-sm font-semibold text-accent-700">
+          Imposta un peso obiettivo →
         </Link>
       )}
     </div>
@@ -104,7 +104,7 @@ function Measures({ p }: { p: ProgressSummary }) {
       <div className="flex items-baseline justify-between">
         <Kicker>Misure</Kicker>
         <Link to="/progressi/misure" className="text-sm font-semibold text-accent-700">
-          {rows.length ? 'Aggiorna' : 'Aggiungi'} →
+          Storico →
         </Link>
       </div>
       {rows.length === 0 ? (

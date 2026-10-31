@@ -3,7 +3,7 @@ import { PLACE_LABELS } from '@/shared/training'
 import { EQUIPMENT, type EquipmentByPlace } from '@/web/lib/profile'
 import { Button, Chips, Field, Input } from './ui'
 
-const HINTS = { casa: 'es. manubri, tappetino, elastici', aperto: 'es. sbarra trazioni al parco, corda' }
+const HINTS = { casa: 'es. manubri, elastici', aperto: 'es. sbarra al parco' }
 
 // What is available at home and outdoors. A gym has everything, so it is not asked.
 export function EquipmentByPlaceInput({

@@ -168,6 +168,7 @@ L'app è divisa in tre aree, con tre schede a tutta larghezza in alto (sinistra 
 ### Progressi
 - **Andamento**: obiettivo con anello di avanzamento (partenza = prima pesata, adesso = media 7 giorni, obiettivo = peso obiettivo del profilo); tendenza reale = pendenza ai minimi quadrati delle pesate delle ultime 4 settimane (serve almeno una settimana di dati) contro il ritmo previsto dai target; stima delle settimane all'obiettivo solo se la tendenza va nella direzione giusta; grafico del peso con la linea dell'obiettivo (se entro 8 kg); misure con la variazione dall'inizio; costanza (giorni in target e allenamenti fatti nelle ultime 4 settimane); forza (massimale stimato migliore delle ultime 4 settimane contro le 8 precedenti).
 - **Misure** (`body_measurements`, una serie al giorno, tutte facoltative): vita, fianchi, petto, braccio, coscia, % grasso. Per la ricomposizione dicono più del peso.
+- **L'area Progressi è in sola lettura**: Andamento, Misure e Profilo mostrano i dati; per cambiarli si apre una pagina dedicata ("Modifica profilo", "Aggiungi o correggi misure", con scelta della data ed eliminazione).
 - Foto del fisico: non ancora (archiviazione e privacy da decidere).
 
 ## 7. Milestone
@@ -222,7 +223,7 @@ Calcoli deterministici, mostrati con la formula:
 - delta allenamento stimato dal volume della scheda (sostituisce il valore fisso del piano quando c'è una scheda attiva).
 
 ### 9.0 Configurazione guidata (wizard)
-Alla prima apertura (profilo vuoto) parte un percorso a passi, riapribile da Profilo: chi sei e peso di oggi → obiettivo → giornata tipo → alimentazione (cibi esclusi, preferenze, note) → allenamento (esperienza, giorni, minuti) → dove ti alleni (luoghi e attrezzatura per luogo) → cosa vuoi ottenere e infortuni → i tuoi numeri. Ogni passo sta in uno schermo senza scroll verticale (verificato da 375×667 in su); le scelte multiple (luoghi, attrezzatura) sono righe di chip che scorrono in orizzontale. L'ultimo passo applica i target al piano e, con un tocco, chiede al coach la prima scheda. "Salta" non lo ripropone più su quel dispositivo.
+Alla prima apertura (profilo vuoto) parte un percorso a passi, riapribile da Profilo: chi sei (sesso, nascita, altezza, peso di oggi, giornata tipo) → obiettivo → alimentazione (cibi esclusi, preferenze, note) → allenamento (esperienza, giorni, minuti, luoghi, attrezzatura per luogo) → cosa vuoi ottenere e infortuni → i tuoi numeri. Cinque passi, ognuno pieno ma senza scroll. Ogni passo sta in uno schermo senza scroll verticale (verificato da 375×667 in su); le scelte multiple (luoghi, attrezzatura) sono righe di chip che scorrono in orizzontale. L'ultimo passo applica i target al piano e, con un tocco, chiede al coach la prima scheda. "Salta" non lo ripropone più su quel dispositivo.
 
 ### 9.2 Allenamento (M7)
 Tre tipi: **pesi**, **corpo libero**, **cardio** (corsa e simili).

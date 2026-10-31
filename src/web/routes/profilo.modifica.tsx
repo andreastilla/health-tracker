@@ -1,110 +1,33 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { Button, Chips, Field, Input, Segmented, TextArea } from '@/web/components/ui'
 import { ACTIVITY, ACTIVITY_LEVELS, DEFAULT_RATE, GOALS, GOAL_LABELS, plausibleBirthDate } from '@/shared/energy'
 import { todayISO } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
 import { EquipmentByPlaceInput } from '@/web/components/EquipmentByPlace'
-import { EXPERIENCE_LABELS, PLACES, useApplyTargets, useProfile, useSaveProfile, type ProfileInput, type ProfileSnapshot } from '@/web/lib/profile'
+import { EXPERIENCE_LABELS, PLACES, useProfile, useSaveProfile, type ProfileInput, type ProfileSnapshot } from '@/web/lib/profile'
 
-export const Route = createFileRoute('/profilo')({ component: ProfilePage })
+export const Route = createFileRoute('/profilo/modifica')({ component: EditProfile })
 
-function ProfilePage() {
+function EditProfile() {
   const { data, isLoading } = useProfile()
-  // Owned here so the "saved" message survives the form remount after a save.
+  const navigate = useNavigate()
   const save = useSaveProfile()
   if (isLoading || !data) return <p className="text-sm text-neutral-500">Caricamento…</p>
   return (
     <section className="space-y-6">
-      <header className="flex items-center justify-between">
-        <h1>Profilo</h1>
-        <Link to="/benvenuto" className="text-sm font-medium text-accent-700">
-          Configurazione guidata
-        </Link>
-      </header>
-      <Targets snap={data} />
-      <ProfileForm key={String(data.profile?.updatedAt)} snap={data} save={save} />
-    </section>
-  )
-}
-
-function Targets({ snap }: { snap: ProfileSnapshot }) {
-  const apply = useApplyTargets()
-  const { targets, weight, profile } = snap
-
-  if (!profile)
-    return (
-      <Link to="/benvenuto" className="block rounded-2xl bg-accent-50 p-4 text-sm text-accent-800">
-        Prima volta? <b>Fai la configurazione guidata</b>: 2 minuti per profilo, obiettivo e target →
+      <Link to="/profilo" className="text-sm text-neutral-500">
+        ← Profilo
       </Link>
-    )
-  if (!targets || !weight)
-    return (
-      <p className="rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">
-        Manca il peso: registralo in{' '}
-        <Link to="/alimentazione" className="font-medium text-accent-700">
-          Oggi
-        </Link>{' '}
-        per calcolare i target.
-      </p>
-    )
-
-  const factor = ACTIVITY[profile.activityLevel].factor
-  return (
-    <div className="space-y-3 rounded-2xl bg-neutral-50 p-4">
-      <div className="grid grid-cols-3 text-center">
-        <Num label="Basale" value={targets.bmr} />
-        <Num label="Fabbisogno" value={targets.tdee} />
-        <Num label="Target" value={targets.kcalTarget} strong />
-      </div>
-      <p className="text-center text-sm">
-        Proteine <b>{targets.protein} g</b> · Carboidrati <b>{targets.carbs} g</b> · Grassi <b>{targets.fat} g</b>
-      </p>
-      <details className="text-xs text-neutral-500">
-        <summary className="cursor-pointer">Come è calcolato</summary>
-        <ul className="mt-1 list-disc space-y-0.5 pl-4">
-          <li>
-            Peso {weight.weightKg.toLocaleString('it-IT')} kg (media 7 giorni al {weight.asOf}), {targets.age} anni.
-          </li>
-          <li>Basale con Mifflin-St Jeor: {targets.bmr} kcal.</li>
-          <li>
-            Fabbisogno = basale × {factor} (attività fuori dall'allenamento) = {targets.tdee} kcal. Nei giorni di allenamento si aggiunge il delta del
-            piano.
-          </li>
-          <li>
-            {targets.dailyDelta === 0
-              ? 'Obiettivo mantenimento: nessun deficit o surplus.'
-              : `${targets.dailyDelta < 0 ? 'Deficit' : 'Surplus'} di ${Math.abs(targets.dailyDelta)} kcal/giorno ≈ ${targets.rateKgPerWeek.toLocaleString('it-IT')} kg a settimana (7700 kcal per kg).`}
-          </li>
-          <li>Proteine in g per kg di peso secondo l'obiettivo, grassi almeno 0,8 g/kg o il 25% delle kcal, il resto carboidrati.</li>
-        </ul>
-      </details>
-      {targets.warnings.map((w) => (
-        <p key={w} className="text-sm text-amber-700">
-          {w}
-        </p>
-      ))}
-      {apply.isSuccess && <p className="text-sm text-accent-700">{apply.data.created ? 'Creato un piano con questi target.' : 'Target applicati al piano attivo.'}</p>}
-      {apply.error && <p className="text-sm text-red-600">{apply.error.message}</p>}
-      <Button className="w-full" variant="secondary" disabled={apply.isPending} onClick={() => apply.mutate()}>
-        Applica al piano attivo
-      </Button>
-    </div>
-  )
-}
-
-function Num({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
-  return (
-    <div>
-      <p className={strong ? 'font-display text-4xl leading-none font-extrabold text-accent-600' : 'font-display text-4xl leading-none font-extrabold'}>{value}</p>
-      <p className="text-xs text-neutral-500">{label}</p>
-    </div>
+      <h1>Modifica profilo</h1>
+      <ProfileForm snap={data} save={save} onSaved={() => navigate({ to: '/profilo' })} />
+    </section>
   )
 }
 
 const H = ({ children }: { children: string }) => <h2 className="text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">{children}</h2>
 
-function ProfileForm({ snap, save }: { snap: ProfileSnapshot; save: ReturnType<typeof useSaveProfile> }) {
+function ProfileForm({ snap, save, onSaved }: { snap: ProfileSnapshot; save: ReturnType<typeof useSaveProfile>; onSaved: () => void }) {
   const p = snap.profile
   const [f, setF] = useState({
     birthDate: p?.birthDate ?? '',
@@ -147,7 +70,7 @@ function ProfileForm({ snap, save }: { snap: ProfileSnapshot; save: ReturnType<t
       trainingDaysPerWeek: Number(f.trainingDaysPerWeek) || 0,
       sessionMinutes: Number(f.sessionMinutes) || 60,
       trainingPlaces: f.trainingPlaces as ProfileInput['trainingPlaces'],
-    })
+    }, { onSuccess: onSaved })
   }
 
   return (
@@ -251,7 +174,6 @@ function ProfileForm({ snap, save }: { snap: ProfileSnapshot; save: ReturnType<t
       </div>
 
       {save.error && <p className="text-sm text-red-600">{save.error.message}</p>}
-      {save.isSuccess && <p className="text-sm text-accent-700">Profilo salvato.</p>}
       <Button type="submit" className="w-full" disabled={save.isPending}>
         Salva profilo
       </Button>
