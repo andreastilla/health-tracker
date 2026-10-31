@@ -146,9 +146,10 @@ function NoProgram({ date }: { date: string }) {
 function Plan({ data, date }: { data: TrainingToday; date: string }) {
   const navigate = useNavigate()
   const start = useStartSession()
-  const { program, suggestedDayId, places, estimates, levelMinutes } = data
+  const { program, suggestedDayId, places, estimates, levelMinutes, fatigue } = data
   const days = program!.days
-  const [level, setLevel] = useState<Level>(2)
+  // After a run of very hard sessions, today starts from the short version.
+  const [level, setLevel] = useState<Level>(fatigue ? 1 : 2)
   const [chosenPlace, setPlace] = useState<Place | null>(null)
   const [dayId, setDayId] = useState<number | null>(null)
   const place = chosenPlace ?? (places[0] as Place | undefined) ?? null
@@ -163,6 +164,11 @@ function Plan({ data, date }: { data: TrainingToday; date: string }) {
 
   return (
     <>
+      {fatigue && (
+        <p className="rounded-2xl bg-amber-50 px-3.5 py-2 text-xs leading-snug text-amber-600">
+          <b>Fatica alta di recente ({fatigue.rpes.join(', ')}).</b> Oggi meglio corto, o una settimana di scarico.
+        </p>
+      )}
       <Segmented
         value={String(level)}
         options={LEVELS.map((l) => ({ value: String(l.value), label: `${l.label} ${levelMinutes[l.value]}′` }))}

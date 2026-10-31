@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
-import { and, asc, desc, eq, gte, inArray, isNull, like, lte, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, like, lt, lte, sql } from 'drizzle-orm'
 import { db } from '../db/client'
 import { EXERCISE_KINDS, TRAINING_PLACES, exercises, programDays, trainingPrograms, workoutSessions, workoutSets } from '../db/schema'
 import { touchDay } from '../diary'
@@ -29,6 +29,7 @@ import {
   oneRepMax,
   progression,
   resolveDay,
+  fatigueAlert,
   sessionKcal,
   type ExerciseKind,
   type Level,
@@ -141,6 +142,7 @@ function sessionView(id: number) {
             },
             last?.sets ?? [],
             exercise.timed,
+            last?.rpe ?? null,
           )
     return {
       ...item,
@@ -291,8 +293,18 @@ export const trainingRoutes = new Hono()
         },
       ]),
     )
+    // Effort of the latest finished, rated sessions before today (newest first).
+    const rated = db
+      .select({ rpe: workoutSessions.rpe })
+      .from(workoutSessions)
+      .where(and(eq(workoutSessions.userId, USER_ID), lt(workoutSessions.date, date), isNotNull(workoutSessions.finishedAt), isNotNull(workoutSessions.rpe)))
+      .orderBy(desc(workoutSessions.date), desc(workoutSessions.id))
+      .limit(3)
+      .all()
+      .map((s) => s.rpe!)
     return c.json({
       program,
+      fatigue: fatigueAlert(rated),
       suggestedDayId: program ? (suggestedDay(program, date)?.id ?? null) : null,
       sessions,
       recent,
@@ -433,7 +445,7 @@ export const trainingRoutes = new Hono()
       const kind = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'pesi'
       const km = sets.reduce((sum, s) => sum + (s.distanceKm ?? 0), 0)
       const weight = currentWeight()
-      const kcalEst = weight ? sessionKcal(kind, input.durationMin, weight.weightKg, km || null) : null
+      const kcalEst = weight ? sessionKcal(kind, input.durationMin, weight.weightKg, km || null, input.rpe) : null
 
       const row = db.transaction((tx) => {
         const updated = tx

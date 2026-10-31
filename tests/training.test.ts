@@ -3,7 +3,7 @@ import { app } from '@/server/app'
 import { db } from '@/server/db/client'
 import { bodyWeights, diaryDays, exercises, plans, trainingPrograms, userProfile, workoutSessions } from '@/server/db/schema'
 import { profileSnapshot } from '@/server/profile'
-import { oneRepMax, pace, progression, sessionKcal } from '@/shared/training'
+import { fatigueAlert, oneRepMax, pace, progression, sessionKcal } from '@/shared/training'
 import { eq } from 'drizzle-orm'
 
 const req = (method: string, path: string, body?: unknown) =>
@@ -33,6 +33,36 @@ describe('training rules', () => {
     })
     expect(progression('corpo_libero', true, t, all10.map((s) => ({ ...s, loadKg: null })))).toMatchObject({ loadKg: null, reps: 12 })
     expect(progression('pesi', false, t, []).loadKg).toBeNull()
+  })
+
+  test('last session effort tunes the step', () => {
+    const all10 = [1, 2, 3].map(() => ({ reps: 10, loadKg: 60 }))
+    // At the limit: same load, consolidate.
+    expect(progression('pesi', false, t, all10, false, 9)).toMatchObject({ loadKg: 60, reps: 10 })
+    // Easy: double step.
+    expect(progression('pesi', false, t, all10, false, 4)).toMatchObject({ loadKg: 65 })
+    expect(progression('pesi', false, t, all10, false, 7)).toMatchObject({ loadKg: 62.5 })
+    const bw = all10.map((s) => ({ ...s, loadKg: null }))
+    expect(progression('corpo_libero', false, t, bw, false, 10).reps).toBe(10)
+    expect(progression('corpo_libero', false, t, bw, false, 5).reps).toBe(14)
+    const hold = { sets: 3, repsMin: 30, repsMax: 45, targetLoadKg: null }
+    const held = [1, 2, 3].map(() => ({ reps: 45, loadKg: null }))
+    expect(progression('corpo_libero', false, hold, held, true, 9).reps).toBe(45)
+    expect(progression('corpo_libero', false, hold, held, true, 3).reps).toBe(55)
+  })
+
+  test('fatigue alert and effort-scaled kcal', () => {
+    expect(fatigueAlert([9, 10, 5])).toEqual({ rpes: [9, 10] })
+    expect(fatigueAlert([8, 8, 9])).toEqual({ rpes: [8, 8, 9] })
+    expect(fatigueAlert([9, 7, 9])).toBeNull()
+    expect(fatigueAlert([9])).toBeNull()
+    expect(fatigueAlert([])).toBeNull()
+    const base = sessionKcal('pesi', 60, 80)
+    expect(sessionKcal('pesi', 60, 80, null, 5)).toBe(base)
+    expect(sessionKcal('pesi', 60, 80, null, 9)).toBeGreaterThan(base)
+    expect(sessionKcal('pesi', 60, 80, null, 2)).toBeLessThan(base)
+    // A run's speed already says how hard it was.
+    expect(sessionKcal('cardio', 50, 80, 10, 9)).toBe(sessionKcal('cardio', 50, 80, 10))
   })
 
   test('held positions progress in seconds', () => {
@@ -114,9 +144,10 @@ describe('training API', () => {
     expect(await json<Day>(req('GET', '/diary/day/2026-10-26'))).toMatchObject({ dayType: 'allenamento', target: { kcal: base + 320 } })
 
     const done = await json<{ kcalEst: number }>(req('POST', `/training/sessions/${s1.id}/finish`, { durationMin: 45, rpe: 8 }))
-    expect(done.kcalEst).toBe(240)
+    // 45′ of weights at 80 kg, effort 8: MET 5 × 1.18 → 4.9 net × 80 × 0.75 h.
+    expect(done.kcalEst).toBe(294)
     // The session's own estimate replaces the typical one.
-    expect((await json<Day>(req('GET', '/diary/day/2026-10-26'))).target.kcal).toBe(base + 240)
+    expect((await json<Day>(req('GET', '/diary/day/2026-10-26'))).target.kcal).toBe(base + 294)
 
     const s2 = await json<{ id: number }>(req('POST', '/training/sessions', { date: '2026-10-29', programDayId: dayId }))
     type View = { items: { exercise: { name: string }; last: { date: string } | null; suggestion: { loadKg: number } | null }[] }

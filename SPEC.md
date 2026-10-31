@@ -241,6 +241,10 @@ Modello:
 Flussi:
 - **Allenati oggi**: apro il giorno suggerito, vedo i target e l'ultima volta (carichi e ripetizioni), segno le serie una per una con il timer di recupero.
 - **Progressione** (calcolata dal codice): doppia progressione per i pesi (tutte le serie al massimo del range → carico +2,5 kg, o +5% sui multiarticolari, alla volta successiva); per il corpo libero più ripetizioni, poi una variante più difficile; per il cardio volume settimanale +10% al massimo.
+- **La fatica (RPE di sessione) entra nei calcoli**:
+  - *progressione*: conta la fatica dell'ultima sessione in cui si è fatto quell'esercizio. Serie tutte al massimo ma fatica ≥ 9 → stesso carico/ripetizioni/secondi, "consolida"; fatica ≤ 5 → passo doppio (+5 kg o +10% sui multiarticolari, +4 ripetizioni, +10 s). È la fatica della sessione intera, non del singolo esercizio.
+  - *avviso di sovraccarico* (`fatigueAlert`): ultime due sessioni valutate a 9–10, o ultime tre tutte a 8+ → in Oggi una riga ambra "Fatica alta di recente" e la versione preselezionata è Corto.
+  - *kcal*: i MET fissi sono scalati per 0,7 + 0,06 × fatica (5 = invariato, 10 ≈ +30%, 1 ≈ −25%); non per la corsa con distanza, dove la velocità dice già l'intensità.
 - Una sessione registrata rende automaticamente il giorno del diario un giorno di `allenamento`.
 - **Storico**: volume settimanale per gruppo muscolare, record personali, km a settimana e passo medio.
 

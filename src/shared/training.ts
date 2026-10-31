@@ -20,13 +20,20 @@ export type Suggestion = { loadKg: number | null; reps: number | null; note: str
 
 const roundTo = (n: number, step: number) => Math.round(n / step) * step
 
+// Session effort (RPE 1–10) of the last time: 9–10 = it was at the limit, ≤5 = it was easy.
+export const HARD_RPE = 9
+export const EASY_RPE = 5
+const effortOf = (rpe: number | null | undefined) => (rpe == null ? 'ok' : rpe >= HARD_RPE ? 'hard' : rpe <= EASY_RPE ? 'easy' : 'ok')
+
 /**
  * Double progression for weights: when every target set reached the top of the rep range,
  * add load (+2.5 kg, or +5% rounded to 2.5 kg on compound lifts); otherwise keep the load and
- * chase reps. Bodyweight: more reps, then a harder variant.
+ * chase reps. Bodyweight: more reps, then a harder variant. The last session's effort tunes the
+ * step: at the limit (RPE ≥ 9) hold and consolidate; easy (RPE ≤ 5) take a double step.
  */
-export function progression(kind: ExerciseKind, compound: boolean, target: Target, last: DoneSet[], timed = false): Suggestion {
-  if (timed) return holdProgression(target, last)
+export function progression(kind: ExerciseKind, compound: boolean, target: Target, last: DoneSet[], timed = false, lastRpe: number | null = null): Suggestion {
+  if (timed) return holdProgression(target, last, lastRpe)
+  const effort = effortOf(lastRpe)
   const top = target.repsMax ?? target.repsMin
   if (!last.length) {
     if (kind === 'corpo_libero') return { loadKg: null, reps: top, note: 'Prima volta: fermati 1–2 ripetizioni prima di perdere la tecnica.' }
@@ -37,12 +44,19 @@ export function progression(kind: ExerciseKind, compound: boolean, target: Targe
   const allTop = top !== null && last.length >= sets && last.every((s) => (s.reps ?? 0) >= top)
 
   if (kind === 'corpo_libero' || lastLoad === 0) {
-    if (allTop) return { loadKg: null, reps: (top ?? 0) + 2, note: 'Tutte le serie al massimo: aggiungi 2 ripetizioni o passa a una variante più difficile.' }
+    if (allTop && effort === 'hard') return { loadKg: null, reps: top, note: `Tutte a ${top}, ma era al limite (fatica ${lastRpe}): oggi consolida ${top} ripetizioni.` }
+    if (allTop) {
+      const more = effort === 'easy' ? 4 : 2
+      return { loadKg: null, reps: (top ?? 0) + more, note: `Tutte le serie al massimo${effort === 'easy' ? ' e facili' : ''}: aggiungi ${more} ripetizioni o passa a una variante più difficile.` }
+    }
     return { loadKg: null, reps: top, note: `Obiettivo: ${top} ripetizioni in tutte le serie.` }
   }
+  if (allTop && effort === 'hard')
+    return { loadKg: lastLoad, reps: top, note: `Tutte a ${top}, ma era al limite (fatica ${lastRpe}): stesso carico, consolida.` }
   if (allTop) {
-    const step = compound ? Math.max(2.5, roundTo(lastLoad * 0.05, 2.5)) : 2.5
-    return { loadKg: lastLoad + step, reps: target.repsMin ?? top, note: `Tutte le serie a ${top}: +${step} kg.` }
+    const base = compound ? Math.max(2.5, roundTo(lastLoad * 0.05, 2.5)) : 2.5
+    const step = effort === 'easy' ? base * 2 : base
+    return { loadKg: lastLoad + step, reps: target.repsMin ?? top, note: `Tutte le serie a ${top}${effort === 'easy' ? ' senza fatica' : ''}: +${step} kg.` }
   }
   return { loadKg: lastLoad, reps: top, note: `Stesso carico, punta a ${top} ripetizioni in tutte le serie.` }
 }
@@ -50,12 +64,16 @@ export function progression(kind: ExerciseKind, compound: boolean, target: Targe
 // Held positions: `reps` are seconds. All sets at the top of the range → +5 s next time.
 export const DEFAULT_HOLD_SEC = 30
 
-function holdProgression(target: Target, last: DoneSet[]): Suggestion {
+function holdProgression(target: Target, last: DoneSet[], lastRpe: number | null): Suggestion {
   const top = target.repsMax ?? target.repsMin ?? DEFAULT_HOLD_SEC
   if (!last.length) return { loadKg: null, reps: top, note: `Prima volta: tieni la posizione fino a ${top} s, fermati se perdi la forma.` }
   const sets = target.sets ?? last.length
-  if (last.length >= sets && last.every((s) => (s.reps ?? 0) >= top))
-    return { loadKg: null, reps: top + 5, note: `Tutte le serie a ${top} s: oggi prova ${top + 5} s.` }
+  const effort = effortOf(lastRpe)
+  if (last.length >= sets && last.every((s) => (s.reps ?? 0) >= top)) {
+    if (effort === 'hard') return { loadKg: null, reps: top, note: `Tutte a ${top} s, ma era al limite (fatica ${lastRpe}): oggi consolida.` }
+    const more = effort === 'easy' ? 10 : 5
+    return { loadKg: null, reps: top + more, note: `Tutte le serie a ${top} s: oggi prova ${top + more} s.` }
+  }
   return { loadKg: null, reps: top, note: `Obiettivo: ${top} s in tutte le serie.` }
 }
 
@@ -72,10 +90,24 @@ const MET: Record<ExerciseKind, number> = { pesi: 5, corpo_libero: 4, cardio: 8 
  * Estimated kcal burned above resting. Running uses speed when known (MET ≈ 1.6 × km/h,
  * clamped to 6–14); everything else a flat MET for the session's dominant kind.
  */
-export function sessionKcal(kind: ExerciseKind, minutes: number, weightKg: number, runKm?: number | null) {
+export function sessionKcal(kind: ExerciseKind, minutes: number, weightKg: number, runKm?: number | null, rpe?: number | null) {
   let met = MET[kind]
-  if (kind === 'cardio' && runKm && minutes > 0) met = Math.min(14, Math.max(6, (runKm / (minutes / 60)) * 1.6))
+  const fromSpeed = kind === 'cardio' && !!runKm && minutes > 0
+  if (fromSpeed) met = Math.min(14, Math.max(6, (runKm / (minutes / 60)) * 1.6))
+  // Effort scales the flat METs (RPE 5 = as is, 1 ≈ −25%, 10 ≈ +30%); a run's speed already says how hard it was.
+  else if (rpe) met *= 0.7 + 0.06 * Math.min(10, Math.max(1, rpe))
   return Math.round((met - 1) * weightKg * (minutes / 60))
+}
+
+/**
+ * Too much fatigue lately? Given the effort of the latest rated sessions (newest first):
+ * the last two at 9–10, or the last three all at 8+, means it's time to ease off.
+ */
+export function fatigueAlert(rpes: number[]): { rpes: number[] } | null {
+  const [a, b, c] = rpes
+  if (a != null && b != null && a >= HARD_RPE && b >= HARD_RPE) return { rpes: [a, b] }
+  if (a != null && b != null && c != null && a >= 8 && b >= 8 && c >= 8) return { rpes: [a, b, c] }
+  return null
 }
 
 // "5:45/km" from km and minutes.

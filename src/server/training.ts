@@ -209,7 +209,7 @@ export function suggestedDay(full: LoadedProgram, date: string) {
 // Sets of the most recent other session that included this exercise.
 export function lastPerformance(exerciseId: number, excludeSessionId?: number) {
   const session = db
-    .select({ id: workoutSessions.id, date: workoutSessions.date })
+    .select({ id: workoutSessions.id, date: workoutSessions.date, rpe: workoutSessions.rpe })
     .from(workoutSets)
     .innerJoin(workoutSessions, eq(workoutSessions.id, workoutSets.sessionId))
     .where(
@@ -228,5 +228,5 @@ export function lastPerformance(exerciseId: number, excludeSessionId?: number) {
     .where(and(eq(workoutSets.sessionId, session.id), eq(workoutSets.exerciseId, exerciseId)))
     .orderBy(asc(workoutSets.id))
     .all()
-  return { date: session.date, sets }
+  return { date: session.date, rpe: session.rpe, sets }
 }
