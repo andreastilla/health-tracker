@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { Button, Kicker } from '@/web/components/ui'
+import { Pager, Screen } from '@/web/components/Pager'
 import { ACTIVITY, GOAL_LABELS, ageOn } from '@/shared/energy'
 import { PLACE_LABELS, levelMinutes, type Place } from '@/shared/training'
 import { todayISO } from '@/web/lib/diary'
@@ -14,70 +14,93 @@ function ProfileView() {
   if (isLoading || !data) return <p className="text-sm text-neutral-500">Caricamento…</p>
   const p = data.profile
 
+  const edit = (
+    <Link to="/profilo/modifica" className="shrink-0 rounded-full bg-neutral-100 px-4 py-2 text-xs font-bold tracking-wide uppercase">
+      Modifica
+    </Link>
+  )
+  if (!p)
+    return (
+      <Screen title="Profilo">
+        <Targets snap={data} />
+      </Screen>
+    )
+
+  // One screen: a card per topic, side by side. Editing happens on its own page.
   return (
-    <section className="space-y-6">
-      <h1>Profilo</h1>
-      <Targets snap={data} />
-      {p && (
-        <>
-          <Card title="Chi sei">
-            <Row label="Sesso" value={p.sex === 'm' ? 'Uomo' : 'Donna'} />
-            <Row label="Età" value={`${ageOn(p.birthDate, todayISO())} anni`} />
-            <Row label="Altezza" value={`${p.heightCm} cm`} />
-            {data.weight && <Row label="Peso" value={`${data.weight.weightKg.toLocaleString('it-IT')} kg`} />}
-            <Row label="Giornata tipo" value={ACTIVITY[p.activityLevel].label.split(' (')[0]!} />
-          </Card>
-          <Card title="Obiettivo">
-            <Row label="Obiettivo" value={GOAL_LABELS[p.goal]} />
-            {p.rateKgPerWeek != null && <Row label="Ritmo" value={`${p.rateKgPerWeek.toLocaleString('it-IT')} kg/settimana`} />}
-            <Row label="Peso obiettivo" value={p.targetWeightKg != null ? `${p.targetWeightKg.toLocaleString('it-IT')} kg` : '—'} />
-          </Card>
-          <Card title="Alimentazione">
-            <Row label="Non mangi" value={p.excludedFoods || '—'} />
-            <Row label="Preferenze" value={p.foodPreferences || '—'} />
-            {p.nutritionNotes && <Row label="Note" value={p.nutritionNotes} />}
-          </Card>
-          <Card title="Allenamento">
-            <Row label="Esperienza" value={EXPERIENCE_LABELS[p.experience]} />
-            <Row
-              label="Tempo"
-              value={`${p.trainingDaysPerWeek} giorni × ${p.sessionMinutes}' (corto ~${levelMinutes(p.sessionMinutes)[1]}', lungo ~${levelMinutes(p.sessionMinutes)[3]}')`}
-            />
-            <Row label="Dove" value={p.trainingPlaces.map((x) => PLACE_LABELS[x as Place]).join(', ') || '—'} />
-            {(['casa', 'aperto'] as const)
-              .filter((x) => p.trainingPlaces.includes(x))
-              .map((x) => (
-                <Row key={x} label={`Attrezzi · ${PLACE_LABELS[x]}`} value={p.equipmentByPlace[x]?.join(', ') || 'nessuno'} />
-              ))}
-            <Row label="Obiettivo" value={p.trainingNotes || '—'} />
-            <Row label="Limitazioni" value={p.injuries || '—'} />
-          </Card>
-        </>
-      )}
-      <div className="space-y-2">
-        <Link to="/profilo/modifica" className="block rounded-full bg-neutral-100 py-3.5 text-center text-sm font-bold tracking-wide uppercase">
-          Modifica profilo
-        </Link>
-        <Link to="/benvenuto" className="block py-2 text-center text-sm font-semibold text-accent-700">
-          Rifai la configurazione guidata
-        </Link>
-      </div>
-    </section>
+    <Screen title="Profilo" action={edit}>
+      <Pager
+        pages={[
+          {
+            key: 'targets',
+            label: 'Target',
+            content: (
+              <div className="flex h-full flex-col gap-3">
+                <Targets snap={data} />
+                <Link to="/benvenuto" className="mt-auto block py-2 text-center text-sm font-semibold text-accent-700">
+                  Rifai la configurazione guidata
+                </Link>
+              </div>
+            ),
+          },
+          {
+            key: 'me',
+            label: 'Chi sei',
+            content: (
+              <Card>
+                <Row label="Sesso" value={p.sex === 'm' ? 'Uomo' : 'Donna'} />
+                <Row label="Età" value={`${ageOn(p.birthDate, todayISO())} anni`} />
+                <Row label="Altezza" value={`${p.heightCm} cm`} />
+                {data.weight && <Row label="Peso" value={`${data.weight.weightKg.toLocaleString('it-IT')} kg`} />}
+                <Row label="Giornata tipo" value={ACTIVITY[p.activityLevel].label.split(' (')[0]!} />
+                <Row label="Obiettivo" value={GOAL_LABELS[p.goal]} />
+                {p.rateKgPerWeek != null && <Row label="Ritmo" value={`${p.rateKgPerWeek.toLocaleString('it-IT')} kg/settimana`} />}
+                <Row label="Peso obiettivo" value={p.targetWeightKg != null ? `${p.targetWeightKg.toLocaleString('it-IT')} kg` : '—'} />
+              </Card>
+            ),
+          },
+          {
+            key: 'food',
+            label: 'Cibo',
+            content: (
+              <Card>
+                <Row label="Non mangi" value={p.excludedFoods || '—'} />
+                <Row label="Preferenze" value={p.foodPreferences || '—'} />
+                <Row label="Note" value={p.nutritionNotes || '—'} />
+              </Card>
+            ),
+          },
+          {
+            key: 'training',
+            label: 'Allenamento',
+            content: (
+              <Card>
+                <Row label="Esperienza" value={EXPERIENCE_LABELS[p.experience]} />
+                <Row label="Tempo" value={`${p.trainingDaysPerWeek} × ${p.sessionMinutes}' (${levelMinutes(p.sessionMinutes)[1]}'–${levelMinutes(p.sessionMinutes)[3]}')`} />
+                <Row label="Dove" value={p.trainingPlaces.map((x) => PLACE_LABELS[x as Place]).join(', ') || '—'} />
+                {(['casa', 'aperto'] as const)
+                  .filter((x) => p.trainingPlaces.includes(x))
+                  .map((x) => (
+                    <Row key={x} label={`Attrezzi · ${PLACE_LABELS[x]}`} value={p.equipmentByPlace[x]?.join(', ') || 'nessuno'} />
+                  ))}
+                <Row label="Vuoi ottenere" value={p.trainingNotes || '—'} />
+                <Row label="Limitazioni" value={p.injuries || '—'} />
+              </Card>
+            ),
+          },
+        ]}
+      />
+    </Screen>
   )
 }
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="space-y-2">
-      <Kicker>{title}</Kicker>
-      <dl className="divide-y divide-neutral-200 rounded-2xl bg-neutral-50 px-4">{children}</dl>
-    </div>
-  )
+function Card({ children }: { children: ReactNode }) {
+  return <dl className="divide-y divide-neutral-200 rounded-3xl bg-neutral-50 px-4">{children}</dl>
 }
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between gap-4 py-3 text-sm">
+    <div className="flex justify-between gap-4 py-3.5 text-sm">
       <dt className="shrink-0 text-neutral-500">{label}</dt>
       <dd className="text-right">{value}</dd>
     </div>
