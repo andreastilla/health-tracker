@@ -103,9 +103,23 @@ export function Bar({ label, value, target, unit = 'g' }: { label: string; value
 }
 
 // Toggleable pills for multi-choice lists.
-export function Chips({ options, value, onChange }: { options: { value: string; label: string }[]; value: string[]; onChange: (v: string[]) => void }) {
+export function Chips({
+  options,
+  value,
+  onChange,
+  scroll,
+  children,
+}: {
+  options: { value: string; label: string }[]
+  value: string[]
+  onChange: (v: string[]) => void
+  // One row that scrolls sideways (bleeding to the screen edges) instead of wrapping.
+  scroll?: boolean
+  // Extra items at the end of the row (e.g. "+ Altro").
+  children?: ReactNode
+}) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className={scroll ? 'no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 [&>*]:shrink-0 [&>*]:whitespace-nowrap' : 'flex flex-wrap gap-2'}>
       {options.map((o) => {
         const on = value.includes(o.value)
         return (
@@ -122,6 +136,7 @@ export function Chips({ options, value, onChange }: { options: { value: string; 
           </button>
         )
       })}
+      {children}
     </div>
   )
 }

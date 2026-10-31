@@ -27,26 +27,33 @@ export function EquipmentByPlaceInput({
 }
 
 function PlaceEquipment({ place, value, onChange }: { place: 'casa' | 'aperto'; value: string[]; onChange: (v: string[]) => void }) {
+  const [adding, setAdding] = useState(false)
   const [extra, setExtra] = useState('')
-  const options = [...new Set([...EQUIPMENT, ...value])].map((e) => ({ value: e, label: e }))
+  // Stable order (a tapped chip must not move); items added by hand go first.
+  const all = [...value.filter((v) => !EQUIPMENT.includes(v)), ...EQUIPMENT]
+  const options = all.map((e) => ({ value: e, label: e }))
+  const add = () => {
+    const v = extra.trim().toLowerCase()
+    if (v && !value.includes(v)) onChange([...value, v])
+    setExtra('')
+    setAdding(false)
+  }
   return (
     <Field label={`Attrezzatura · ${PLACE_LABELS[place]}`} hint={HINTS[place]}>
       <div className="space-y-2">
-        <Chips options={options} value={value} onChange={onChange} />
-        <div className="flex gap-2">
-          <Input placeholder="Altro attrezzo" value={extra} onChange={(e) => setExtra(e.target.value)} />
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => {
-              const v = extra.trim().toLowerCase()
-              if (v && !value.includes(v)) onChange([...value, v])
-              setExtra('')
-            }}
-          >
-            Aggiungi
-          </Button>
-        </div>
+        <Chips scroll options={options} value={value} onChange={onChange}>
+          <button type="button" className="rounded-full border border-dashed border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-500" onClick={() => setAdding(true)}>
+            + Altro
+          </button>
+        </Chips>
+        {adding && (
+          <div className="flex gap-2">
+            <Input autoFocus placeholder="Nome attrezzo" value={extra} onChange={(e) => setExtra(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), add())} />
+            <Button type="button" variant="secondary" onClick={add}>
+              Ok
+            </Button>
+          </div>
+        )}
       </div>
     </Field>
   )

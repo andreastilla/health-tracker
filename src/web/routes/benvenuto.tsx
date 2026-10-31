@@ -40,7 +40,20 @@ type State = {
   trainingNotes: string
 }
 
-const STEPS = ['Benvenuto', 'Chi sei', 'Obiettivo', 'Giornata tipo', 'Alimentazione', 'Allenamento', 'Il tuo piano'] as const
+// One screen per step, no vertical scrolling: long topics are split across steps.
+const STEPS = [
+  { id: 'welcome', label: 'Benvenuto' },
+  { id: 'me', label: 'Chi sei' },
+  { id: 'goal', label: 'Obiettivo' },
+  { id: 'day', label: 'Giornata tipo' },
+  { id: 'food', label: 'Alimentazione' },
+  { id: 'training', label: 'Allenamento' },
+  { id: 'where', label: 'Dove ti alleni' },
+  { id: 'why', label: 'Il tuo obiettivo' },
+  { id: 'done', label: 'Il tuo piano' },
+] as const
+type StepId = (typeof STEPS)[number]['id']
+const QUESTIONS = STEPS.length - 2
 
 function Onboarding() {
   const { data } = useProfile()
@@ -88,16 +101,17 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
   const saving = saveWeight.isPending || saveProfile.isPending
   const error = saveWeight.error?.message ?? saveProfile.error?.message
 
+  const id: StepId = STEPS[step]!.id
   // Required answers per step; the button stays disabled until they are there.
-  const valid = [
-    true,
-    plausibleBirthDate(s.birthDate, todayISO()) && !!parseDecimal(s.heightCm) && !!parseDecimal(s.weightKg),
-    true,
-    true,
-    true,
-    !!parseDecimal(s.sessionMinutes) && (parseDecimal(s.trainingDaysPerWeek) ?? -1) >= 0,
-    true,
-  ][step]
+  const valid =
+    id === 'me'
+      ? plausibleBirthDate(s.birthDate, todayISO()) && !!parseDecimal(s.heightCm) && !!parseDecimal(s.weightKg)
+      : id === 'training'
+        ? !!parseDecimal(s.sessionMinutes) && (parseDecimal(s.trainingDaysPerWeek) ?? -1) >= 0
+        : id === 'where'
+          ? s.trainingPlaces.length > 0
+          : true
+  const last = STEPS.length - 1
 
   // Weight first: the profile response then already carries the computed targets.
   const finish = () => {
@@ -122,7 +136,7 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
       trainingNotes: s.trainingNotes || null,
     }
     const same = snap.weight?.weightKg === weightKg
-    const saveAll = () => saveProfile.mutate(input, { onSuccess: (r) => (setResult(r), setStep(6)) })
+    const saveAll = () => saveProfile.mutate(input, { onSuccess: (r) => (setResult(r), setStep(last)) })
     if (same) saveAll()
     else saveWeight.mutate({ weightKg }, { onSuccess: saveAll })
   }
@@ -139,37 +153,38 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
   const isGym = s.trainingPlaces.includes('palestra')
 
   return (
-    <div className="fixed inset-0 z-40 overflow-y-auto bg-white">
-      <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        <div className="flex items-center gap-3">
+    <div className="fixed inset-0 z-40 bg-white">
+      <div className="mx-auto flex h-dvh max-w-xl flex-col pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="flex items-center gap-3 px-4">
           <div className="flex flex-1 gap-1">
             {STEPS.map((_, i) => (
               <span key={i} className={i <= step ? 'h-1 flex-1 rounded-full bg-accent-600' : 'h-1 flex-1 rounded-full bg-neutral-200'} />
             ))}
           </div>
-          {step < 6 && (
+          {id !== 'done' && (
             <button type="button" className="text-sm text-neutral-400" onClick={skip}>
               Salta
             </button>
           )}
         </div>
-        <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-accent-700">
-          {step > 0 && step < 6 ? `Passo ${step} di 5 · ` : ''}
-          {STEPS[step]}
+        <p className="mt-3 px-4 text-xs font-semibold uppercase tracking-wide text-accent-700">
+          {id !== 'welcome' && id !== 'done' ? `Passo ${step} di ${QUESTIONS} · ` : ''}
+          {STEPS[step]!.label}
         </p>
 
-        <div className="flex-1 space-y-5 py-4">
-          {step === 0 && (
+        {/* Steps are sized to fit a phone screen; scrolling here is only a fallback for tiny screens. */}
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 [@media(max-height:700px)]:space-y-3 [@media(max-height:700px)]:py-3">
+          {id === 'welcome' && (
             <>
-              <h1 className="text-5xl">Ciao! Prepariamo l'app per te.</h1>
-              <p className="text-neutral-600">Ti faccio qualche domanda (2 minuti). Con le risposte l'app calcola i tuoi target e il coach può costruirti piano e scheda.</p>
-              <Feature icon={<IconMeal />} title="Alimentazione" text="Cosa mangi ogni giorno rispetto al target, il piano dei pasti, il frigo e la spesa con il barcode." />
-              <Feature icon={<IconDumbbell />} title="Allenamento" text="La tua scheda in versione corta, media o lunga, che si adatta a palestra, casa, all'aperto o corsa con l'attrezzatura che hai." tone="allenamento" />
-              <Feature icon={<IconSparkle />} title="Coach AI" text="Ti propone piano e scheda, ogni settimana li rivede con i tuoi dati. Niente cambia senza il tuo ok." />
+              <h1 className="text-[2.75rem] [@media(max-height:700px)]:text-4xl">Ciao! Prepariamo l'app per te.</h1>
+              <p className="text-neutral-600 [@media(max-height:700px)]:text-sm">Qualche domanda (2 minuti): l'app calcola i tuoi target e il coach costruisce piano e scheda.</p>
+              <Feature icon={<IconMeal />} title="Alimentazione" text="Pasti rispetto al target, piano settimanale, frigo e spesa con il barcode." />
+              <Feature icon={<IconDumbbell />} title="Allenamento" text="Scheda corta, media o lunga, adatta a palestra, casa o corsa e all'attrezzatura che hai." tone="allenamento" />
+              <Feature icon={<IconSparkle />} title="Coach AI" text="Propone piano e scheda e li rivede ogni settimana. Niente cambia senza il tuo ok." />
             </>
           )}
 
-          {step === 1 && (
+          {id === 'me' && (
             <>
               <Title text="Chi sei" sub="Servono per calcolare il tuo fabbisogno calorico." />
               <Segmented
@@ -197,10 +212,10 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
             </>
           )}
 
-          {step === 2 && (
+          {id === 'goal' && (
             <>
               <Title text="Qual è il tuo obiettivo?" />
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {GOALS.map((g) => (
                   <Choice key={g} selected={s.goal === g} title={GOAL_LABELS[g]} text={GOAL_HINTS[g]} onClick={() => set('goal', g)} />
                 ))}
@@ -219,10 +234,10 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
             </>
           )}
 
-          {step === 3 && (
+          {id === 'day' && (
             <>
               <Title text="Com'è una tua giornata tipo?" sub="Senza contare l'allenamento: quello lo aggiunge l'app nei giorni in cui ti alleni." />
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {ACTIVITY_LEVELS.map((a) => {
                   const [title, detail] = ACTIVITY[a].label.split(' (')
                   return <Choice key={a} selected={s.activityLevel === a} title={title!} text={detail?.replace(')', '') ?? ''} onClick={() => set('activityLevel', a)} />
@@ -231,7 +246,7 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
             </>
           )}
 
-          {step === 4 && (
+          {id === 'food' && (
             <>
               <Title text="Cosa mangi volentieri?" sub="Il coach ne tiene conto quando ti propone i pasti." />
               <Field label="Cosa non mangi" hint="allergie, intolleranze, cibi che non ti piacciono">
@@ -246,7 +261,7 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
             </>
           )}
 
-          {step === 5 && (
+          {id === 'training' && (
             <>
               <Title text="Come vuoi allenarti?" />
               <Field label="Esperienza">
@@ -270,33 +285,43 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
                   {levelMinutes(parseDecimal(s.sessionMinutes)!)[3]}'. Scegli quella giusta quando inizi, in base al tempo che hai.
                 </p>
               )}
-              <Field label="Dove ti alleni" hint="anche più di uno; la corsa è all'aperto">
-                <Chips options={[...PLACES]} value={s.trainingPlaces} onChange={(v) => set('trainingPlaces', v)} />
-              </Field>
+            </>
+          )}
+
+          {id === 'where' && (
+            <>
+              <Title text="Dove ti alleni?" sub="Anche più di un posto: la corsa conta come all'aperto." />
+              <Chips scroll options={[...PLACES]} value={s.trainingPlaces} onChange={(v) => set('trainingPlaces', v)} />
               {isGym && <p className="text-xs text-neutral-500">In palestra c'è tutto: non serve indicare l'attrezzatura.</p>}
               <EquipmentByPlaceInput places={s.trainingPlaces} value={s.equipmentByPlace} onChange={(v) => set('equipmentByPlace', v)} />
-              <Field label="Cosa vuoi ottenere?" hint="il coach costruisce la scheda su questo">
-                <TextArea rows={3} placeholder="es. correre una 10 km sotto i 50' a marzo, fare 10 trazioni, tornare in forma" {...area('trainingNotes')} />
+            </>
+          )}
+
+          {id === 'why' && (
+            <>
+              <Title text="Cosa vuoi ottenere?" sub="Il coach costruisce la scheda su questo." />
+              <Field label="Il tuo obiettivo">
+                <TextArea rows={4} placeholder="es. correre una 10 km sotto i 50' a marzo, fare 10 trazioni, tornare in forma" {...area('trainingNotes')} />
               </Field>
               <Field label="Infortuni o limitazioni" hint="facoltativo">
-                <TextArea placeholder="es. spalla destra, niente salti" {...area('injuries')} />
+                <TextArea rows={3} placeholder="es. spalla destra, niente salti" {...area('injuries')} />
               </Field>
             </>
           )}
 
-          {step === 6 && result && <Done snap={result} />}
+          {id === 'done' && result && <Done snap={result} />}
         </div>
 
-        {error && <p className="pb-2 text-sm text-red-600">{error}</p>}
-        {step < 6 && (
-          <div className="flex gap-2">
+        {error && <p className="px-4 pb-2 text-sm text-red-600">{error}</p>}
+        {id !== 'done' && (
+          <div className="flex gap-2 px-4">
             {step > 0 && (
               <Button variant="secondary" onClick={() => setStep(step - 1)}>
                 Indietro
               </Button>
             )}
-            <Button className="flex-1 py-3 text-base" disabled={!valid || saving} onClick={() => (step === 5 ? finish() : setStep(step + 1))}>
-              {step === 0 ? 'Iniziamo' : step === 5 ? (saving ? 'Calcolo…' : 'Calcola il mio piano') : 'Avanti'}
+            <Button className="flex-1 py-3 text-base" disabled={!valid || saving} onClick={() => (id === 'why' ? finish() : setStep(step + 1))}>
+              {id === 'welcome' ? 'Iniziamo' : id === 'why' ? (saving ? 'Calcolo…' : 'Calcola il mio piano') : 'Avanti'}
             </Button>
           </div>
         )}
@@ -371,19 +396,19 @@ function Choice({ selected, title, text, onClick }: { selected: boolean; title: 
       onClick={onClick}
       className={
         selected
-          ? 'w-full rounded-xl border-2 border-accent-600 bg-accent-50 px-4 py-3 text-left'
-          : 'w-full rounded-xl border-2 border-neutral-200 px-4 py-3 text-left'
+          ? 'w-full rounded-2xl border-2 border-accent-600 bg-accent-50 px-4 py-2.5 text-left'
+          : 'w-full rounded-2xl border-2 border-neutral-200 px-4 py-2.5 text-left'
       }
     >
       <p className="font-semibold">{title}</p>
-      {text && <p className="text-sm text-neutral-500">{text}</p>}
+      {text && <p className="text-xs text-neutral-500">{text}</p>}
     </button>
   )
 }
 
 function Feature({ icon, title, text, tone }: { icon: ReactNode; title: string; text: string; tone?: 'allenamento' }) {
   return (
-    <div data-section={tone} className="flex gap-3 rounded-xl bg-neutral-50 p-4">
+    <div data-section={tone} className="flex gap-3 rounded-2xl bg-neutral-50 p-3.5">
       <span className="shrink-0 rounded-full bg-accent-100 p-2 text-accent-700">{icon}</span>
       <div>
         <p className="font-semibold">{title}</p>

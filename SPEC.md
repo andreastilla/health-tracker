@@ -216,7 +216,7 @@ Calcoli deterministici, mostrati con la formula:
 - delta allenamento stimato dal volume della scheda (sostituisce il valore fisso del piano quando c'è una scheda attiva).
 
 ### 9.0 Configurazione guidata (wizard)
-Alla prima apertura (profilo vuoto) parte un percorso a passi, riapribile da Profilo: chi sei e peso di oggi → obiettivo → giornata tipo → alimentazione (cibi esclusi, preferenze, note) → allenamento (esperienza, giorni, minuti, luoghi, attrezzatura per luogo, cosa vuoi ottenere, infortuni) → i tuoi numeri. L'ultimo passo applica i target al piano e, con un tocco, chiede al coach la prima scheda. "Salta" non lo ripropone più su quel dispositivo.
+Alla prima apertura (profilo vuoto) parte un percorso a passi, riapribile da Profilo: chi sei e peso di oggi → obiettivo → giornata tipo → alimentazione (cibi esclusi, preferenze, note) → allenamento (esperienza, giorni, minuti) → dove ti alleni (luoghi e attrezzatura per luogo) → cosa vuoi ottenere e infortuni → i tuoi numeri. Ogni passo sta in uno schermo senza scroll verticale (verificato da 375×667 in su); le scelte multiple (luoghi, attrezzatura) sono righe di chip che scorrono in orizzontale. L'ultimo passo applica i target al piano e, con un tocco, chiede al coach la prima scheda. "Salta" non lo ripropone più su quel dispositivo.
 
 ### 9.2 Allenamento (M7)
 Tre tipi: **pesi**, **corpo libero**, **cardio** (corsa e simili).
