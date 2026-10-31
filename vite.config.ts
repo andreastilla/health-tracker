@@ -16,6 +16,8 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Registered in main.tsx, so a new version activates and reloads the page by itself.
+      injectRegister: false,
       manifest: {
         name: 'Health Tracker',
         short_name: 'Health',
@@ -24,7 +26,7 @@ export default defineConfig({
         display: 'standalone',
         icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },
-      workbox: { navigateFallbackDenylist: [/^\/api/] },
+      workbox: { navigateFallbackDenylist: [/^\/api/], cleanupOutdatedCaches: true, clientsClaim: true, skipWaiting: true },
     }),
   ],
   resolve: { alias: { '@': new URL('./src', import.meta.url).pathname } },

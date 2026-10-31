@@ -2,11 +2,35 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
+import { registerSW } from 'virtual:pwa-register'
 import { routeTree } from './routeTree.gen'
+import { reloadOnStaleBuild } from './lib/stale-build'
 import './styles.css'
 
+// New deploy: the service worker takes over and the page reloads on the new version.
+registerSW({ immediate: true })
+// A page still running an old build can ask for chunks that no longer exist: reload once.
+window.addEventListener('vite:preloadError', (e) => {
+  e.preventDefault()
+  reloadOnStaleBuild()
+})
+
 const queryClient = new QueryClient()
-const router = createRouter({ routeTree })
+const router = createRouter({
+  routeTree,
+  defaultErrorComponent: ({ error }) => {
+    if (reloadOnStaleBuild(error)) return null
+    return (
+      <div className="space-y-3 p-6">
+        <h1>Qualcosa è andato storto</h1>
+        <p className="text-sm text-neutral-500">{(error as Error).message}</p>
+        <button type="button" className="rounded-full bg-accent-600 px-5 py-3 text-sm font-bold text-white uppercase" onClick={() => location.reload()}>
+          Ricarica
+        </button>
+      </div>
+    )
+  },
+})
 
 declare module '@tanstack/react-router' {
   interface Register {
