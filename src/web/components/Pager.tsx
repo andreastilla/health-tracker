@@ -20,7 +20,8 @@ export function Screen({ title, action, children }: { title: ReactNode; action?:
 
 export type Page = { key: string; label: string; content: ReactNode }
 
-export function Pager({ pages }: { pages: Page[] }) {
+// Up to `maxTabs` cards get a tab strip; more than that, ‹ › arrows with the current label.
+export function Pager({ pages, maxTabs = 4 }: { pages: Page[]; maxTabs?: number }) {
   const track = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
   const go = (i: number) =>
@@ -31,7 +32,7 @@ export function Pager({ pages }: { pages: Page[] }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      {pages.length > 4 ? (
+      {pages.length > maxTabs ? (
         // Many cards (e.g. one per date): step through them instead of a crowded tab strip.
         <div className="flex items-center justify-between rounded-full bg-neutral-100 p-1">
           <button

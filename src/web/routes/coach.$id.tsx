@@ -1,205 +1,349 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useState, type ReactNode } from 'react'
+import { Pager, Screen, type Page } from '@/web/components/Pager'
+import { Sheet } from '@/web/components/Sheet'
+import { Button, Segmented } from '@/web/components/ui'
 import { SLOT_LABELS, type MealSlot } from '@/shared/nutrition'
-import { Button, Macros } from '@/web/components/ui'
-import { KIND_LABELS, STATUS_LABELS, useApprove, useDiscard, useProposal, type NutritionDraft, type Proposal, type TrainingDraft } from '@/web/lib/coach'
+import { LEVELS, inLevel, type Level } from '@/shared/training'
+import { STATUS_LABELS, useApprove, useDiscard, useProposal, type NutritionDraft, type Proposal, type TrainingDraft } from '@/web/lib/coach'
+import { todayISO } from '@/web/lib/diary'
 import { WEEKDAYS, useActivePlan } from '@/web/lib/plans'
 import { useProfile } from '@/web/lib/profile'
-import { todayISO } from '@/web/lib/diary'
-import { targetLabel, useExercises, useTrainingToday } from '@/web/lib/training'
-import { LEVELS, levelRangeLabel } from '@/shared/training'
+import { useExercises, useTrainingToday } from '@/web/lib/training'
 
 export const Route = createFileRoute('/coach/$id')({ component: ProposalPage })
 
+type Exercise = { id: number; name: string; kind: string }
+type DayRow = TrainingDraft['days'][number]['exercises'][number]
+
+/*
+  A draft on one screen: a summary card (why, warnings, what changes) and one card per training
+  day or per meal, with Approva / Scarta always at the bottom.
+*/
 function ProposalPage() {
   const id = Number(Route.useParams().id)
   const { data, isLoading } = useProposal(id)
+  const { data: catalog } = useExercises('')
   const navigate = useNavigate()
   const approve = useApprove()
   const discard = useDiscard()
+  const [sheet, setSheet] = useState<{ title: string; body: ReactNode } | null>(null)
 
   if (isLoading) return <p className="text-sm text-neutral-500">Caricamento…</p>
   if (!data) return <p className="text-sm text-red-600">Proposta non trovata.</p>
 
+  const back = (
+    <Link to="/coach/chat" className="shrink-0 rounded-full bg-neutral-100 px-4 py-2 text-xs font-bold tracking-wide uppercase">
+      ← Chat
+    </Link>
+  )
+  const title = data.kind === 'scheda' ? 'Scheda proposta' : 'Piano proposto'
+
+  if (data.status === 'in_corso' || data.status === 'errore' || data.draft == null)
+    return (
+      <Screen title={title} action={back}>
+        {data.status === 'in_corso' ? (
+          <p className="animate-pulse rounded-3xl bg-accent-50 p-5 text-sm text-accent-800">Il coach sta preparando la proposta: 1–2 minuti. Puoi lasciare la pagina.</p>
+        ) : (
+          <p className="rounded-3xl bg-red-50 p-5 text-sm text-red-700">{data.error ?? 'Nessuna proposta.'}</p>
+        )}
+      </Screen>
+    )
+
+  const byId = new Map((catalog ?? []).map((e) => [e.id, e]))
+  const summary: Page = {
+    key: 'summary',
+    label: 'Sintesi',
+    content: <Summary p={data} open={setSheet} />,
+  }
+  const pages: Page[] =
+    data.kind === 'scheda'
+      ? [
+          summary,
+          ...(data.draft as TrainingDraft).days.map((day, i) => ({
+            key: `day-${i}`,
+            label: day.weekday ? WEEKDAYS[day.weekday - 1]!.slice(0, 3) : `G${i + 1}`,
+            content: <DayCard day={day} minutes={(data.draft as TrainingDraft).estimatedMinutes[i]} byId={byId} />,
+          })),
+        ]
+      : [
+          summary,
+          ...(data.draft as NutritionDraft).slots.map((slot) => ({
+            key: slot,
+            label: SLOT_LABELS[slot as MealSlot],
+            content: <MealCard d={data.draft as NutritionDraft} slot={slot as MealSlot} />,
+          })),
+        ]
+
   return (
-    <section className="space-y-4">
-      <Link to="/coach/chat" className="text-sm text-neutral-500">
-        ← Chat
-      </Link>
-      <header>
-        <h1>{KIND_LABELS[data.kind]}</h1>
-        <p className="text-sm text-neutral-500">
-          {STATUS_LABELS[data.status]} · {data.model}
-          {data.attempts > 1 ? ` · ${data.attempts} tentativi` : ''}
-        </p>
-      </header>
-
-      {data.request && <p className="rounded-2xl bg-neutral-50 p-4 text-sm">“{data.request}”</p>}
-
-      {data.status === 'in_corso' && (
-        <p className="animate-pulse rounded-2xl bg-accent-50 p-4 text-sm text-accent-800">
-          Il coach sta preparando la proposta: di solito ci vuole un minuto o due. Puoi lasciare la pagina e tornare.
-        </p>
-      )}
-      {data.status === 'errore' && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{data.error}</p>}
-
-      {data.explanation && <p className="whitespace-pre-line text-sm leading-relaxed">{data.explanation}</p>}
-      {data.warnings.length > 0 && (
-        <ul className="space-y-1 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-          {data.warnings.map((w) => (
-            <li key={w}>⚠ {w}</li>
-          ))}
-        </ul>
-      )}
-
-      {data.draft != null && data.status === 'bozza' && <Changes p={data} />}
-
-      {data.draft != null && (data.kind === 'piano_alimentare' ? <NutritionView d={data.draft as NutritionDraft} /> : <TrainingView d={data.draft as TrainingDraft} />)}
-
+    <Screen title={title} action={back}>
+      <Pager pages={pages} maxTabs={6} />
       {data.status === 'bozza' && (
-        <div className="space-y-2">
+        <div className="space-y-1">
           {(approve.error || discard.error) && <p className="text-sm text-red-600">{(approve.error ?? discard.error)!.message}</p>}
-          <Button
-            className="w-full"
-            disabled={approve.isPending}
-            onClick={() =>
-              approve.mutate(data.id, {
-                onSuccess: (r) =>
-                  r.kind === 'scheda'
-                    ? navigate({ to: '/allenamento/schede/$id', params: { id: String(r.appliedId) } })
-                    : navigate({ to: '/piano' }),
-              })
-            }
-          >
-            Approva e attiva
-          </Button>
-          <Button variant="secondary" className="w-full" disabled={discard.isPending} onClick={() => discard.mutate(data.id)}>
-            Scarta
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="secondary" disabled={discard.isPending} onClick={() => discard.mutate(data.id)}>
+              Scarta
+            </Button>
+            <Button
+              className="flex-1"
+              disabled={approve.isPending}
+              onClick={() =>
+                approve.mutate(data.id, {
+                  onSuccess: (r) =>
+                    r.kind === 'scheda' ? navigate({ to: '/allenamento/schede/$id', params: { id: String(r.appliedId) } }) : navigate({ to: '/piano' }),
+                })
+              }
+            >
+              Approva e attiva
+            </Button>
+          </div>
         </div>
       )}
       {data.status === 'approvata' && (
-        <p className="text-sm text-accent-700">
-          Approvata:{' '}
-          {data.kind === 'scheda' ? (
-            <Link to="/allenamento/schede/$id" params={{ id: String(data.appliedId) }} className="underline">
-              apri la scheda
-            </Link>
-          ) : (
-            <Link to="/piano" className="underline">
-              apri il piano
-            </Link>
-          )}
-          .
-        </p>
+        <Link
+          to={data.kind === 'scheda' ? '/allenamento/schede/$id' : '/piano'}
+          params={data.kind === 'scheda' ? { id: String(data.appliedId) } : undefined}
+          className="block rounded-full bg-neutral-100 py-3 text-center text-sm font-bold tracking-wide uppercase"
+        >
+          Approvata · apri {data.kind === 'scheda' ? 'la scheda' : 'il piano'}
+        </Link>
       )}
-
-      <Sent p={data} />
-    </section>
+      {data.status === 'scartata' && <p className="text-center text-sm text-neutral-500">Proposta scartata.</p>}
+      {sheet && (
+        <Sheet title={sheet.title} onClose={() => setSheet(null)}>
+          {sheet.body}
+        </Sheet>
+      )}
+    </Screen>
   )
 }
 
-function NutritionView({ d }: { d: NutritionDraft }) {
+// --- Summary
+
+// "All'aperto: "X" non ha un'alternativa…" repeated for many exercises → one line per place.
+function groupWarnings(warnings: string[]) {
+  const groups = new Map<string, string[]>()
+  const other: string[] = []
+  for (const w of warnings) {
+    const m = w.match(/^(.+?): "(.+?)" non ha un'alternativa/)
+    if (m) groups.set(m[1]!, [...(groups.get(m[1]!) ?? []), m[2]!])
+    else other.push(w.replace(/^Non risolto: /, ''))
+  }
+  return [
+    ...[...groups].map(([place, names]) => ({ title: `${place}: ${names.length} ${names.length === 1 ? 'esercizio' : 'esercizi'} senza alternativa`, items: names })),
+    ...other.map((w) => ({ title: w, items: [] as string[] })),
+  ]
+}
+
+function Summary({ p, open }: { p: Proposal; open: (s: { title: string; body: ReactNode }) => void }) {
+  const changes = useChanges(p)
+  const warnings = groupWarnings(p.warnings)
+  const t = p.kind === 'scheda' ? (p.draft as TrainingDraft) : null
+  const n = p.kind === 'piano_alimentare' ? (p.draft as NutritionDraft) : null
+
   return (
-    <div className="space-y-4">
-      <div className="rounded-2xl bg-neutral-50 p-4 text-sm">
-        <p className="font-semibold">{d.name}</p>
-        <p className="text-neutral-600">
-          Pasti costruiti su {d.kcalTarget} kcal · P {d.protein} · C {d.carbs} · G {d.fat} g
+    <div className="space-y-2">
+      <div className="space-y-2 rounded-3xl bg-neutral-50 p-4">
+        <p className="text-[11px] font-bold tracking-wider text-accent-600 uppercase">
+          {STATUS_LABELS[p.status]}
+          {p.origin === 'revisione' ? ' · revisione' : ''}
         </p>
+        <p className="font-display text-3xl leading-none font-extrabold uppercase">{t?.name ?? n?.name}</p>
+        <p className="text-sm text-neutral-500">
+          {t
+            ? [t.goal, t.weeks && `${t.weeks} settimane`, `${t.days.length} giorni`].filter(Boolean).join(' · ')
+            : n && `${n.kcalTarget} kcal · P ${n.protein} · C ${n.carbs} · G ${n.fat} g`}
+        </p>
+        {p.request && <p className="text-sm">“{p.request}”</p>}
       </div>
-      {d.slots.map((slot) => (
-        <div key={slot}>
-          <h2 className="text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">
-            {SLOT_LABELS[slot as MealSlot]} · ~{d.budgets[slot as MealSlot]} kcal
-          </h2>
-          <ul className="divide-y divide-neutral-200">
-            {d.options
-              .filter((o) => o.mealSlot === slot)
-              .map((o) => (
-                <li key={o.name} className="py-2">
-                  <p className="font-medium">{o.name}</p>
-                  <Macros {...o.totals} />
-                  <p className="text-xs text-neutral-500">{o.items.map((i) => `${i.quantity} ${i.unit} ${i.name}`).join(' · ')}</p>
+
+      {p.explanation && (
+        <button type="button" className="block w-full rounded-2xl bg-neutral-50 p-4 text-left" onClick={() => open({ title: 'Perché', body: <Why p={p} /> })}>
+          <p className="line-clamp-3 text-sm leading-relaxed">{p.explanation}</p>
+          <p className="mt-1 text-xs font-semibold text-accent-700">Leggi tutto</p>
+        </button>
+      )}
+
+      {warnings.length > 0 && (
+        <button
+          type="button"
+          className="block w-full space-y-1 rounded-2xl bg-amber-50 p-4 text-left text-sm text-amber-700"
+          onClick={() =>
+            open({
+              title: 'Avvisi',
+              body: (
+                <ul className="space-y-3">
+                  {warnings.map((w) => (
+                    <li key={w.title}>
+                      <p className="font-semibold text-amber-700">{w.title}</p>
+                      {w.items.length > 0 && <p>{w.items.join(', ')}</p>}
+                    </li>
+                  ))}
+                  {warnings.some((w) => w.items.length) && <li className="text-xs">Aggiungi l'attrezzatura nel profilo oppure saltali quando ti alleni lì.</li>}
+                </ul>
+              ),
+            })
+          }
+        >
+          {warnings.slice(0, 2).map((w) => (
+            <p key={w.title} className="line-clamp-1">
+              ⚠ {w.title}
+            </p>
+          ))}
+          {warnings.length > 2 && <p className="text-xs">e altri {warnings.length - 2}…</p>}
+        </button>
+      )}
+
+      {n && n.missingProducts.length > 0 && (
+        <button
+          type="button"
+          className="block w-full rounded-2xl bg-neutral-50 p-4 text-left text-sm"
+          onClick={() =>
+            open({
+              title: 'Da aggiungere al catalogo',
+              body: (
+                <ul className="space-y-2">
+                  {n.missingProducts.map((m) => (
+                    <li key={m.name}>
+                      <b className="text-neutral-900">{m.name}</b>
+                      {m.why && <span> · {m.why}</span>}
+                    </li>
+                  ))}
+                </ul>
+              ),
+            })
+          }
+        >
+          <p className="font-semibold">{n.missingProducts.length} prodotti da aggiungere al catalogo</p>
+          <p className="line-clamp-1 text-xs text-neutral-500">{n.missingProducts.map((m) => m.name).join(', ')}</p>
+        </button>
+      )}
+
+      {changes && (
+        <div className="rounded-2xl bg-accent-50 p-4 text-sm ring-1 ring-accent-200">
+          <p className="font-semibold">Cosa cambia rispetto a ora</p>
+          {changes.length ? (
+            <ul className="mt-1 space-y-0.5">
+              {changes.slice(0, 3).map((l) => (
+                <li key={l} className="line-clamp-1">
+                  {l}
                 </li>
               ))}
-          </ul>
-        </div>
-      ))}
-      {d.missingProducts.length > 0 && (
-        <div className="rounded-2xl bg-neutral-50 p-4 text-sm">
-          <p className="mb-1 font-semibold">Da aggiungere al catalogo</p>
-          <ul className="space-y-1">
-            {d.missingProducts.map((m) => (
-              <li key={m.name}>
-                <b className="font-medium">{m.name}</b>
-                {m.why && <span className="text-neutral-500"> · {m.why}</span>}
-              </li>
-            ))}
-          </ul>
+              {changes.length > 3 && <li className="text-xs text-neutral-500">e altre {changes.length - 3} modifiche</li>}
+            </ul>
+          ) : (
+            <p className="text-neutral-600">Struttura uguale: cambiano solo quantità o dettagli.</p>
+          )}
         </div>
       )}
     </div>
   )
 }
 
-function TrainingView({ d }: { d: TrainingDraft }) {
-  const { data: catalog } = useExercises('')
-  const byId = new Map((catalog ?? []).map((e) => [e.id, e]))
+function Why({ p }: { p: Proposal }) {
+  const notes = p.kind === 'scheda' ? (p.draft as TrainingDraft).notes : null
   return (
     <div className="space-y-3">
-      <div className="rounded-2xl bg-neutral-50 p-4 text-sm">
-        <p className="font-semibold">{d.name}</p>
-        <p className="text-neutral-600">{[d.goal, d.weeks && `${d.weeks} settimane`].filter(Boolean).join(' · ')}</p>
-        {d.notes && <p className="mt-1 text-neutral-600">{d.notes}</p>}
-      </div>
-      {d.days.map((day, i) => (
-        <div key={day.name} className="space-y-1 rounded-2xl bg-neutral-50 p-4">
-          <div className="flex items-baseline justify-between">
-            <p className="font-semibold">{day.name}</p>
-            <p className="text-xs text-neutral-500">
-              {day.weekday ? WEEKDAYS[day.weekday - 1] : 'giorno libero'}
-            </p>
-          </div>
-          <p className="text-xs text-neutral-500">
-            {LEVELS.map((l) => `${l.label} ~${d.estimatedMinutes[i]?.[l.value] ?? '?'}'`).join(' · ')}
-          </p>
-          <ul className="space-y-1 text-sm">
-            {day.exercises.map((e, j) => {
-              const ex = byId.get(e.exerciseId)
-              return (
-                <li key={j}>
-                  <div className="flex flex-wrap justify-between gap-x-2">
-                    <span>
-                      {ex?.name ?? `#${e.exerciseId}`}
-                      {levelRangeLabel(e.minLevel, e.maxLevel) && (
-                        <span className="ml-1.5 rounded bg-accent-50 px-1.5 py-0.5 text-[11px] text-accent-700">{levelRangeLabel(e.minLevel, e.maxLevel)}</span>
-                      )}
-                    </span>
-                    <span className="text-neutral-500">{ex ? targetLabel({ ...e, exercise: ex }) : ''}</span>
-                  </div>
-                  {e.notes && e.notes.toLowerCase() !== ex?.name.toLowerCase() && <p className="text-xs text-neutral-500">{e.notes}</p>}
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      ))}
+      <p className="leading-relaxed whitespace-pre-line">{p.explanation}</p>
+      {notes && <p className="leading-relaxed whitespace-pre-line text-neutral-500">{notes}</p>}
+      <details className="text-xs">
+        <summary className="cursor-pointer">Cosa è stato inviato al modello ({p.model})</summary>
+        <pre className="mt-2 max-h-72 overflow-auto rounded bg-neutral-100 p-2 break-words whitespace-pre-wrap">{JSON.stringify(p.sent, null, 1)}</pre>
+      </details>
     </div>
   )
 }
 
-// Transparency: exactly what left the server.
-function Sent({ p }: { p: Proposal }) {
+// --- Training day
+
+// "3×8–12 · 90″", "@ 60 kg", or for cardio "20′ · 5 km · Z2".
+function prescription(e: DayRow, kind: string | undefined) {
+  if (kind === 'cardio')
+    return [e.durationMin && `${e.durationMin}′`, e.distanceKm && `${e.distanceKm} km`, e.targetPace, e.hrZone && `Z${e.hrZone}`].filter(Boolean).join(' · ')
+  const reps = e.repsMin && e.repsMax && e.repsMin !== e.repsMax ? `${e.repsMin}–${e.repsMax}` : (e.repsMax ?? e.repsMin ?? null)
+  const volume = reps ? `${e.sets ?? '?'}×${reps}` : `${e.sets ?? '?'} serie`
+  return [volume, e.targetLoadKg && `${e.targetLoadKg} kg`, e.restSec && `${e.restSec}″`].filter(Boolean).join(' · ')
+}
+
+// Model notes often just repeat the name ("Plank - core", "Panca inclinata manubri"): keep only what adds something.
+const words = (t: string) => t.toLowerCase().match(/[a-zà-ù]{3,}/g) ?? []
+function usefulNote(note: string | null | undefined, name: string) {
+  if (!note) return null
+  const rest = (note.toLowerCase().startsWith(name.toLowerCase()) ? note.slice(name.length) : note).replace(/^\s*[-–:·]\s*/, '').trim()
+  const own = new Set(words(name))
+  return rest.length > 2 && !words(rest).every((w) => own.has(w)) ? rest : null
+}
+
+function DayCard({ day, minutes, byId }: { day: TrainingDraft['days'][number]; minutes?: Record<Level, number>; byId: Map<number, Exercise> }) {
+  const [level, setLevel] = useState<Level>(2)
+  const rows = day.exercises.filter((e) => inLevel({ minLevel: e.minLevel ?? 1, maxLevel: e.maxLevel ?? 3 }, level))
   return (
-    <details className="text-xs text-neutral-500">
-      <summary className="cursor-pointer">Cosa è stato inviato al modello</summary>
-      <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded bg-neutral-50 p-2">{JSON.stringify(p.sent, null, 1)}</pre>
-    </details>
+    <div className="space-y-3">
+      <div>
+        <p className="font-display text-3xl leading-none font-extrabold uppercase">{day.name}</p>
+        {day.weekday && <p className="mt-1 text-xs font-semibold tracking-wider text-neutral-500 uppercase">{WEEKDAYS[day.weekday - 1]}</p>}
+      </div>
+      <Segmented
+        value={String(level)}
+        options={LEVELS.map((l) => ({ value: String(l.value), label: `${l.label}${minutes ? ` ${minutes[l.value]}′` : ''}` }))}
+        onChange={(v) => setLevel(Number(v) as Level)}
+      />
+      <ol className="divide-y divide-neutral-200 rounded-3xl bg-neutral-50 px-4">
+        {rows.map((e, i) => {
+          const ex = byId.get(e.exerciseId)
+          const name = ex?.name ?? `Esercizio #${e.exerciseId}`
+          const note = e.cardioType ?? usefulNote(e.notes, name)
+          return (
+            <li key={`${e.exerciseId}-${i}`} className="flex items-center gap-3 py-2.5">
+              <span className="w-4 shrink-0 text-xs text-neutral-400">{i + 1}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{name}</span>
+                {note && <span className="block truncate text-xs text-neutral-500">{note}</span>}
+              </span>
+              <span className="shrink-0 text-right font-display text-lg leading-none font-bold whitespace-nowrap">{prescription(e, ex?.kind)}</span>
+            </li>
+          )
+        })}
+        {!rows.length && <li className="py-3 text-sm text-neutral-500">Nessun esercizio in questa versione.</li>}
+      </ol>
+    </div>
   )
 }
 
-// What approving would change, compared with what is active now.
-function Changes({ p }: { p: Proposal }) {
+// --- Meal
+
+function MealCard({ d, slot }: { d: NutritionDraft; slot: MealSlot }) {
+  const options = d.options.filter((o) => o.mealSlot === slot)
+  return (
+    <div className="space-y-3">
+      <div>
+        <p className="font-display text-3xl leading-none font-extrabold uppercase">{SLOT_LABELS[slot]}</p>
+        <p className="mt-1 text-xs font-semibold tracking-wider text-neutral-500 uppercase">
+          ~{d.budgets[slot]} kcal · {options.length} {options.length === 1 ? 'opzione' : 'opzioni'}
+        </p>
+      </div>
+      <ul className="space-y-2">
+        {options.map((o) => (
+          <li key={o.name} className="rounded-2xl bg-neutral-50 p-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="truncate font-semibold">{o.name}</p>
+              <p className="shrink-0 font-display text-xl leading-none font-bold">{Math.round(o.totals.kcal)} kcal</p>
+            </div>
+            <p className="text-xs text-neutral-500">
+              P {Math.round(o.totals.protein)} · C {Math.round(o.totals.carbs)} · G {Math.round(o.totals.fat)}
+            </p>
+            <p className="mt-1 line-clamp-2 text-sm text-neutral-600">{o.items.map((i) => `${i.quantity} ${i.unit} ${i.name}`).join(' · ')}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// --- What approving would change, compared with what is active now (null: nothing to compare).
+
+function useChanges(p: Proposal): string[] | null {
   const plan = useActivePlan()
   const targets = useProfile().data?.targets
   const training = useTrainingToday(todayISO())
@@ -207,15 +351,16 @@ function Changes({ p }: { p: Proposal }) {
   const name = (id: number) => catalog?.find((e) => e.id === id)?.name ?? `#${id}`
   const lines: string[] = []
 
+  if (p.status !== 'bozza') return null
   if (p.kind === 'piano_alimentare') {
     const cur = plan.data
     if (!cur) return null
     const d = p.draft as NutritionDraft
-    if (targets && targets.kcalTarget !== d.kcalTarget) lines.push(`Target: ${targets.kcalTarget} → ${d.kcalTarget} kcal (diventa l'aggiustamento del coach nel profilo)`)
+    if (targets && targets.kcalTarget !== d.kcalTarget) lines.push(`Target ${targets.kcalTarget} → ${d.kcalTarget} kcal (aggiustamento del coach)`)
     const before = new Set(cur.slots.flatMap((s) => s.options.map((o) => o.name)))
     const after = new Set(d.options.map((o) => o.name))
-    const added = [...after].filter((n) => !before.has(n))
-    const removed = [...before].filter((n) => !after.has(n))
+    const added = [...after].filter((x) => !before.has(x))
+    const removed = [...before].filter((x) => !after.has(x))
     if (added.length) lines.push(`Nuove opzioni: ${added.join(', ')}`)
     if (removed.length) lines.push(`Opzioni tolte: ${removed.join(', ')}`)
   } else {
@@ -230,23 +375,8 @@ function Changes({ p }: { p: Proposal }) {
       const now = new Set(day.exercises.map((e) => e.exerciseId))
       const add = [...now].filter((x) => !was.has(x)).map(name)
       const del = [...was].filter((x) => !now.has(x)).map(name)
-      if (add.length || del.length)
-        lines.push(`${day.name}: ${[add.length && `+ ${add.join(', ')}`, del.length && `− ${del.join(', ')}`].filter(Boolean).join(' · ')}`)
+      if (add.length || del.length) lines.push(`${day.name}: ${[add.length && `+ ${add.join(', ')}`, del.length && `− ${del.join(', ')}`].filter(Boolean).join(' · ')}`)
     })
   }
-
-  return (
-    <div className="rounded-2xl bg-accent-50 p-4 ring-1 ring-accent-200 text-sm">
-      <p className="mb-1 font-semibold">Cosa cambia rispetto a ora</p>
-      {lines.length ? (
-        <ul className="space-y-0.5">
-          {lines.map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-neutral-600">Struttura uguale: cambiano solo quantità o dettagli.</p>
-      )}
-    </div>
-  )
+  return lines
 }
