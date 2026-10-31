@@ -1,7 +1,7 @@
 import { and, eq, isNotNull, sql } from 'drizzle-orm'
 import { db } from './db/client'
-import { diaryDays, workoutSessions, type Plan } from './db/schema'
-import { activePlan } from './plans'
+import { diaryDays, workoutSessions } from './db/schema'
+import { defaultTrainingKcal, profileSnapshot } from './profile'
 import type { Tx } from './stock'
 import type { DayType } from '../shared/nutrition'
 
@@ -18,15 +18,17 @@ export function trainingKcal(date: string) {
 }
 
 /**
- * Target of a day. Training days add the logged sessions' estimate when there is one,
- * otherwise the plan's fixed training delta.
+ * Kcal target of a day (null without a profile). Training days add the finished sessions'
+ * estimate, or a typical session of the profile when nothing was logged yet.
  */
-export function targetFor(plan: Plan, dayType: DayType, date: string) {
-  if (dayType !== 'allenamento') return plan.kcalTarget
-  return plan.kcalTarget + (trainingKcal(date) ?? plan.trainingKcalDelta)
+export function targetFor(dayType: DayType, date: string) {
+  const { targets } = profileSnapshot()
+  if (!targets) return null
+  if (dayType !== 'allenamento') return targets.kcalTarget
+  return Math.round(targets.kcalTarget + (trainingKcal(date) ?? defaultTrainingKcal()))
 }
 
-// Create or refresh the day row, snapshotting the active plan's target for history.
+// Create or refresh the day row, snapshotting the day's target for history.
 export function touchDay(tx: Tx, date: string, dayType?: DayType) {
   const existing = tx
     .select()
@@ -34,8 +36,7 @@ export function touchDay(tx: Tx, date: string, dayType?: DayType) {
     .where(and(eq(diaryDays.userId, USER_ID), eq(diaryDays.date, date)))
     .get()
   const type = dayType ?? existing?.dayType ?? 'normale'
-  const plan = activePlan()
-  const kcalTarget = plan ? targetFor(plan, type, date) : null
+  const kcalTarget = targetFor(type, date)
   tx.insert(diaryDays)
     .values({ userId: USER_ID, date, dayType: type, kcalTarget })
     .onConflictDoUpdate({

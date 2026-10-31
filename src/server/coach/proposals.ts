@@ -1,12 +1,11 @@
 import { and, eq, sql } from 'drizzle-orm'
 import { db } from '../db/client'
-import { aiProposals, type AiProposal } from '../db/schema'
-import { activePlan } from '../plans'
-import { profileSnapshot } from '../profile'
+import { aiProposals, userProfile, type AiProposal } from '../db/schema'
+import { profileSnapshot, serverToday } from '../profile'
 import { catalogForCoach, exercisesForCoach, userContext } from './context'
 import { CoachError, chat, coachConfig, extractJson, type ChatMessage } from './llm'
 import { NUTRITION_SYSTEM, applyNutrition, nutritionOutput, validateNutrition, type NutritionDraft } from './nutrition'
-import type { EnergyResult } from '../../shared/energy'
+import { withKcal } from '../../shared/energy'
 import type { ReviewFacts } from './review'
 import { TRAINING_SYSTEM, applyTraining, trainingOutput, validateTraining, type TrainingDraft } from './training'
 
@@ -66,10 +65,6 @@ export function buildMessages(kind: ProposalKind, request: string | null, origin
   ]
 }
 
-// Same targets with a different kcal: protein and fat stay, carbs absorb the difference.
-export function withKcal(t: EnergyResult, kcal: number): EnergyResult {
-  return { ...t, kcalTarget: kcal, carbs: Math.max(0, Math.round((kcal - t.protein * 4 - t.fat * 9) / 4)) }
-}
 
 type Outcome = { draft: NutritionDraft | TrainingDraft; explanation: string; warnings: string[] }
 
@@ -145,10 +140,23 @@ export const getProposal = (id: number) =>
   db.select().from(aiProposals).where(and(eq(aiProposals.userId, USER_ID), eq(aiProposals.id, id))).get()
 
 export function approve(p: AiProposal) {
-  const appliedId =
-    p.kind === 'piano_alimentare'
-      ? applyNutrition(p.draft as NutritionDraft, activePlan()?.trainingKcalDelta ?? 0)
-      : applyTraining(p.draft as TrainingDraft)
+  const appliedId = p.kind === 'piano_alimentare' ? applyNutrition(p.draft as NutritionDraft) : applyTraining(p.draft as TrainingDraft)
+  // A review that moved the kcal target becomes the profile's adjustment over the computed target.
+  if (p.kind === 'piano_alimentare' && p.origin === 'revisione') {
+    const { base, profile } = profileSnapshot()
+    const draft = p.draft as NutritionDraft
+    if (base && profile) {
+      const kcal = Math.round(draft.kcalTarget - base.kcalTarget)
+      db.update(userProfile)
+        .set({
+          kcalAdjustment: kcal,
+          kcalAdjustmentNote: kcal ? `Revisione del coach del ${serverToday()}: ${kcal > 0 ? '+' : ''}${kcal} kcal` : null,
+          updatedAt: sql`(unixepoch())`,
+        })
+        .where(eq(userProfile.id, profile.id))
+        .run()
+    }
+  }
   db.update(aiProposals).set({ status: 'approvata', appliedId, updatedAt: sql`(unixepoch())` }).where(eq(aiProposals.id, p.id)).run()
   return appliedId
 }

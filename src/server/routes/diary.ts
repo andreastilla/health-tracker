@@ -6,6 +6,7 @@ import { db } from '../db/client'
 import { bodyWeights, diaryDays, diaryEntries, products } from '../db/schema'
 import { activePlan, loadPlan } from '../plans'
 import { USER_ID, consume, restore } from '../stock'
+import { profileSnapshot } from '../profile'
 import { targetFor, touchDay } from '../diary'
 import { MEAL_SLOTS, macrosFor, weekdayOf, type DayType } from '../../shared/nutrition'
 
@@ -32,6 +33,14 @@ const entriesInput = z.object({
 })
 
 const mineEntry = (id: number) => and(eq(diaryEntries.userId, USER_ID), eq(diaryEntries.id, id))
+
+// The day's targets: the profile's (with any coach adjustment); extra training kcal go to carbs.
+function dayTargets(dayType: DayType, date: string) {
+  const { targets } = profileSnapshot()
+  const kcal = targetFor(dayType, date)
+  if (!targets || kcal === null) return null
+  return { kcal, protein: targets.protein, carbs: Math.round(targets.carbs + (kcal - targets.kcalTarget) / 4), fat: targets.fat }
+}
 
 const entriesOf = (date: string) =>
   db
@@ -76,12 +85,11 @@ export const diaryRoutes = new Hono()
         .all()
         .map((d) => [d.date, d]),
     )
-    const plan = activePlan()
     return c.json(
       totals.map((t) => {
         const day = days.get(t.date)
         const dayType: DayType = day?.dayType ?? 'normale'
-        return { ...t, dayType, kcalTarget: day?.kcalTarget ?? (plan ? targetFor(plan, dayType, t.date) : null) }
+        return { ...t, dayType, kcalTarget: day?.kcalTarget ?? targetFor(dayType, t.date) }
       }),
     )
   })
@@ -110,9 +118,7 @@ export const diaryRoutes = new Hono()
       date,
       dayType,
       plan,
-      target: active
-        ? { kcal: targetFor(active, dayType, date), protein: active.proteinTarget, carbs: active.carbsTarget, fat: active.fatTarget }
-        : null,
+      target: dayTargets(dayType, date),
       suggestions,
       entries: entriesOf(date),
       weight: weight ?? null,

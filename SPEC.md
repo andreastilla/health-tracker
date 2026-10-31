@@ -6,7 +6,7 @@
 
 Web app personale, self-hosted su un server di casa raggiungibile via Tailscale, per:
 
-1. definire un **piano alimentare settimanale** con un target calorico e più opzioni intercambiabili per ogni pasto;
+1. definire un **piano alimentare settimanale** con più opzioni intercambiabili per ogni pasto, costruito sul target calorico del profilo;
 2. mantenere un **catalogo prodotti** con valori nutrizionali, anche importati da barcode;
 3. tenere l'**inventario di frigo e dispensa**, aggiornato dalla spesa e scalato automaticamente quando si mangia;
 4. registrare **cosa si è mangiato davvero** e riadattare il resto della giornata dopo uno sgarro.
@@ -39,7 +39,7 @@ Tutto TypeScript, runtime **Bun**:
 | --- | --- |
 | **Prodotto** | *Cosa è* un alimento: valori per 100 g/ml, barcode, formato. |
 | **Stock** | *Quanto ne ho*: quantità presente in frigo, dispensa o freezer. |
-| **Piano** | *Cosa dovrei mangiare*: target calorico + pasti + opzioni. |
+| **Piano** | *Cosa dovrei mangiare*: pasti e opzioni (il target arriva dal profilo). |
 | **Diario** | *Cosa ho mangiato davvero*, giorno per giorno. |
 
 ## 4. Modello dati
@@ -70,10 +70,9 @@ Ogni variazione dello stock genera una riga in **stock_movements** (`product_id`
 | Campo | Note |
 | --- | --- |
 | `name` | es. "Dieta autunno" |
-| `kcal_target` | target del giorno normale |
-| `training_kcal_delta` | aggiunta nei giorni di allenamento (es. +200), default 0 |
-| `protein_target`, `carbs_target`, `fat_target` | grammi, nullable |
 | `is_active` | un solo piano attivo |
+
+Dal 2026-10-31 il piano non ha più target suoi: c'è **un solo target**, quello del profilo (§9.1).
 
 ### meal_slots
 Pasti **fissi** nell'MVP, in quest'ordine: colazione, spuntino, pranzo, merenda, cena. Sono un enum nel codice, non una tabella; diventeranno configurabili in futuro.
@@ -91,7 +90,7 @@ Suggerimento settimanale: `plan_id`, `weekday` (1–7), `meal_slot`, `meal_optio
 `date` (unique), `weight_kg`, `note` nullable. Al massimo una pesata al giorno: se ne inserisci un'altra, sovrascrive.
 
 ### diary_days
-`date`, `day_type` (`normale` \| `allenamento`), che determina il target del giorno. `kcal_target` è uno snapshot del target del piano attivo, aggiornato a ogni modifica della giornata: lo storico resta corretto anche se il piano cambia dopo.
+`date`, `day_type` (`normale` \| `allenamento`), che determina il target del giorno. `kcal_target` è uno snapshot del target del giorno (dal profilo), aggiornato a ogni modifica della giornata: lo storico resta corretto anche se il piano cambia dopo.
 
 ### diary_entries
 | Campo | Note |
@@ -116,7 +115,7 @@ Suggerimento settimanale: `plan_id`, `weekday` (1–7), `meal_slot`, `meal_optio
 6. Conferma → stock aumentato + `stock_movements` con reason `spesa`.
 
 ### 5.2 Costruzione del piano
-1. Imposta il target calorico (e l'eventuale delta per l'allenamento).
+1. Il target calorico e i macro arrivano dal profilo (§9.1): il piano non li imposta.
 2. Per ogni slot crea N opzioni, aggiungendo prodotti del catalogo con le quantità.
 3. Ogni opzione mostra kcal e macro. La vista del piano mostra il **range giornaliero** possibile (combinazione minima e massima delle opzioni) rispetto al target.
 4. Si possono duplicare opzioni.
@@ -219,8 +218,8 @@ Calcoli deterministici, mostrati con la formula:
 - macro di default: proteine in base all'obiettivo (dimagrire 2,0 · mantenere 1,6 · massa 1,8 · ricomposizione 2,2 g/kg), grassi almeno 0,8 g/kg o il 25% delle kcal, il resto carboidrati;
 - ricomposizione = deficit fisso del 10% sul fabbisogno; ritmi di default: dimagrire 0,5 kg/sett., massa 0,25 kg/sett.;
 - peso usato nei calcoli: media delle pesate nei 7 giorni fino all'ultima;
-- "Applica al piano attivo" copia target e macro nel piano attivo (o ne crea uno se non c'è);
-- delta allenamento stimato dal volume della scheda (sostituisce il valore fisso del piano quando c'è una scheda attiva).
+- **Un solo target in tutta l'app** (Oggi, Piano, settimana, coach, storico): quello calcolato dal profilo, che si aggiorna da solo quando cambiano peso o profilo. Si somma l'eventuale **aggiustamento del coach** (`kcal_adjustment` sul profilo, con la nota che lo spiega), annullabile da "Modifica profilo"; mai sotto il basale; carboidrati che assorbono la differenza.
+- Giorni di allenamento: si aggiunge la stima delle sessioni concluse; se non ce ne sono, quella di una sessione tipica del profilo (pesi per i minuti a sessione).
 
 ### 9.0 Configurazione guidata (wizard)
 Alla prima apertura (profilo vuoto) parte un percorso a passi, riapribile da Profilo: chi sei (sesso, nascita, altezza, peso di oggi, giornata tipo) → obiettivo → alimentazione (cibi esclusi, preferenze, note) → allenamento (esperienza, giorni, minuti, luoghi, attrezzatura per luogo) → cosa vuoi ottenere e infortuni → i tuoi numeri. Cinque passi, ognuno pieno ma senza scroll. Ogni passo sta in uno schermo senza scroll verticale (verificato da 375×667 in su); le scelte multiple (luoghi, attrezzatura) sono righe di chip che scorrono in orizzontale. L'ultimo passo applica i target al piano e, con un tocco, chiede al coach la prima scheda. "Salta" non lo ripropone più su quel dispositivo.
@@ -275,7 +274,7 @@ Decisioni M7:
 - **Revisione settimanale** (la lancio io, con promemoria in Oggi la domenica): legge aderenza, andamento del peso rispetto al ritmo atteso, sessioni fatte e saltate, progressione dei carichi, RPE. Propone modifiche puntuali (target, opzioni da sostituire, esercizi, volumi) come diff da approvare, con la motivazione.
 - **Chat** con il contesto dei miei dati (es. "stasera sono fuori a cena, come sistemo la giornata?", "mi fa male la spalla, cosa cambio?"): risponde e, se serve, prepara una proposta approvabile con lo stesso flusso.
 - **Fatti della revisione calcolati dal codice** (ultime due settimane complete, oggi escluso): variazione di peso settimanale (media 7 giorni vs 7 precedenti) contro quella attesa dall'obiettivo, giorni registrati, kcal e proteine medie, sessioni fatte/previste, RPE, km. Il fabbisogno reale si stima solo con ≥ 5 giorni registrati in entrambe le settimane: kcal medie − Δpeso × 7700 / 7.
-- **Adattamento del target**: solo se l'aderenza è buona (≥ 5 giorni registrati e media entro ±10% del target) e lo scarto dal ritmo atteso è ≥ 0,2 kg/settimana; correzione = scarto × 7700 / 7, al massimo ±200 kcal per revisione e mai sotto il basale. Con aderenza scarsa il target non cambia e lo dice. La bozza del piano usa il target adattato (le proteine e i grassi restano, cambiano i carboidrati).
+- **Adattamento del target**: solo se l'aderenza è buona (≥ 5 giorni registrati e media entro ±10% del target) e lo scarto dal ritmo atteso è ≥ 0,2 kg/settimana; correzione = scarto × 7700 / 7, al massimo ±200 kcal per revisione e mai sotto il basale. Con aderenza scarsa il target non cambia e lo dice. Approvando la bozza, la correzione diventa l'aggiustamento del coach nel profilo (non un numero del piano); la bozza usa il target adattato (le proteine e i grassi restano, cambiano i carboidrati).
 - La pagina della bozza mostra "Cosa cambia rispetto a ora" (target, opzioni nuove e tolte; esercizi aggiunti e tolti per giorno).
 - Promemoria in Oggi la domenica, se non c'è una revisione negli ultimi 6 giorni.
 - Chat: risposta sincrona (~2 s, ragionamento disattivato), testo semplice. Riceve contesto e fatti della revisione e le ultime 20 battute. Se serve una modifica duratura, la risposta chiude con `AZIONE: {kind, request}`: il server avvia una bozza collegata al messaggio, da approvare come le altre.

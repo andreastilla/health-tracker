@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { app } from '@/server/app'
 import { db } from '@/server/db/client'
-import { bodyWeights, diaryDays, diaryEntries, plans, products, stockItems } from '@/server/db/schema'
+import { bodyWeights, diaryDays, diaryEntries, plans, products, stockItems, userProfile } from '@/server/db/schema'
+import { profileSnapshot } from '@/server/profile'
 
 const DATE = '2026-10-26' // a Monday
 
@@ -24,6 +25,12 @@ type Day = {
 
 let pasta: number
 
+// A profile with a weigh-in, so the day has a target (maintenance, moderately active, 80 kg).
+const withProfile = () => {
+  db.insert(userProfile).values({ birthDate: '1990-01-01', sex: 'm', heightCm: 180, activityLevel: 'moderato', goal: 'mantenere', sessionMinutes: 60 }).run()
+  db.insert(bodyWeights).values({ date: '2026-10-20', weightKg: 80 }).run()
+}
+
 const shelf = (location: string) =>
   db
     .select()
@@ -38,7 +45,7 @@ beforeEach(async () => {
 })
 
 afterEach(() => {
-  for (const t of [diaryEntries, diaryDays, bodyWeights, plans, products]) db.delete(t).run()
+  for (const t of [diaryEntries, diaryDays, bodyWeights, plans, products, userProfile]) db.delete(t).run()
 })
 
 describe('diary API', () => {
@@ -97,19 +104,22 @@ describe('diary API', () => {
   })
 
   test('day view: target follows day type, suggestion from the weekday schedule', async () => {
-    const plan = await json<{ id: number }>(req('POST', '/plans', { name: 'P', kcalTarget: 2000, trainingKcalDelta: 300 }))
+    withProfile()
+    const base = profileSnapshot().targets!.kcalTarget
+    const plan = await json<{ id: number }>(req('POST', '/plans', { name: 'P' }))
     const opt = await json<{ id: number }>(req('POST', `/plans/${plan.id}/options`, { mealSlot: 'pranzo', name: 'A' }))
     await req('PUT', `/plans/${plan.id}/schedule`, { weekday: 1, mealSlot: 'pranzo', mealOptionId: opt.id })
 
     let day = await json<Day>(req('GET', `/diary/day/${DATE}`))
-    expect(day.target?.kcal).toBe(2000)
+    expect(day.target?.kcal).toBe(base)
     expect(day.suggestions.pranzo).toBe(opt.id)
     expect(day.suggestions.cena).toBeNull()
 
     await req('PUT', `/diary/day/${DATE}/type`, { dayType: 'allenamento' })
     day = await json<Day>(req('GET', `/diary/day/${DATE}`))
-    expect(day).toMatchObject({ dayType: 'allenamento', target: { kcal: 2300 } })
-    expect(db.select().from(diaryDays).get()?.kcalTarget).toBe(2300)
+    // No session logged: a typical one of the profile (60' of weights at 80 kg = 320 kcal).
+    expect(day).toMatchObject({ dayType: 'allenamento', target: { kcal: base + 320 } })
+    expect(db.select().from(diaryDays).get()?.kcalTarget).toBe(base + 320)
 
     // Tuesday has no suggestion.
     expect((await json<Day>(req('GET', '/diary/day/2026-10-27'))).suggestions.pranzo).toBeNull()
@@ -142,7 +152,8 @@ describe('weights API', () => {
 
 describe('history API', () => {
   test('sums per day with the snapshotted target', async () => {
-    await req('POST', '/plans', { name: 'P', kcalTarget: 2000 })
+    withProfile()
+    const base = profileSnapshot().targets!.kcalTarget
     await req('POST', `/diary/day/${DATE}/entries`, {
       mealSlot: 'pranzo',
       items: [
@@ -151,16 +162,15 @@ describe('history API', () => {
       ],
     })
     await req('POST', '/diary/day/2026-10-28/entries', { mealSlot: 'cena', items: [{ kind: 'quick', label: 'Pizza', kcal: 900 }] })
-    // Plan changes later: the snapshot keeps the old target for past days.
-    const plans = await json<{ id: number }[]>(req('GET', '/plans'))
-    await req('PUT', `/plans/${plans[0]!.id}`, { name: 'P', kcalTarget: 1800 })
+    // The target changes later (goal switched): past days keep the target they had.
+    db.update(userProfile).set({ goal: 'dimagrire' }).run()
+    expect(profileSnapshot().targets!.kcalTarget).not.toBe(base)
 
     const history = await json<{ date: string; kcal: number; protein: number; kcalTarget: number }[]>(
       req('GET', `/diary/history?from=${DATE}&to=2026-11-01`),
     )
     expect(history).toEqual([
-      expect.objectContaining({ date: DATE, kcal: 600, protein: 16, kcalTarget: 2000 }),
-      expect.objectContaining({ date: '2026-10-28', kcal: 900, kcalTarget: 2000 }),
+      expect.objectContaining({ date: DATE, kcal: 600, protein: 16, kcalTarget: base }),
+      expect.objectContaining({ date: '2026-10-28', kcal: 900, kcalTarget: base }),
     ])
-  })
-})
+  })})

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { app } from '@/server/app'
 import { db } from '@/server/db/client'
-import { bodyWeights, diaryDays, exercises, plans, trainingPrograms, workoutSessions } from '@/server/db/schema'
+import { bodyWeights, diaryDays, exercises, plans, trainingPrograms, userProfile, workoutSessions } from '@/server/db/schema'
+import { profileSnapshot } from '@/server/profile'
 import { oneRepMax, pace, progression, sessionKcal } from '@/shared/training'
 import { eq } from 'drizzle-orm'
 
@@ -16,7 +17,7 @@ const json = async <T,>(r: Response | Promise<Response>) => (await (await r).jso
 const exId = (name: string) => db.select().from(exercises).where(eq(exercises.name, name)).get()!.id
 
 afterEach(() => {
-  for (const t of [workoutSessions, trainingPrograms, diaryDays, bodyWeights, plans]) db.delete(t).run()
+  for (const t of [workoutSessions, trainingPrograms, diaryDays, bodyWeights, plans, userProfile]) db.delete(t).run()
 })
 
 describe('training rules', () => {
@@ -88,7 +89,8 @@ describe('training API', () => {
 
   test('session: sets, last time + suggestion, finish estimates kcal and marks a training day', async () => {
     db.insert(bodyWeights).values({ date: '2026-10-20', weightKg: 80 }).run()
-    await req('POST', '/plans', { name: 'P', kcalTarget: 2000, trainingKcalDelta: 200 })
+    db.insert(userProfile).values({ birthDate: '1990-01-01', sex: 'm', heightCm: 180, sessionMinutes: 60 }).run()
+    const base = profileSnapshot().targets!.kcalTarget
     const squat = exId('Squat con bilanciere')
     const prog = await json<{ id: number }>(
       req('POST', '/training/programs', { name: 'P', days: [{ name: 'Gambe', exercises: [{ exerciseId: squat, sets: 2, repsMin: 5, repsMax: 8 }] }] }),
@@ -98,14 +100,14 @@ describe('training API', () => {
     const s1 = await json<{ id: number }>(req('POST', '/training/sessions', { date: '2026-10-26', programDayId: dayId }))
     for (const reps of [8, 8]) await req('POST', `/training/sessions/${s1.id}/sets`, { exerciseId: squat, reps, loadKg: 100 })
 
-    // Before finishing: training day with the plan's fixed delta.
+    // Before finishing: training day with a typical session of the profile (60' of weights at 80 kg = 320).
     type Day = { dayType: string; target: { kcal: number } }
-    expect(await json<Day>(req('GET', '/diary/day/2026-10-26'))).toMatchObject({ dayType: 'allenamento', target: { kcal: 2200 } })
+    expect(await json<Day>(req('GET', '/diary/day/2026-10-26'))).toMatchObject({ dayType: 'allenamento', target: { kcal: base + 320 } })
 
     const done = await json<{ kcalEst: number }>(req('POST', `/training/sessions/${s1.id}/finish`, { durationMin: 45, rpe: 8 }))
     expect(done.kcalEst).toBe(240)
-    // The estimate replaces the fixed delta.
-    expect((await json<Day>(req('GET', '/diary/day/2026-10-26'))).target.kcal).toBe(2240)
+    // The session's own estimate replaces the typical one.
+    expect((await json<Day>(req('GET', '/diary/day/2026-10-26'))).target.kcal).toBe(base + 240)
 
     const s2 = await json<{ id: number }>(req('POST', '/training/sessions', { date: '2026-10-29', programDayId: dayId }))
     type View = { items: { exercise: { name: string }; last: { date: string } | null; suggestion: { loadKg: number } | null }[] }
@@ -131,7 +133,6 @@ describe('training API', () => {
 })
 
 import { alternativesFor, levelMinutes, resolveExercise } from '@/shared/training'
-import { userProfile } from '@/server/db/schema'
 
 describe('versions, places and alternatives', () => {
   test('level budgets from the minutes of a normal session', () => {

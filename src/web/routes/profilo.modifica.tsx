@@ -5,7 +5,7 @@ import { ACTIVITY, ACTIVITY_LEVELS, DEFAULT_RATE, GOALS, GOAL_LABELS, plausibleB
 import { todayISO } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
 import { EquipmentByPlaceInput } from '@/web/components/EquipmentByPlace'
-import { EXPERIENCE_LABELS, PLACES, useProfile, useSaveProfile, type ProfileInput, type ProfileSnapshot } from '@/web/lib/profile'
+import { EXPERIENCE_LABELS, PLACES, useProfile, useResetAdjustment, useSaveProfile, type ProfileInput, type ProfileSnapshot } from '@/web/lib/profile'
 
 export const Route = createFileRoute('/profilo/modifica')({ component: EditProfile })
 
@@ -20,6 +20,7 @@ function EditProfile() {
         ← Profilo
       </Link>
       <h1>Modifica profilo</h1>
+      {data.adjustment.kcal !== 0 && <AdjustmentNotice kcal={data.adjustment.kcal} note={data.adjustment.note} />}
       <ProfileForm snap={data} save={save} onSaved={() => navigate({ to: '/profilo' })} />
     </section>
   )
@@ -178,5 +179,22 @@ function ProfileForm({ snap, save, onSaved }: { snap: ProfileSnapshot; save: Ret
         Salva profilo
       </Button>
     </form>
+  )
+}
+
+// The coach's correction over the computed target, and the way back.
+function AdjustmentNotice({ kcal, note }: { kcal: number; note: string | null }) {
+  const reset = useResetAdjustment()
+  return (
+    <div className="space-y-2 rounded-2xl bg-neutral-50 p-4 text-sm">
+      <p>
+        Il target include <b>{kcal > 0 ? '+' : ''}{kcal} kcal</b> decise dalla revisione del coach.
+      </p>
+      {note && <p className="text-xs text-neutral-500">{note}</p>}
+      {reset.error && <p className="text-red-600">{reset.error.message}</p>}
+      <Button variant="secondary" className="w-full" disabled={reset.isPending} onClick={() => reset.mutate()}>
+        Torna al target calcolato
+      </Button>
+    </div>
   )
 }

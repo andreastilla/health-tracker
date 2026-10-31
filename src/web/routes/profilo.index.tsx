@@ -4,7 +4,7 @@ import { Button, Kicker } from '@/web/components/ui'
 import { ACTIVITY, GOAL_LABELS, ageOn } from '@/shared/energy'
 import { PLACE_LABELS, levelMinutes, type Place } from '@/shared/training'
 import { todayISO } from '@/web/lib/diary'
-import { EXPERIENCE_LABELS, useApplyTargets, useProfile, type ProfileSnapshot } from '@/web/lib/profile'
+import { EXPERIENCE_LABELS, useProfile, type ProfileSnapshot } from '@/web/lib/profile'
 
 export const Route = createFileRoute('/profilo/')({ component: ProfileView })
 
@@ -85,8 +85,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 function Targets({ snap }: { snap: ProfileSnapshot }) {
-  const apply = useApplyTargets()
-  const { targets, weight, profile } = snap
+  const { targets, base, weight, profile, adjustment } = snap
 
   if (!profile)
     return (
@@ -94,7 +93,7 @@ function Targets({ snap }: { snap: ProfileSnapshot }) {
         Prima volta? <b>Fai la configurazione guidata</b>: 2 minuti per profilo, obiettivo e target →
       </Link>
     )
-  if (!targets || !weight)
+  if (!targets || !base || !weight)
     return (
       <p className="rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">
         Manca il peso: registralo in{' '}
@@ -113,6 +112,12 @@ function Targets({ snap }: { snap: ProfileSnapshot }) {
         <Num label="Fabbisogno" value={targets.tdee} />
         <Num label="Target" value={targets.kcalTarget} strong />
       </div>
+      {adjustment.kcal !== 0 && (
+        <p className="text-center text-xs text-neutral-500">
+          Calcolato {base.kcalTarget} kcal, {adjustment.kcal > 0 ? '+' : ''}
+          {adjustment.kcal} dalla revisione del coach
+        </p>
+      )}
       <p className="text-center text-sm">
         Proteine <b>{targets.protein} g</b> · Carboidrati <b>{targets.carbs} g</b> · Grassi <b>{targets.fat} g</b>
       </p>
@@ -124,8 +129,8 @@ function Targets({ snap }: { snap: ProfileSnapshot }) {
           </li>
           <li>Basale con Mifflin-St Jeor: {targets.bmr} kcal.</li>
           <li>
-            Fabbisogno = basale × {factor} (attività fuori dall'allenamento) = {targets.tdee} kcal. Nei giorni di allenamento si aggiunge il delta del
-            piano.
+            Fabbisogno = basale × {factor} (attività fuori dall'allenamento) = {targets.tdee} kcal. Nei giorni di allenamento si aggiunge la
+            stima della sessione.
           </li>
           <li>
             {targets.dailyDelta === 0
@@ -133,6 +138,8 @@ function Targets({ snap }: { snap: ProfileSnapshot }) {
               : `${targets.dailyDelta < 0 ? 'Deficit' : 'Surplus'} di ${Math.abs(targets.dailyDelta)} kcal/giorno ≈ ${targets.rateKgPerWeek.toLocaleString('it-IT')} kg a settimana (7700 kcal per kg).`}
           </li>
           <li>Proteine in g per kg di peso secondo l'obiettivo, grassi almeno 0,8 g/kg o il 25% delle kcal, il resto carboidrati.</li>
+          <li>Questo è il target usato in tutta l'app (Oggi, Piano, Coach) e si aggiorna da solo quando cambiano peso o profilo.</li>
+          {adjustment.note && <li>{adjustment.note}.</li>}
         </ul>
       </details>
       {targets.warnings.map((w) => (
@@ -140,11 +147,6 @@ function Targets({ snap }: { snap: ProfileSnapshot }) {
           {w}
         </p>
       ))}
-      {apply.isSuccess && <p className="text-sm text-accent-700">{apply.data.created ? 'Creato un piano con questi target.' : 'Target applicati al piano attivo.'}</p>}
-      {apply.error && <p className="text-sm text-red-600">{apply.error.message}</p>}
-      <Button className="w-full" variant="secondary" disabled={apply.isPending} onClick={() => apply.mutate()}>
-        Applica al piano attivo
-      </Button>
     </div>
   )
 }

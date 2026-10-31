@@ -15,6 +15,7 @@ Single-user self-hosted health app. Spec and milestones: `SPEC.md` (Italian) —
 - Schema change → edit `schema.ts`, then `bun run db:generate`; commit the migration.
 - Every table carries `user_id` (future multi-user), even though there's one user today.
 - Nutrition values are stored per 100 g/ml; diary entries snapshot kcal/macros at insert time.
+- One daily target: `profileSnapshot()` (`server/profile.ts`) = computed from profile + weight, plus the coach's `kcalAdjustment`. Plans carry no targets; never add a second source.
 - Tests in `tests/`, run against an in-memory SQLite (`tests/setup.ts` sets `DB_PATH=:memory:`); mock `fetch` for Open Food Facts.
 - `label-reader.ts`: nutrition-label OCR via Regolo (`REGOLO_*` in `.env`). Keep `enable_thinking: false` — same accuracy, ~15x faster. Re-benchmark on real label photos before switching model.
 - OFF quirk: always request `quantity` in `fields`, otherwise `product_quantity` can be dropped when `nutriments` is requested.

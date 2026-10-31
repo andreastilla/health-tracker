@@ -100,10 +100,10 @@ function Day({ day }: { day: DayView }) {
         <div className="space-y-3 rounded-3xl bg-neutral-50 p-5">
           <Metric value={Math.round(eaten.kcal)} label="Kcal mangiate" size="lg" />
           <p className="text-sm text-neutral-600">
-            <Link to="/piano" className="font-semibold text-accent-700">
-              Crea un piano
+            <Link to="/profilo" className="font-semibold text-accent-700">
+              Completa il profilo e pesati
             </Link>{' '}
-            per avere target e suggerimenti.
+            per avere il tuo target.
           </p>
         </div>
       )}

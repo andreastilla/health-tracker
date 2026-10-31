@@ -7,7 +7,7 @@ import { todayISO, useSaveWeight } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
 import { useRequestProposal } from '@/web/lib/coach'
 import { EquipmentByPlaceInput } from '@/web/components/EquipmentByPlace'
-import { EXPERIENCE_LABELS, ONBOARDING_SKIPPED, PLACES, useApplyTargets, useProfile, useSaveProfile, type EquipmentByPlace, type ProfileInput, type ProfileSnapshot } from '@/web/lib/profile'
+import { EXPERIENCE_LABELS, ONBOARDING_SKIPPED, PLACES, useProfile, useSaveProfile, type EquipmentByPlace, type ProfileInput, type ProfileSnapshot } from '@/web/lib/profile'
 import { levelMinutes } from '@/shared/training'
 
 export const Route = createFileRoute('/benvenuto')({ component: Onboarding })
@@ -327,16 +327,12 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
 // Last step: the computed targets, then hand off to the plan and the coach.
 function Done({ snap }: { snap: ProfileSnapshot }) {
   const navigate = useNavigate()
-  const apply = useApplyTargets()
   const ask = useRequestProposal()
   const t = snap.targets
   if (!t) return <p className="text-sm text-neutral-600">Profilo salvato. Manca il peso per calcolare i target.</p>
 
-  // One tap: targets into the plan, then the coach drafts a training program.
-  const start = () =>
-    apply.mutate(undefined, {
-      onSuccess: () => ask.mutate({ kind: 'scheda', request: null }, { onSuccess: (p) => navigate({ to: '/coach/$id', params: { id: String(p.id) } }) }),
-    })
+  // The targets are already live (they come from the profile): one tap asks the coach for a program.
+  const start = () => ask.mutate({ kind: 'scheda', request: null }, { onSuccess: (p) => navigate({ to: '/coach/$id', params: { id: String(p.id) } }) })
 
   return (
     <>
@@ -356,19 +352,14 @@ function Done({ snap }: { snap: ProfileSnapshot }) {
       ))}
       <div className="space-y-2 rounded-xl bg-accent-50 p-4 text-sm text-accent-900">
         <p className="font-semibold">Prossimo passo</p>
-        <p>Applico questi target al tuo piano e chiedo al coach una scheda di allenamento su misura. In 1–2 minuti avrai una bozza da approvare.</p>
+        <p>Questi target sono già attivi in tutta l'app. Ora chiedo al coach una scheda di allenamento su misura: in 1–2 minuti avrai una bozza da approvare.</p>
       </div>
-      {(apply.error || ask.error) && <p className="text-sm text-red-600">{(apply.error ?? ask.error)!.message}</p>}
-      <Button className="w-full py-3 text-base" disabled={apply.isPending || ask.isPending} onClick={start}>
+      {ask.error && <p className="text-sm text-red-600">{ask.error.message}</p>}
+      <Button className="w-full py-3 text-base" disabled={ask.isPending} onClick={start}>
         Crea la mia scheda con il coach
       </Button>
-      <Button
-        variant="secondary"
-        className="w-full"
-        disabled={apply.isPending}
-        onClick={() => apply.mutate(undefined, { onSuccess: () => navigate({ to: '/progressi' }) })}
-      >
-        Solo i target, vado all'app
+      <Button variant="secondary" className="w-full" onClick={() => navigate({ to: '/progressi' })}>
+        Più tardi, vado all'app
       </Button>
     </>
   )

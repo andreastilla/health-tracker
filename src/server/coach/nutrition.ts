@@ -163,22 +163,14 @@ export function validateNutrition(out: NutritionOutput, targets: EnergyResult, e
   return { draft, problems, warnings }
 }
 
-// Approve: the draft becomes the active plan (the previous one is kept, inactive).
-export function applyNutrition(d: NutritionDraft, trainingKcalDelta: number) {
+// Approve: the draft becomes the active plan (the previous one is kept, inactive). Targets are not
+// copied: they live in the profile (see profileSnapshot).
+export function applyNutrition(d: NutritionDraft) {
   return db.transaction((tx) => {
     tx.update(plans).set({ isActive: false }).where(eq(plans.userId, USER_ID)).run()
     const plan = tx
       .insert(plans)
-      .values({
-        userId: USER_ID,
-        name: d.name,
-        kcalTarget: d.kcalTarget,
-        trainingKcalDelta,
-        proteinTarget: d.protein,
-        carbsTarget: d.carbs,
-        fatTarget: d.fat,
-        isActive: true,
-      })
+      .values({ userId: USER_ID, name: d.name, isActive: true })
       .returning()
       .get()
     const optionIds = d.options.map((o) => {

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { PlanForm } from '@/web/components/PlanForm'
 import { Button, Macros } from '@/web/components/ui'
 import { SLOT_LABELS, dailyRange } from '@/shared/nutrition'
+import { useProfile } from '@/web/lib/profile'
 import { useActivatePlan, useActivePlan, useCreateOption, useDeletePlan, usePlans, useSavePlan, type FullPlan } from '@/web/lib/plans'
 
 export const Route = createFileRoute('/piano/')({ component: PlanPage })
@@ -36,21 +37,27 @@ function ActivePlan({ full, onNew }: { full: FullPlan; onNew: () => void }) {
   const [editing, setEditing] = useState(false)
   const save = useSavePlan(plan.id)
   const remove = useDeletePlan()
+  const targets = useProfile().data?.targets
   const range = dailyRange(slots.map((s) => ({ slot: s.slot, options: s.options.map((o) => ({ id: o.id, kcal: o.totals.kcal })) })))
-  const inRange = range.min <= plan.kcalTarget && plan.kcalTarget <= range.max
+  const inRange = !targets || (range.min <= targets.kcalTarget && targets.kcalTarget <= range.max)
 
   return (
     <section className="space-y-5">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="truncate">{plan.name}</h1>
-          <p className="text-sm text-neutral-500">
-            {plan.kcalTarget} kcal
-            {plan.trainingKcalDelta ? ` · allenamento +${plan.trainingKcalDelta}` : ''}
-            {plan.proteinTarget ? ` · P ${plan.proteinTarget}` : ''}
-            {plan.carbsTarget ? ` · C ${plan.carbsTarget}` : ''}
-            {plan.fatTarget ? ` · G ${plan.fatTarget}` : ''}
-          </p>
+          {targets ? (
+            <p className="text-sm text-neutral-500">
+              Target {targets.kcalTarget} kcal · P {targets.protein} · C {targets.carbs} · G {targets.fat}{' '}
+              <Link to="/profilo" className="text-accent-700">
+                dal profilo
+              </Link>
+            </p>
+          ) : (
+            <Link to="/benvenuto" className="text-sm text-accent-700">
+              Completa il profilo per avere il target
+            </Link>
+          )}
         </div>
         {!editing && (
           <button type="button" className="shrink-0 text-sm text-accent-700" onClick={() => setEditing(true)}>
@@ -159,7 +166,7 @@ function OtherPlans({ activeId, onNew }: { activeId: number; onNew: () => void }
           {others.map((p) => (
             <li key={p.id} className="flex items-center justify-between py-2">
               <span>
-                {p.name} <span className="text-neutral-400">· {p.kcalTarget} kcal</span>
+                {p.name}
               </span>
               <button type="button" className="text-accent-700" disabled={activate.isPending} onClick={() => activate.mutate(p.id)}>
                 Attiva

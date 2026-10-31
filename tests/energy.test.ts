@@ -75,27 +75,33 @@ afterEach(() => {
 })
 
 describe('profile API', () => {
-  test('targets appear once profile and a weigh-in exist, then apply to a new plan', async () => {
+  test('targets appear once profile and a weigh-in exist; a coach adjustment shifts them until reset', async () => {
     expect((await req('PUT', '', profile)).status).toBe(200)
-    let snap = (await (await req('GET', '')).json()) as { targets: unknown; profile: { equipmentByPlace: { casa: string[] } } }
+    type Snap = { targets: { kcalTarget: number; carbs: number } | null; base: { kcalTarget: number; carbs: number } | null; weight: { weightKg: number } | null; profile: { equipmentByPlace: { casa: string[] } }; adjustment: { kcal: number } }
+    let snap = (await (await req('GET', '')).json()) as Snap
     expect(snap.targets).toBeNull()
     expect(snap.profile.equipmentByPlace.casa).toEqual(['bilanciere', 'manubri'])
-    expect((await req('POST', '/apply-targets')).status).toBe(400)
 
     db.insert(bodyWeights).values([
       { date: '2026-10-20', weightKg: 90 },
       { date: '2026-10-29', weightKg: 80.4 },
       { date: '2026-10-30', weightKg: 79.6 },
     ]).run()
-    snap = (await (await req('GET', '')).json()) as { targets: { kcalTarget: number }; weight: { weightKg: number } } & typeof snap
+    snap = (await (await req('GET', '')).json()) as Snap
     // Only weigh-ins within 7 days of the latest one count.
-    expect((snap as unknown as { weight: { weightKg: number } }).weight.weightKg).toBe(80)
+    expect(snap.weight!.weightKg).toBe(80)
+    expect(snap.targets).toEqual(snap.base)
 
-    const applied = (await (await req('POST', '/apply-targets')).json()) as { created: boolean }
-    expect(applied.created).toBe(true)
-    const plan = db.select().from(plans).get()!
-    expect(plan.isActive).toBe(true)
-    expect(plan.kcalTarget).toBe((snap.targets as { kcalTarget: number }).kcalTarget)
+    // An approved review stores a correction: targets move, carbs absorb it, the base stays.
+    db.update(userProfile).set({ kcalAdjustment: -150, kcalAdjustmentNote: 'Revisione' }).run()
+    snap = (await (await req('GET', '')).json()) as Snap
+    expect(snap.targets!.kcalTarget).toBe(snap.base!.kcalTarget - 150)
+    expect(snap.targets!.carbs).toBe(Math.round(snap.base!.carbs - 150 / 4))
+    expect(snap.adjustment.kcal).toBe(-150)
+
+    snap = (await (await req('DELETE', '/adjustment')).json()) as Snap
+    expect(snap.targets).toEqual(snap.base)
+    expect(snap.adjustment.kcal).toBe(0)
   })
 
   test('validation', async () => {

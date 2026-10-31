@@ -9,14 +9,8 @@ import { MEAL_SLOTS } from '../../shared/nutrition'
 
 const nonNeg = z.number().min(0)
 
-const planInput = z.object({
-  name: z.string().trim().min(1),
-  kcalTarget: z.number().positive(),
-  trainingKcalDelta: z.number().default(0),
-  proteinTarget: nonNeg.nullish(),
-  carbsTarget: nonNeg.nullish(),
-  fatTarget: nonNeg.nullish(),
-})
+// A plan is the menu (options and weekly suggestions); the targets come from the profile.
+const planInput = z.object({ name: z.string().trim().min(1) })
 
 const optionInput = z.object({ mealSlot: z.enum(MEAL_SLOTS), name: z.string().trim().min(1) })
 const itemsInput = z.object({

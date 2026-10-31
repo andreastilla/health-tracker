@@ -3,6 +3,7 @@ import { SLOT_LABELS, type MealSlot } from '@/shared/nutrition'
 import { Button, Macros } from '@/web/components/ui'
 import { KIND_LABELS, STATUS_LABELS, useApprove, useDiscard, useProposal, type NutritionDraft, type Proposal, type TrainingDraft } from '@/web/lib/coach'
 import { WEEKDAYS, useActivePlan } from '@/web/lib/plans'
+import { useProfile } from '@/web/lib/profile'
 import { todayISO } from '@/web/lib/diary'
 import { targetLabel, useExercises, useTrainingToday } from '@/web/lib/training'
 import { LEVELS, levelRangeLabel } from '@/shared/training'
@@ -103,7 +104,7 @@ function NutritionView({ d }: { d: NutritionDraft }) {
       <div className="rounded-2xl bg-neutral-50 p-4 text-sm">
         <p className="font-semibold">{d.name}</p>
         <p className="text-neutral-600">
-          Target {d.kcalTarget} kcal · P {d.protein} · C {d.carbs} · G {d.fat} g (calcolati dall'app)
+          Pasti costruiti su {d.kcalTarget} kcal · P {d.protein} · C {d.carbs} · G {d.fat} g
         </p>
       </div>
       {d.slots.map((slot) => (
@@ -200,6 +201,7 @@ function Sent({ p }: { p: Proposal }) {
 // What approving would change, compared with what is active now.
 function Changes({ p }: { p: Proposal }) {
   const plan = useActivePlan()
+  const targets = useProfile().data?.targets
   const training = useTrainingToday(todayISO())
   const { data: catalog } = useExercises('')
   const name = (id: number) => catalog?.find((e) => e.id === id)?.name ?? `#${id}`
@@ -209,8 +211,7 @@ function Changes({ p }: { p: Proposal }) {
     const cur = plan.data
     if (!cur) return null
     const d = p.draft as NutritionDraft
-    if (cur.plan.kcalTarget !== d.kcalTarget) lines.push(`Target: ${cur.plan.kcalTarget} → ${d.kcalTarget} kcal`)
-    if (cur.plan.proteinTarget !== d.protein) lines.push(`Proteine: ${cur.plan.proteinTarget ?? '—'} → ${d.protein} g`)
+    if (targets && targets.kcalTarget !== d.kcalTarget) lines.push(`Target: ${targets.kcalTarget} → ${d.kcalTarget} kcal (diventa l'aggiustamento del coach nel profilo)`)
     const before = new Set(cur.slots.flatMap((s) => s.options.map((o) => o.name)))
     const after = new Set(d.options.map((o) => o.name))
     const added = [...after].filter((n) => !before.has(n))

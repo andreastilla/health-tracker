@@ -53,8 +53,6 @@ export const mondayOf = (date: string) => addDays(date, 1 - weekdayOf(date))
 
 export type DayType = 'normale' | 'allenamento'
 
-export const dayTarget = (plan: { kcalTarget: number; trainingKcalDelta: number }, dayType: DayType) =>
-  plan.kcalTarget + (dayType === 'allenamento' ? plan.trainingKcalDelta : 0)
 
 type SlotOptions = { slot: MealSlot; options: { id: number; kcal: number }[] }
 

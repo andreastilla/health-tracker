@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { MEAL_SLOTS, SLOT_LABELS } from '@/shared/nutrition'
 import { WEEKDAYS, useActivePlan, useSetCell, type FullPlan } from '@/web/lib/plans'
+import { useProfile } from '@/web/lib/profile'
 
 export const Route = createFileRoute('/piano/settimana')({ component: WeekPage })
 
@@ -15,6 +16,7 @@ function WeekPage() {
 function WeekGrid({ full }: { full: FullPlan }) {
   const { plan, slots, schedule } = full
   const setCell = useSetCell(plan.id)
+  const target = useProfile().data?.targets?.kcalTarget ?? null
   const optionsOf = (slot: string) => slots.find((s) => s.slot === slot)?.options ?? []
   const cell = (weekday: number, slot: string) => schedule.find((c) => c.weekday === weekday && c.mealSlot === slot)?.mealOptionId
 
@@ -33,15 +35,15 @@ function WeekGrid({ full }: { full: FullPlan }) {
           const id = cell(weekday, slot)
           return sum + (optionsOf(slot).find((o) => o.id === id)?.totals.kcal ?? 0)
         }, 0)
-        const delta = Math.round(total - plan.kcalTarget)
+        const delta = target === null ? 0 : Math.round(total - target)
         return (
           <div key={weekday} className="space-y-2 rounded-2xl bg-neutral-50 p-4">
             <div className="flex items-baseline justify-between">
               <h2 className="font-semibold">{label}</h2>
               <span className="text-sm">
-                <b>{Math.round(total)}</b> / {plan.kcalTarget} kcal{' '}
-                {total > 0 && (
-                  <span className={Math.abs(delta) <= plan.kcalTarget * 0.05 ? 'text-accent-700' : 'text-amber-600'}>
+                <b>{Math.round(total)}</b>{target !== null ? ` / ${target}` : ''} kcal{' '}
+                {total > 0 && target !== null && (
+                  <span className={Math.abs(delta) <= (target ?? 0) * 0.05 ? 'text-accent-700' : 'text-amber-600'}>
                     ({delta > 0 ? '+' : ''}
                     {delta})
                   </span>

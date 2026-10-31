@@ -1,11 +1,10 @@
 import { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
-import { and, eq, sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { db } from '../db/client'
-import { EXPERIENCE, TRAINING_PLACES, plans, userProfile } from '../db/schema'
+import { EXPERIENCE, TRAINING_PLACES, userProfile } from '../db/schema'
 import { ACTIVITY_LEVELS, GOALS, plausibleBirthDate } from '../../shared/energy'
-import { activePlan } from '../plans'
 import { profileSnapshot, serverToday } from '../profile'
 
 const USER_ID = 1
@@ -44,28 +43,11 @@ export const profileRoutes = new Hono()
       .run()
     return c.json(profileSnapshot(), 200)
   })
-  // Copy the computed targets into the active plan, or start a plan from them.
-  .post('/apply-targets', (c) => {
-    const { targets } = profileSnapshot()
-    if (!targets) return c.json({ error: 'profile_incomplete' }, 400)
-    const values = {
-      kcalTarget: targets.kcalTarget,
-      proteinTarget: targets.protein,
-      carbsTarget: targets.carbs,
-      fatTarget: targets.fat,
-    }
-    const active = activePlan()
-    if (active) {
-      db.update(plans)
-        .set({ ...values, updatedAt: sql`(unixepoch())` })
-        .where(and(eq(plans.userId, USER_ID), eq(plans.id, active.id)))
-        .run()
-      return c.json({ planId: active.id, created: false }, 200)
-    }
-    const row = db
-      .insert(plans)
-      .values({ ...values, userId: USER_ID, name: 'Piano dal profilo', isActive: true })
-      .returning()
-      .get()
-    return c.json({ planId: row.id, created: true }, 200)
+  // Drop the coach's correction: back to the computed target.
+  .delete('/adjustment', (c) => {
+    db.update(userProfile)
+      .set({ kcalAdjustment: 0, kcalAdjustmentNote: null, updatedAt: sql`(unixepoch())` })
+      .where(eq(userProfile.userId, USER_ID))
+      .run()
+    return c.json(profileSnapshot(), 200)
   })

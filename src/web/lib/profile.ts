@@ -34,15 +34,20 @@ export function useSaveProfile() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (json: ProfileInput) => unwrap(await api.profile.$put({ json })),
-    onSuccess: (snap) => qc.setQueryData(['profile'], snap),
+    onSuccess: (snap) => {
+      qc.setQueryData(['profile'], snap)
+      // Targets changed: every screen that shows them must refresh.
+      return Promise.all(['day', 'plans', 'progress', 'history'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
+    },
   })
 }
 
-export function useApplyTargets() {
+// Back to the computed target, dropping the coach's correction.
+export function useResetAdjustment() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async () => unwrap(await api.profile['apply-targets'].$post()),
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['plans'] }), qc.invalidateQueries({ queryKey: ['day'] })]),
+    mutationFn: async () => unwrap(await api.profile.adjustment.$delete()),
+    onSuccess: () => Promise.all(['profile', 'day', 'plans', 'progress'].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
   })
 }
 

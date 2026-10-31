@@ -2,7 +2,8 @@ import { and, desc, eq, gte } from 'drizzle-orm'
 import { db } from './db/client'
 import { bodyWeights, userProfile } from './db/schema'
 import { addDays } from '../shared/nutrition'
-import { energyTargets } from '../shared/energy'
+import { energyTargets, withKcal } from '../shared/energy'
+import { sessionKcal } from '../shared/training'
 
 const USER_ID = 1
 
@@ -30,9 +31,23 @@ export function currentWeight() {
 }
 
 // Profile + weight + computed targets: the shared "who am I" used by the profile screen and the coach.
+/**
+ * The single source of the daily targets: computed from profile and weight (`base`), plus the
+ * correction an approved coach review may have set (`targets` = what every screen uses).
+ * Never below the basal metabolic rate.
+ */
 export function profileSnapshot(today = serverToday()) {
   const profile = getProfile()
   const weight = currentWeight()
-  const targets = profile && weight ? energyTargets({ ...profile, weightKg: weight.weightKg }, today) : null
-  return { profile, weight, targets }
+  const base = profile && weight ? energyTargets({ ...profile, weightKg: weight.weightKg }, today) : null
+  const adjustment = profile?.kcalAdjustment ?? 0
+  const targets = base && adjustment ? withKcal(base, Math.max(base.bmr, base.kcalTarget + adjustment)) : base
+  return { profile, weight, base, targets, adjustment: { kcal: adjustment, note: profile?.kcalAdjustmentNote ?? null } }
+}
+
+// Extra kcal of a training day when no finished session gives an estimate: a typical session of the profile.
+export function defaultTrainingKcal() {
+  const profile = getProfile()
+  const weight = currentWeight()
+  return profile && weight ? sessionKcal('pesi', profile.sessionMinutes, weight.weightKg) : 0
 }

@@ -133,3 +133,8 @@ export function energyTargets(p: EnergyInput, today: string): EnergyResult {
     warnings,
   }
 }
+
+// Same targets with a different kcal: protein and fat stay, carbs absorb the difference.
+export function withKcal(t: EnergyResult, kcal: number): EnergyResult {
+  return { ...t, kcalTarget: kcal, carbs: Math.max(0, Math.round((kcal - t.protein * 4 - t.fat * 9) / 4)) }
+}

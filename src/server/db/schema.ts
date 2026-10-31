@@ -87,12 +87,6 @@ export const plans = sqliteTable('plans', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   userId: userId(),
   name: text('name').notNull(),
-  kcalTarget: real('kcal_target').notNull(),
-  // Added on training days.
-  trainingKcalDelta: real('training_kcal_delta').notNull().default(0),
-  proteinTarget: real('protein_target'),
-  carbsTarget: real('carbs_target'),
-  fatTarget: real('fat_target'),
   // At most one active plan per user, enforced by the API.
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(false),
   ...timestamps(),
@@ -235,6 +229,9 @@ export const userProfile = sqliteTable('user_profile', {
     .default({}),
   injuries: text('injuries'),
   trainingNotes: text('training_notes'),
+  // Correction to the computed daily kcal set by an approved coach review (0 = none), and why.
+  kcalAdjustment: real('kcal_adjustment').notNull().default(0),
+  kcalAdjustmentNote: text('kcal_adjustment_note'),
   ...timestamps(),
 })
 
