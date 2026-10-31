@@ -250,6 +250,8 @@ export const exercises = sqliteTable(
     compound: integer('compound', { mode: 'boolean' }).notNull().default(false),
     // Held positions (plank, wall sit): reps targets and logged reps are SECONDS held.
     timed: integer('timed', { mode: 'boolean' }).notNull().default(false),
+    // Photos of the movement: public/exercises/<media>/0.jpg (start) and 1.jpg (end). Null = none.
+    media: text('media'),
     // Movement pattern (squat, hinge, spinta_orizzontale, corsa…): exercises sharing it are alternatives.
     pattern: text('pattern'),
     muscles: text('muscles', { mode: 'json' }).$type<string[]>().notNull().default([]),

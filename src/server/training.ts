@@ -138,6 +138,7 @@ const exerciseFields = {
   kind: exercises.kind,
   compound: exercises.compound,
   timed: exercises.timed,
+  media: exercises.media,
   pattern: exercises.pattern,
   muscles: exercises.muscles,
   equipment: exercises.equipment,

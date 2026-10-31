@@ -1,6 +1,7 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ask } from '@/web/components/Confirm'
+import { ExerciseMedia } from '@/web/components/ExerciseMedia'
 import { ExercisePicker } from '@/web/components/ExercisePicker'
 import { Sheet } from '@/web/components/Sheet'
 import { Button, Loading, Metric } from '@/web/components/ui'
@@ -238,7 +239,7 @@ function Clock({ since }: { since: string }) {
 }
 
 function Card({ children }: { children: ReactNode }) {
-  return <div className="no-scrollbar flex h-full flex-col gap-3 overflow-y-auto rounded-3xl bg-neutral-50 p-5">{children}</div>
+  return <div className="no-scrollbar flex h-full flex-col gap-3 overflow-y-auto rounded-3xl bg-neutral-50 p-5 [@media(max-height:720px)]:gap-2 [@media(max-height:720px)]:p-4">{children}</div>
 }
 
 function ExerciseCard({
@@ -347,7 +348,10 @@ function ExerciseCard({
 
       <SetTrack item={item} onDelete={readOnly ? undefined : (setId, i) => ask(`Eliminare la serie ${i + 1}?`).then((ok) => void (ok && remove.mutate(setId)))} />
 
-      <div className="mt-auto space-y-3">
+      {/* The movement in photos takes the free room between the info and the inputs. */}
+      {exercise.media ? <ExerciseMedia media={exercise.media} name={exercise.name} className="min-h-24 flex-1" /> : <div className="flex-1" />}
+
+      <div className="space-y-3">
         {rest ? (
           <RestTimer key={rest.until} until={rest.until} total={rest.total} next={planned ? `Serie ${n} di ${planned}` : `Serie ${n}`} onDone={onRestEnd} />
         ) : done && !more ? (
@@ -367,8 +371,8 @@ function ExerciseCard({
         {showInputs && !isCardio && !timed && (
           // The one thing to do now, big: which set out of how many.
           <p className="text-center font-display leading-none font-extrabold uppercase">
-            <span className="block text-[11px] font-sans font-bold tracking-wider text-neutral-500">{done ? 'Serie extra' : 'Adesso'}</span>
-            <span className="text-7xl tabular-nums">{n}</span>
+            <span className="block text-[11px] font-sans font-bold tracking-wider text-neutral-500 [@media(max-height:720px)]:hidden">{done ? 'Serie extra' : 'Adesso'}</span>
+            <span className="text-7xl tabular-nums [@media(max-height:720px)]:text-5xl">{n}</span>
             {planned && !done && <span className="text-3xl text-neutral-400">/{planned}</span>}
           </p>
         )}

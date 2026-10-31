@@ -26,7 +26,20 @@ export default defineConfig({
         display: 'standalone',
         icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },
-      workbox: { navigateFallbackDenylist: [/^\/api/], cleanupOutdatedCaches: true, clientsClaim: true, skipWaiting: true },
+      workbox: {
+        navigateFallbackDenylist: [/^\/api/],
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
+        // Exercise photos: fetched when first shown, then kept (they never change).
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/exercises/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'exercise-photos', expiration: { maxEntries: 400 } },
+          },
+        ],
+      },
     }),
   ],
   resolve: { alias: { '@': new URL('./src', import.meta.url).pathname } },
