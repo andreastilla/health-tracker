@@ -274,6 +274,28 @@ export const trainingRoutes = new Hono()
       .orderBy(desc(workoutSessions.date), desc(workoutSessions.id))
       .limit(10)
       .all()
+    // What each recent session held: sets, distinct exercises, kg lifted, km.
+    const totals = new Map(
+      (recent.length
+        ? db
+            .select({
+              sessionId: workoutSets.sessionId,
+              sets: sql<number>`count(*)`,
+              exercises: sql<number>`count(distinct ${workoutSets.exerciseId})`,
+              tonnage: sql<number>`coalesce(sum(coalesce(${workoutSets.reps}, 0) * coalesce(${workoutSets.loadKg}, 0)), 0)`,
+              km: sql<number>`coalesce(sum(${workoutSets.distanceKm}), 0)`,
+            })
+            .from(workoutSets)
+            .where(inArray(workoutSets.sessionId, recent.map((r) => r.id)))
+            .groupBy(workoutSets.sessionId)
+            .all()
+        : []
+      ).map((t) => [t.sessionId, t]),
+    )
+    const recentWithTotals = recent.map((r) => {
+      const t = totals.get(r.id)
+      return { ...r, sets: t?.sets ?? 0, exercises: t?.exercises ?? 0, tonnage: Math.round(t?.tonnage ?? 0), km: Math.round((t?.km ?? 0) * 10) / 10 }
+    })
     const profile = getProfile()
     const kinds = new Map(
       db
@@ -307,7 +329,7 @@ export const trainingRoutes = new Hono()
       fatigue: fatigueAlert(rated),
       suggestedDayId: program ? (suggestedDay(program, date)?.id ?? null) : null,
       sessions,
-      recent,
+      recent: recentWithTotals,
       places: profile?.trainingPlaces ?? [],
       levelMinutes: levelMinutes(profile?.sessionMinutes ?? 60),
       estimates,

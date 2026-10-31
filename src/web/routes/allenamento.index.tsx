@@ -3,6 +3,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Screen } from '@/web/components/Pager'
 import { Button, Loading, Metric, Segmented } from '@/web/components/ui'
+import { Effort } from '@/web/components/Effort'
 import { LEVELS, LEVEL_LABELS, PLACE_LABELS, inLevel, type Level, type Place } from '@/shared/training'
 import { todayISO } from '@/web/lib/diary'
 import { WEEKDAYS } from '@/web/lib/plans'
@@ -98,9 +99,10 @@ function Done({ sessions, onAgain }: { sessions: Session[]; onAgain: () => void 
         <p className="font-display text-4xl leading-none font-extrabold uppercase">{sessions.length > 1 ? `${sessions.length} sessioni` : s.label}</p>
         <div className="grid grid-cols-3 gap-3">
           <Metric value={Math.round(sessions.reduce((sum, x) => sum + (x.durationMin ?? 0), 0))} unit="min" label="Durata" />
-          <Metric value={s.rpe ?? '—'} label="Fatica" />
+          <Metric value={sessions.reduce((sum, x) => sum + x.setCount, 0)} label="Serie" />
           <Metric value={kcal ? Math.round(kcal) : '—'} label="Kcal stimate" />
         </div>
+        <Effort rpe={s.rpe} />
       </div>
       <Link to="/allenamento/sessione/$id" params={{ id: String(s.id) }} className="block rounded-full bg-neutral-100 py-3.5 text-center text-sm font-bold tracking-wide uppercase">
         Vedi la sessione

@@ -4,22 +4,10 @@ import { Sheet } from '@/web/components/Sheet'
 import { Button, Input, Loading, TextArea } from '@/web/components/ui'
 import { parseDecimal } from '@/web/lib/num'
 import { useFinishSession, useSession, type SessionView } from '@/web/lib/training'
+import { EFFORT } from '@/shared/effort'
 
 export const Route = createFileRoute('/allenamento/fatica/$id')({ component: EffortPage })
 
-// Perceived effort (RPE 1–10) in words, like a running app's post-run screen.
-const EFFORT: { label: string; hint: string }[] = [
-  { label: 'Molto facile', hint: 'Potresti andare avanti per ore' },
-  { label: 'Facile', hint: 'Respiro tranquillo, parli senza fatica' },
-  { label: 'Leggera', hint: 'Ti sei scaldato, chiacchieri ancora bene' },
-  { label: 'Moderata', hint: 'Respiro più profondo, frasi intere' },
-  { label: 'Moderata', hint: 'La senti, ma la reggi a lungo' },
-  { label: 'Impegnativa', hint: 'Respiro affannoso, poche parole' },
-  { label: 'Dura', hint: 'Parlare costa fatica, ancora sotto controllo' },
-  { label: 'Molto dura', hint: 'Al limite di quello che puoi sostenere' },
-  { label: 'Estrema', hint: 'Quasi al massimo, qualche parola a fatica' },
-  { label: 'Massimale', hint: 'Hai dato tutto quello che avevi' },
-]
 
 /*
   After the session (the clock already stopped): how hard was it? A big number with its meaning

@@ -5,6 +5,8 @@ import { addDays, mondayOf } from '@/shared/nutrition'
 import { formatDay, todayISO } from '@/web/lib/diary'
 import { useTrainingStats, useTrainingToday } from '@/web/lib/training'
 import { Loading } from '@/web/components/ui'
+import { Effort } from '@/web/components/Effort'
+import { LEVEL_LABELS, PLACE_LABELS, type Level } from '@/shared/training'
 
 export const Route = createFileRoute('/allenamento/progressi')({
   component: Progress,
@@ -79,7 +81,7 @@ function Progress() {
   )
 }
 
-// Last sessions, newest first (moved here from Oggi, which stays on one screen).
+// Last sessions, newest first: one card each with what was done and how hard it felt.
 function RecentSessions() {
   const { data } = useTrainingToday(todayISO())
   const recent = data?.recent ?? []
@@ -89,19 +91,36 @@ function RecentSessions() {
       {recent.length === 0 ? (
         <p className="text-sm text-neutral-500">Ancora nessuna sessione.</p>
       ) : (
-        <ul className="divide-y divide-neutral-200 rounded-2xl bg-neutral-50 px-4">
-          {recent.map((s) => (
-            <li key={s.id}>
-              <Link to="/allenamento/sessione/$id" params={{ id: String(s.id) }} className="flex items-baseline justify-between gap-3 py-3 text-sm">
-                <span className="min-w-0 truncate">
-                  <b className="font-medium">{s.label}</b> <span className="text-neutral-500">· {formatDay(s.date)}</span>
-                </span>
-                <span className="shrink-0 text-neutral-500">
-                  {s.finishedAt ? `${Math.round(s.durationMin ?? 0)}′${s.rpe ? ` · RPE ${s.rpe}` : ''}` : 'in corso'}
-                </span>
-              </Link>
-            </li>
-          ))}
+        <ul className="space-y-2">
+          {recent.map((s) => {
+            const facts = [
+              s.finishedAt && s.durationMin ? `${Math.round(s.durationMin)}′` : null,
+              s.exercises ? `${s.exercises} ${s.exercises === 1 ? 'esercizio' : 'esercizi'}` : null,
+              s.sets ? `${s.sets} serie` : null,
+              s.tonnage ? `${s.tonnage.toLocaleString('it-IT')} kg` : null,
+              s.km ? `${s.km.toLocaleString('it-IT')} km` : null,
+              s.kcalEst ? `~${Math.round(s.kcalEst)} kcal` : null,
+            ].filter(Boolean)
+            return (
+              <li key={s.id}>
+                <Link to="/allenamento/sessione/$id" params={{ id: String(s.id) }} className="block space-y-2 rounded-2xl bg-neutral-50 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-display text-2xl leading-none font-extrabold uppercase">{s.label}</p>
+                      <p className="mt-1 text-xs text-neutral-500">
+                        <span className="capitalize">{formatDay(s.date)}</span>
+                        {[LEVEL_LABELS[s.level as Level], s.place && PLACE_LABELS[s.place]].filter(Boolean).map((x) => ` · ${x}`)}
+                      </p>
+                    </div>
+                    {!s.finishedAt && <span className="shrink-0 rounded-full bg-accent-600 px-2.5 py-1 text-[10px] font-bold text-white uppercase">In corso</span>}
+                  </div>
+                  {facts.length > 0 && <p className="text-sm font-semibold text-neutral-700">{facts.join(' · ')}</p>}
+                  {s.finishedAt && <Effort rpe={s.rpe} size="sm" />}
+                  {s.notes && <p className="line-clamp-2 text-xs text-neutral-500 italic">“{s.notes}”</p>}
+                </Link>
+              </li>
+            )
+          })}
         </ul>
       )}
     </div>
