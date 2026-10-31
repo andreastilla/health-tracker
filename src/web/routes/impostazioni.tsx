@@ -68,12 +68,23 @@ function Settings() {
               setUpdating(true)
               void forceUpdate()
             }}
-            className="flex w-full items-center justify-between py-1.5 text-left text-sm"
+            className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between rounded-xl px-2 py-1.5 text-left text-sm transition active:scale-[0.98] active:bg-neutral-100 disabled:opacity-100"
           >
-            <span>
-              <span className="block font-semibold">{updating ? 'Aggiorno…' : 'Aggiorna l’app'}</span>
-            </span>
-            <span className="text-neutral-400">↻</span>
+            <span className={updating ? 'block font-semibold text-accent-700' : 'block font-semibold'}>{updating ? 'Aggiorno l’app…' : 'Aggiorna l’app'}</span>
+            {/* Spins while the cache is dropped and the new version loads. */}
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+              className={updating ? 'size-5 animate-spin text-accent-600' : 'size-5 text-neutral-400'}
+            >
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <path d="M21 3v6h-6" />
+            </svg>
           </button>
           <p className="text-[11px] text-neutral-500">
             Versione del {new Date(__BUILD_TIME__).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}
@@ -86,12 +97,15 @@ function Settings() {
 
 // Drop the cached app (service worker and its caches) and reload from the server.
 async function forceUpdate() {
+  // Let the spinner show for a moment: the reload is otherwise too quick to notice.
+  const shown = new Promise((r) => setTimeout(r, 900))
   try {
     const regs = (await navigator.serviceWorker?.getRegistrations()) ?? []
     await Promise.all(regs.map((r) => r.unregister()))
     const keys = (await caches?.keys()) ?? []
     await Promise.all(keys.map((k) => caches.delete(k)))
   } finally {
+    await shown
     location.reload()
   }
 }

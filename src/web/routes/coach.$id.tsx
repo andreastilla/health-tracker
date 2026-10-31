@@ -42,7 +42,9 @@ function ProposalPage() {
     return (
       <Screen title={title} action={back}>
         {data.status === 'in_corso' ? (
-          <p className="animate-pulse rounded-3xl bg-accent-50 p-5 text-sm text-accent-800">Il coach sta preparando la proposta: 1–2 minuti. Puoi lasciare la pagina.</p>
+          <p className="animate-pulse rounded-3xl bg-accent-50 p-5 text-sm text-accent-800">
+            Il coach sta preparando la proposta: 1–2 minuti. Puoi lasciare la pagina.
+          </p>
         ) : (
           <Failed p={data} />
         )}
@@ -130,7 +132,10 @@ function groupWarnings(warnings: string[]) {
     else other.push(w.replace(/^Non risolto: /, ''))
   }
   return [
-    ...[...groups].map(([place, names]) => ({ title: `${place}: ${names.length} ${names.length === 1 ? 'esercizio' : 'esercizi'} senza alternativa`, items: names })),
+    ...[...groups].map(([place, names]) => ({
+      title: `${place}: ${names.length} ${names.length === 1 ? 'esercizio' : 'esercizi'} senza alternativa`,
+      items: names,
+    })),
     ...other.map((w) => ({ title: w, items: [] as string[] })),
   ]
 }
@@ -181,12 +186,13 @@ function Summary({ p, open }: { p: Proposal; open: (s: { title: string; body: Re
             })
           }
         >
+          <OpenHead title={`⚠ ${warnings.length === 1 ? '1 avviso' : `${warnings.length} avvisi`}`} />
           {warnings.slice(0, 2).map((w) => (
             <p key={w.title} className="line-clamp-1">
-              ⚠ {w.title}
+              {w.title}
             </p>
           ))}
-          {warnings.length > 2 && <p className="text-xs">e altri {warnings.length - 2}…</p>}
+          {warnings.length > 2 && <p className="text-xs">e altri {warnings.length - 2}</p>}
         </button>
       )}
 
@@ -210,7 +216,7 @@ function Summary({ p, open }: { p: Proposal; open: (s: { title: string; body: Re
             })
           }
         >
-          <p className="font-semibold">{n.missingProducts.length} prodotti da aggiungere al catalogo</p>
+          <OpenHead title={`${n.missingProducts.length} prodotti da aggiungere al catalogo`} />
           <p className="line-clamp-1 text-xs text-neutral-500">{n.missingProducts.map((m) => m.name).join(', ')}</p>
         </button>
       )}
@@ -242,9 +248,7 @@ function Summary({ p, open }: { p: Proposal; open: (s: { title: string; body: Re
           }
           className="block w-full shrink-0 rounded-2xl bg-accent-50 p-4 text-left text-sm ring-1 ring-accent-200"
         >
-          <p className="flex items-center justify-between font-semibold">
-            Cosa cambia rispetto a ora {changes.length > 0 && <span className="text-xs font-bold text-accent-700 uppercase">Apri ›</span>}
-          </p>
+          <OpenHead title="Cosa cambia rispetto a ora" hideOpen={!changes.length} />
           {changes.length ? (
             <ul className="mt-1 space-y-0.5">
               {changes.slice(0, 3).map((c) => (
@@ -278,17 +282,23 @@ function Explanation({ text, onOpen }: { text: string; onOpen: () => void }) {
     return () => ro.disconnect()
   }, [text])
   return (
-    <button type="button" className="relative flex min-h-24 flex-1 flex-col rounded-2xl bg-neutral-50 p-4 text-left" onClick={onOpen}>
-      <p ref={box} className="min-h-0 flex-1 overflow-hidden text-sm leading-relaxed whitespace-pre-line">
+    <button type="button" className="relative flex min-h-28 flex-1 flex-col gap-1 rounded-2xl bg-neutral-50 p-4 text-left" onClick={onOpen}>
+      <OpenHead title="Perché" />
+      <p ref={box} className="min-h-0 flex-1 overflow-hidden text-sm leading-relaxed whitespace-pre-line text-neutral-600">
         {text}
       </p>
-      {cut && (
-        <>
-          <span className="pointer-events-none absolute inset-x-4 bottom-10 h-10 bg-gradient-to-t from-neutral-50 to-transparent" />
-          <span className="mt-2 text-xs font-semibold text-accent-700">Leggi tutto</span>
-        </>
-      )}
+      {cut && <span className="pointer-events-none absolute inset-x-4 bottom-4 h-10 bg-gradient-to-t from-neutral-50 to-transparent" />}
     </button>
+  )
+}
+
+// Same header on every summary card that opens a sheet: what it is, and "Apri ›".
+function OpenHead({ title, hideOpen }: { title: string; hideOpen?: boolean }) {
+  return (
+    <span className="flex items-baseline justify-between gap-3">
+      <span className="min-w-0 truncate font-semibold">{title}</span>
+      {!hideOpen && <span className="shrink-0 text-[11px] font-bold tracking-wide text-accent-700 uppercase">Apri ›</span>}
+    </span>
   )
 }
 
@@ -347,19 +357,33 @@ function DayCard({ day, minutes, byId }: { day: TrainingDraft['days'][number]; m
           const ex = byId.get(e.exerciseId)
           const planned = ex?.name ?? `Esercizio #${e.exerciseId}`
           const here = resolved[i]!
-          const note = here.insteadOf ? `al posto di ${here.insteadOf}` : here.missing ? 'da saltare: manca l’attrezzatura' : (e.cardioType ?? usefulNote(e.notes, planned))
+          const note = here.insteadOf
+            ? `al posto di ${here.insteadOf}`
+            : here.missing
+              ? 'da saltare: manca l’attrezzatura'
+              : (e.cardioType ?? usefulNote(e.notes, planned))
           return (
             <li key={`${e.exerciseId}-${i}`} className={here.missing ? 'flex items-center gap-3 py-2 opacity-50' : 'flex items-center gap-3 py-2'}>
               <span className="w-4 shrink-0 text-xs text-neutral-400">{i + 1}</span>
               <span className="min-w-0 flex-1">
                 <span className={here.missing ? 'block truncate text-sm font-medium line-through' : 'block truncate text-sm font-medium'}>{here.name}</span>
                 {note && (
-                  <span className={here.insteadOf ? 'block truncate text-xs text-accent-700' : here.missing ? 'block truncate text-xs text-amber-600' : 'block truncate text-xs text-neutral-500'}>
+                  <span
+                    className={
+                      here.insteadOf
+                        ? 'block truncate text-xs text-accent-700'
+                        : here.missing
+                          ? 'block truncate text-xs text-amber-600'
+                          : 'block truncate text-xs text-neutral-500'
+                    }
+                  >
                     {note}
                   </span>
                 )}
               </span>
-              <span className="shrink-0 text-right font-display text-lg leading-none font-bold whitespace-nowrap">{targetLabel({ ...e, cardioType: null, exercise: { kind: ex?.kind ?? 'pesi' } })}</span>
+              <span className="shrink-0 text-right font-display text-lg leading-none font-bold whitespace-nowrap">
+                {targetLabel({ ...e, cardioType: null, exercise: { kind: ex?.kind ?? 'pesi' } })}
+              </span>
             </li>
           )
         })}
@@ -426,7 +450,8 @@ function useChanges(p: Proposal): Change[] | null {
     const cur = plan.data
     if (!cur) return null
     const d = p.draft as NutritionDraft
-    if (targets && targets.kcalTarget !== d.kcalTarget) lines.push({ title: `Target ${targets.kcalTarget} → ${d.kcalTarget} kcal`, items: ['aggiustamento del coach sul target del profilo'] })
+    if (targets && targets.kcalTarget !== d.kcalTarget)
+      lines.push({ title: `Target ${targets.kcalTarget} → ${d.kcalTarget} kcal`, items: ['aggiustamento del coach sul target del profilo'] })
     const before = new Set(cur.slots.flatMap((s) => s.options.map((o) => o.name)))
     const after = new Set(d.options.map((o) => o.name))
     const added = [...after].filter((x) => !before.has(x))
@@ -463,7 +488,9 @@ function Failed({ p }: { p: Proposal }) {
         <p className="font-display text-3xl leading-none font-extrabold uppercase">Il coach non è riuscito a preparare la proposta</p>
         <p className="text-sm text-neutral-600">{p.error ?? 'Nessuna proposta.'}</p>
         {p.request && <p className="text-xs text-neutral-500 italic">Avevi chiesto: “{p.request}”</p>}
-        <p className="text-xs text-neutral-500">Di solito è un problema momentaneo del servizio AI: riprovare rifà la stessa richiesta e conta come una proposta del giorno.</p>
+        <p className="text-xs text-neutral-500">
+          Di solito è un problema momentaneo del servizio AI: riprovare rifà la stessa richiesta e conta come una proposta del giorno.
+        </p>
       </div>
       {(retry.error || discard.error) && <p className="text-sm text-red-600">{(retry.error ?? discard.error)!.message}</p>}
       <Button
@@ -496,4 +523,3 @@ function Failed({ p }: { p: Proposal }) {
     </div>
   )
 }
-
