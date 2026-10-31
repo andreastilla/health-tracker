@@ -90,8 +90,8 @@ const MET: Record<ExerciseKind, number> = { pesi: 5, corpo_libero: 4, cardio: 8 
  * Estimated kcal burned above resting. Running uses speed when known (MET ≈ 1.6 × km/h,
  * clamped to 6–14); everything else a flat MET for the session's dominant kind.
  */
-export function sessionKcal(kind: ExerciseKind, minutes: number, weightKg: number, runKm?: number | null, rpe?: number | null) {
-  let met = MET[kind]
+export function sessionKcal(kind: ExerciseKind, minutes: number, weightKg: number, runKm?: number | null, rpe?: number | null, baseMet?: number) {
+  let met = baseMet ?? MET[kind]
   const fromSpeed = kind === 'cardio' && !!runKm && minutes > 0
   if (fromSpeed) met = Math.min(14, Math.max(6, (runKm / (minutes / 60)) * 1.6))
   // Effort scales the flat METs (RPE 5 = as is, 1 ≈ −25%, 10 ≈ +30%); a run's speed already says how hard it was.
@@ -118,6 +118,27 @@ export function pace(km: number, minutes: number) {
   const s = Math.round((perKm - m) * 60)
   return `${s === 60 ? m + 1 : m}:${String(s === 60 ? 0 : s).padStart(2, '0')}/km`
 }
+
+// --- Free sessions: instead of an empty session, pick what you're doing.
+// `exercise` = catalog exercise logged in the session (cardio: minutes, km, HR); without one the
+// session is just timed (sport, yoga…). `met` estimates kcal when there's nothing more precise.
+export const ACTIVITIES = [
+  { id: 'corsa', label: 'Corsa', icon: '🏃', met: 9.8, exercise: 'Corsa — fondo lento' },
+  { id: 'camminata', label: 'Camminata', icon: '🚶', met: 4.3, exercise: 'Camminata veloce' },
+  { id: 'bici', label: 'Bici', icon: '🚴', met: 7.5, exercise: 'Cyclette' },
+  { id: 'corda', label: 'Corda', icon: '🪢', met: 11, exercise: 'Salto della corda' },
+  { id: 'nuoto', label: 'Nuoto', icon: '🏊', met: 7 },
+  { id: 'hiit', label: 'HIIT / circuito', icon: '🔥', met: 8 },
+  { id: 'padel', label: 'Padel / tennis', icon: '🎾', met: 7 },
+  { id: 'calcio', label: 'Calcetto / calcio', icon: '⚽', met: 7 },
+  { id: 'basket', label: 'Basket / volley', icon: '🏀', met: 6 },
+  { id: 'arrampicata', label: 'Arrampicata', icon: '🧗', met: 8 },
+  { id: 'yoga', label: 'Yoga / mobilità', icon: '🧘', met: 2.8 },
+  { id: 'pesi', label: 'Pesi a scelta', icon: '🏋️', met: 5 },
+] as const satisfies readonly { id: string; label: string; icon: string; met: number; exercise?: string }[]
+export type ActivityId = (typeof ACTIVITIES)[number]['id']
+export const ACTIVITY_IDS = ACTIVITIES.map((a) => a.id) as [ActivityId, ...ActivityId[]]
+export const activityOf = (id: string | null | undefined) => ACTIVITIES.find((a) => a.id === id) ?? null
 
 // --- Session lengths: every program day comes in three versions.
 export type Level = 1 | 2 | 3

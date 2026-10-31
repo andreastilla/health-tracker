@@ -29,6 +29,8 @@ import {
   oneRepMax,
   progression,
   resolveDay,
+  ACTIVITY_IDS,
+  activityOf,
   fatigueAlert,
   sessionKcal,
   type ExerciseKind,
@@ -112,9 +114,13 @@ function sessionView(id: number) {
       alternatives,
     }
   })
+  // A free session of a cardio activity starts with that exercise ready to log.
+  const activity = activityOf(session.activity)
+  const activityExercise = activity && 'exercise' in activity ? catalog.find((e) => e.name === activity.exercise) : undefined
+  const lead = activityExercise && !fromPlan.length ? [activityExercise.id] : []
   // Anything logged that is not in the plan (added during the session).
   const inPlan = new Set(fromPlan.map((p) => p.exercise.id))
-  const extra = [...new Set(sets.map((s) => s.exerciseId))]
+  const extra = [...new Set([...lead, ...sets.map((s) => s.exerciseId)])]
     .filter((x) => !inPlan.has(x))
     .map((x) => ({
       target: null,
@@ -346,10 +352,13 @@ export const trainingRoutes = new Hono()
         programDayId: z.number().int().positive().nullish(),
         level: z.number().int().min(1).max(3).default(2),
         place: z.enum(TRAINING_PLACES).nullish(),
+        // Free session: what kind (corsa, padel…). Ignored with a program day.
+        activity: z.enum(ACTIVITY_IDS).nullish(),
       }),
     ),
     (c) => {
       const { date, programDayId, level, place } = c.req.valid('json')
+      const activity = programDayId ? null : activityOf(c.req.valid('json').activity)
       const day = programDayId
         ? db
             .select()
@@ -372,7 +381,8 @@ export const trainingRoutes = new Hono()
             userId: USER_ID,
             date,
             programDayId: day?.id ?? null,
-            label: day?.name ?? 'Sessione libera',
+            label: day?.name ?? activity?.label ?? 'Sessione libera',
+            activity: activity?.id ?? null,
             level,
             place: place ?? null,
           })
@@ -467,7 +477,10 @@ export const trainingRoutes = new Hono()
       const kind = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'pesi'
       const km = sets.reduce((sum, s) => sum + (s.distanceKm ?? 0), 0)
       const weight = currentWeight()
-      const kcalEst = weight ? sessionKcal(kind, input.durationMin, weight.weightKg, km || null, input.rpe) : null
+      // Free sessions without precise data (a padel match, a swim) use the activity's own MET.
+      const activity = activityOf(session.activity)
+      const useActivity = activity && (!sets.length || (kind === 'cardio' && !km))
+      const kcalEst = weight ? sessionKcal(kind, input.durationMin, weight.weightKg, km || null, input.rpe, useActivity ? activity.met : undefined) : null
 
       const row = db.transaction((tx) => {
         const updated = tx

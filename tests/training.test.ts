@@ -84,6 +84,25 @@ describe('training rules', () => {
 })
 
 describe('training API', () => {
+  test('free sessions: an activity names the session, preloads its exercise and prices kcal by its MET', async () => {
+    db.insert(bodyWeights).values({ date: '2026-10-20', weightKg: 80 }).run()
+    type Session = { id: number; label: string; activity: string | null; kcalEst: number | null }
+    type View = { items: { exercise: { name: string }; target: null | object }[] }
+
+    const run = await json<Session>(req('POST', '/training/sessions', { date: '2026-10-27', programDayId: null, activity: 'corsa' }))
+    expect(run).toMatchObject({ label: 'Corsa', activity: 'corsa' })
+    const view = await json<View>(req('GET', `/training/sessions/${run.id}`))
+    expect(view.items.map((i) => i.exercise.name)).toEqual(['Corsa — fondo lento'])
+    expect(view.items[0]!.target).toBeNull()
+    await req('POST', `/training/sessions/${run.id}/finish`, { durationMin: 30 })
+
+    // A padel match: nothing to log, 60′ at MET 7 → 6 net × 80 kg × 1 h.
+    const padel = await json<Session>(req('POST', '/training/sessions', { date: '2026-10-28', programDayId: null, activity: 'padel' }))
+    expect((await json<View>(req('GET', `/training/sessions/${padel.id}`))).items).toEqual([])
+    expect((await json<Session>(req('POST', `/training/sessions/${padel.id}/finish`, { durationMin: 60 }))).kcalEst).toBe(480)
+    expect((await req('POST', '/training/sessions', { date: '2026-10-29', programDayId: null, activity: 'boh' })).status).toBe(400)
+  })
+
   test('seed catalog is there and searchable', async () => {
     const list = await json<{ name: string }[]>(req('GET', '/training/exercises?q=squat'))
     expect(list.map((e) => e.name)).toContain('Squat con bilanciere')

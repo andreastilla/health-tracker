@@ -333,6 +333,8 @@ export const workoutSessions = sqliteTable(
     programDayId: integer('program_day_id').references(() => programDays.id, { onDelete: 'set null' }),
     // Day name snapshot: the program can change later.
     label: text('label').notNull(),
+    // Free session: what it is (corsa, padel… see shared ACTIVITIES); null for a program day.
+    activity: text('activity'),
     level: integer('level').notNull().default(2),
     place: text('place', { enum: TRAINING_PLACES }),
     // Planned exercise id → exercise done instead (missing equipment, or the user's choice).

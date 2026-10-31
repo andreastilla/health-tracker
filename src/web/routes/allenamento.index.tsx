@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { Screen } from '@/web/components/Pager'
 import { Button, Loading, Metric, Segmented } from '@/web/components/ui'
 import { Effort } from '@/web/components/Effort'
-import { LEVELS, LEVEL_LABELS, PLACE_LABELS, inLevel, type Level, type Place } from '@/shared/training'
+import { LEVELS, LEVEL_LABELS, PLACE_LABELS, inLevel, type ActivityId, type Level, type Place } from '@/shared/training'
+import { ActivityPicker } from '@/web/components/ActivityPicker'
 import { todayISO } from '@/web/lib/diary'
 import { WEEKDAYS } from '@/web/lib/plans'
 import {
@@ -117,6 +118,7 @@ function Done({ sessions, onAgain }: { sessions: Session[]; onAgain: () => void 
 function NoProgram({ date }: { date: string }) {
   const navigate = useNavigate()
   const start = useStartSession()
+  const [picking, setPicking] = useState(false)
   return (
     <div className="flex flex-1 flex-col gap-3">
       <div className="space-y-2 rounded-3xl bg-neutral-50 p-5 text-sm text-neutral-600">
@@ -133,15 +135,22 @@ function NoProgram({ date }: { date: string }) {
         variant="secondary"
         className="mt-auto w-full"
         disabled={start.isPending}
-        onClick={() =>
-          start
-            .mutateAsync({ date, programDayId: null })
-            .then((s) => navigate({ to: '/allenamento/sessione/$id', params: { id: String(s.id) } }))
-            .catch(() => {})
-        }
+        onClick={() => setPicking(true)}
       >
         Sessione libera
       </Button>
+      {picking && (
+        <ActivityPicker
+          disabled={start.isPending}
+          onClose={() => setPicking(false)}
+          onPick={(activity) =>
+            start
+              .mutateAsync({ date, programDayId: null, activity })
+              .then((s) => navigate({ to: '/allenamento/sessione/$id', params: { id: String(s.id) } }))
+              .catch(() => {})
+          }
+        />
+      )}
     </div>
   )
 }
@@ -159,9 +168,10 @@ function Plan({ data, date }: { data: TrainingToday; date: string }) {
   const day = days.find((d) => d.id === (dayId ?? suggestedDayId)) ?? days[0]
   // mutateAsync, not mutate's onSuccess: once the session exists this card unmounts (the page
   // switches to "In corso") and a per-call onSuccess would never fire.
-  const begin = (programDayId: number | null) =>
+  const [picking, setPicking] = useState(false)
+  const begin = (programDayId: number | null, activity?: ActivityId) =>
     start
-      .mutateAsync({ date, programDayId, level, place })
+      .mutateAsync({ date, programDayId, level, place, activity })
       .then((s) => navigate({ to: '/allenamento/sessione/$id', params: { id: String(s.id) } }))
       .catch(() => {})
 
@@ -208,11 +218,12 @@ function Plan({ data, date }: { data: TrainingToday; date: string }) {
               {d.weekday ? WEEKDAYS[d.weekday - 1]!.slice(0, 3) : `G${i + 1}`}
             </button>
           ))}
-        <button type="button" className="ml-auto shrink-0 text-xs font-semibold text-neutral-500" disabled={start.isPending} onClick={() => begin(null)}>
+        <button type="button" className="ml-auto shrink-0 text-xs font-semibold text-neutral-500" disabled={start.isPending} onClick={() => setPicking(true)}>
           Sessione libera
         </button>
       </div>
       {start.error && <p className="text-sm text-red-600">{start.error.message}</p>}
+      {picking && <ActivityPicker disabled={start.isPending} onClose={() => setPicking(false)} onPick={(a) => begin(null, a)} />}
     </>
   )
 }
