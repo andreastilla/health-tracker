@@ -33,8 +33,9 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <label className="block space-y-1.5">
-      <span className="block text-xs font-semibold tracking-wider text-neutral-500 uppercase">
+    <label className="block min-w-0 space-y-1.5">
+      {/* One line, so fields side by side stay aligned. */}
+      <span className="block truncate text-xs font-semibold tracking-wider text-neutral-500 uppercase">
         {label}
         {hint && <span className="ml-1.5 font-normal tracking-normal text-neutral-400 normal-case">{hint}</span>}
       </span>
