@@ -6,6 +6,8 @@ import { profileSnapshot } from '../profile'
 import { catalogForCoach, exercisesForCoach, userContext } from './context'
 import { CoachError, chat, coachConfig, extractJson, type ChatMessage } from './llm'
 import { NUTRITION_SYSTEM, applyNutrition, nutritionOutput, validateNutrition, type NutritionDraft } from './nutrition'
+import type { EnergyResult } from '../../shared/energy'
+import type { ReviewFacts } from './review'
 import { TRAINING_SYSTEM, applyTraining, trainingOutput, validateTraining, type TrainingDraft } from './training'
 
 const USER_ID = 1
@@ -36,8 +38,9 @@ function compactContext() {
   }
 }
 
-export function buildMessages(kind: ProposalKind, request: string | null, origin: Origin, extra?: unknown): ChatMessage[] {
+export function buildMessages(kind: ProposalKind, request: string | null, origin: Origin, facts?: ReviewFacts): ChatMessage[] {
   const ctx = compactContext()
+  const targets = ctx.targets && facts?.suggestedKcalTarget ? withKcal(ctx.targets, facts.suggestedKcalTarget) : ctx.targets
   const data =
     kind === 'piano_alimentare'
       ? { PERSON: ctx, CATALOG: catalogForCoach() }
@@ -53,8 +56,8 @@ export function buildMessages(kind: ProposalKind, request: string | null, origin
       content: [
         task,
         request ? `The person asks: "${request}"` : null,
-        extra ? `REVIEW_FACTS (computed by the app): ${JSON.stringify(extra)}` : null,
-        kind === 'piano_alimentare' ? `Daily targets: ${JSON.stringify(ctx.targets)}` : null,
+        facts ? `REVIEW_FACTS (computed by the app, trust these numbers): ${JSON.stringify(facts)}` : null,
+        kind === 'piano_alimentare' ? `Daily targets: ${JSON.stringify(targets)}` : null,
         JSON.stringify(data),
       ]
         .filter(Boolean)
@@ -63,12 +66,23 @@ export function buildMessages(kind: ProposalKind, request: string | null, origin
   ]
 }
 
+// Same targets with a different kcal: protein and fat stay, carbs absorb the difference.
+export function withKcal(t: EnergyResult, kcal: number): EnergyResult {
+  return { ...t, kcalTarget: kcal, carbs: Math.max(0, Math.round((kcal - t.protein * 4 - t.fat * 9) / 4)) }
+}
+
 type Outcome = { draft: NutritionDraft | TrainingDraft; explanation: string; warnings: string[] }
 
 // Ask, validate, and on problems ask again with the list of problems (at most MAX_RETRIES times).
-export async function generate(kind: ProposalKind, messages: ChatMessage[], opts: { model?: string; fetchFn?: typeof fetch } = {}) {
-  const { profile, targets } = profileSnapshot()
-  if (!profile || !targets) throw new CoachError('Profilo o peso mancanti')
+export async function generate(
+  kind: ProposalKind,
+  messages: ChatMessage[],
+  opts: { model?: string; fetchFn?: typeof fetch; kcalTarget?: number | null } = {},
+) {
+  const snap = profileSnapshot()
+  const profile = snap.profile
+  if (!profile || !snap.targets) throw new CoachError('Profilo o peso mancanti')
+  const targets = opts.kcalTarget ? withKcal(snap.targets, opts.kcalTarget) : snap.targets
   const convo = [...messages]
   let last: Outcome | null = null
   let reply = ''
@@ -102,14 +116,14 @@ export async function generate(kind: ProposalKind, messages: ChatMessage[], opts
 }
 
 // Start a proposal in the background; the client polls it.
-export function startProposal(kind: ProposalKind, request: string | null, origin: Origin = 'generazione', extra?: unknown) {
-  const messages = buildMessages(kind, request, origin, extra)
+export function startProposal(kind: ProposalKind, request: string | null, origin: Origin = 'generazione', facts?: ReviewFacts) {
+  const messages = buildMessages(kind, request, origin, facts)
   const row = db
     .insert(aiProposals)
     .values({ userId: USER_ID, kind, origin, model: coachConfig().model, request, sent: messages })
     .returning()
     .get()
-  void generate(kind, messages)
+  void generate(kind, messages, { kcalTarget: facts?.suggestedKcalTarget })
     .then((r) =>
       db
         .update(aiProposals)

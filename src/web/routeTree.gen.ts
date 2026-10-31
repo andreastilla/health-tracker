@@ -19,6 +19,7 @@ import { Route as CatalogoIdRouteImport } from './routes/catalogo.$id'
 import { Route as CatalogoNuovoRouteImport } from './routes/catalogo.nuovo'
 import { Route as CoachIndexRouteImport } from './routes/coach.index'
 import { Route as CoachIdRouteImport } from './routes/coach.$id'
+import { Route as CoachChatRouteImport } from './routes/coach.chat'
 import { Route as InventarioIndexRouteImport } from './routes/inventario.index'
 import { Route as InventarioProductIdRouteImport } from './routes/inventario.$productId'
 import { Route as PianoIndexRouteImport } from './routes/piano.index'
@@ -78,6 +79,11 @@ const CoachIdRoute = CoachIdRouteImport.update({
   path: '/coach/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CoachChatRoute = CoachChatRouteImport.update({
+  id: '/coach/chat',
+  path: '/coach/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InventarioIndexRoute = InventarioIndexRouteImport.update({
   id: '/inventario/',
   path: '/inventario/',
@@ -128,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/catalogo/$id': typeof CatalogoIdRoute
   '/catalogo/nuovo': typeof CatalogoNuovoRoute
   '/coach/$id': typeof CoachIdRoute
+  '/coach/chat': typeof CoachChatRoute
   '/inventario/$productId': typeof InventarioProductIdRoute
   '/piano/settimana': typeof PianoSettimanaRoute
   '/allenamento/': typeof AllenamentoIndexRoute
@@ -148,6 +155,7 @@ export interface FileRoutesByTo {
   '/catalogo/$id': typeof CatalogoIdRoute
   '/catalogo/nuovo': typeof CatalogoNuovoRoute
   '/coach/$id': typeof CoachIdRoute
+  '/coach/chat': typeof CoachChatRoute
   '/inventario/$productId': typeof InventarioProductIdRoute
   '/piano/settimana': typeof PianoSettimanaRoute
   '/allenamento': typeof AllenamentoIndexRoute
@@ -169,6 +177,7 @@ export interface FileRoutesById {
   '/catalogo/$id': typeof CatalogoIdRoute
   '/catalogo/nuovo': typeof CatalogoNuovoRoute
   '/coach/$id': typeof CoachIdRoute
+  '/coach/chat': typeof CoachChatRoute
   '/inventario/$productId': typeof InventarioProductIdRoute
   '/piano/settimana': typeof PianoSettimanaRoute
   '/allenamento/': typeof AllenamentoIndexRoute
@@ -191,6 +200,7 @@ export interface FileRouteTypes {
     | '/catalogo/$id'
     | '/catalogo/nuovo'
     | '/coach/$id'
+    | '/coach/chat'
     | '/inventario/$productId'
     | '/piano/settimana'
     | '/allenamento/'
@@ -211,6 +221,7 @@ export interface FileRouteTypes {
     | '/catalogo/$id'
     | '/catalogo/nuovo'
     | '/coach/$id'
+    | '/coach/chat'
     | '/inventario/$productId'
     | '/piano/settimana'
     | '/allenamento'
@@ -231,6 +242,7 @@ export interface FileRouteTypes {
     | '/catalogo/$id'
     | '/catalogo/nuovo'
     | '/coach/$id'
+    | '/coach/chat'
     | '/inventario/$productId'
     | '/piano/settimana'
     | '/allenamento/'
@@ -252,6 +264,7 @@ export interface RootRouteChildren {
   CatalogoIdRoute: typeof CatalogoIdRoute
   CatalogoNuovoRoute: typeof CatalogoNuovoRoute
   CoachIdRoute: typeof CoachIdRoute
+  CoachChatRoute: typeof CoachChatRoute
   InventarioProductIdRoute: typeof InventarioProductIdRoute
   PianoSettimanaRoute: typeof PianoSettimanaRoute
   AllenamentoIndexRoute: typeof AllenamentoIndexRoute
@@ -337,6 +350,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CoachIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/coach/chat': {
+      id: '/coach/chat'
+      path: '/coach/chat'
+      fullPath: '/coach/chat'
+      preLoaderRoute: typeof CoachChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/inventario/': {
       id: '/inventario/'
       path: '/inventario'
@@ -404,6 +424,7 @@ const rootRouteChildren: RootRouteChildren = {
   CatalogoIdRoute: CatalogoIdRoute,
   CatalogoNuovoRoute: CatalogoNuovoRoute,
   CoachIdRoute: CoachIdRoute,
+  CoachChatRoute: CoachChatRoute,
   InventarioProductIdRoute: InventarioProductIdRoute,
   PianoSettimanaRoute: PianoSettimanaRoute,
   AllenamentoIndexRoute: AllenamentoIndexRoute,

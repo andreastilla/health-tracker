@@ -3,10 +3,12 @@ import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
 import { and, desc, eq, lt, sql } from 'drizzle-orm'
 import { db } from '../db/client'
-import { aiProposals } from '../db/schema'
+import { aiProposals, coachMessages } from '../db/schema'
 import { profileSnapshot } from '../profile'
 import { coachConfig, isCoachEnabled } from '../coach/llm'
 import { approve, getProposal, startProposal } from '../coach/proposals'
+import { reviewFacts } from '../coach/review'
+import { listMessages, sendMessage } from '../coach/chat'
 
 const USER_ID = 1
 const idParam = z.object({ id: z.coerce.number().int().positive() })
@@ -36,7 +38,19 @@ const listFields = {
 export const coachRoutes = new Hono()
   .get('/status', (c) => {
     const { profile, targets } = profileSnapshot()
-    return c.json({ enabled: isCoachEnabled(), model: coachConfig().model, hasProfile: !!profile, hasTargets: !!targets })
+    const lastReview = db
+      .select({ at: aiProposals.createdAt })
+      .from(aiProposals)
+      .where(and(eq(aiProposals.userId, USER_ID), eq(aiProposals.origin, 'revisione')))
+      .orderBy(desc(aiProposals.id))
+      .get()
+    return c.json({
+      enabled: isCoachEnabled(),
+      model: coachConfig().model,
+      hasProfile: !!profile,
+      hasTargets: !!targets,
+      lastReviewAt: lastReview?.at ?? null,
+    })
   })
   .get('/proposals', (c) => {
     expireStale()
@@ -64,4 +78,32 @@ export const coachRoutes = new Hono()
     if (!p) return c.json({ error: 'not_found' }, 404)
     db.update(aiProposals).set({ status: 'scartata', updatedAt: sql`(unixepoch())` }).where(eq(aiProposals.id, p.id)).run()
     return c.json({ ok: true }, 200)
+  })
+
+  // --- weekly review: facts computed by the app, then drafts from the coach
+  .get('/review', (c) => c.json(reviewFacts()))
+  .post('/review', zValidator('json', z.object({ kinds: z.array(z.enum(KINDS)).min(1), request: z.string().trim().max(1000).nullish() })), (c) => {
+    if (!isCoachEnabled()) return c.json({ error: 'coach_disabled' }, 503)
+    if (!profileSnapshot().targets) return c.json({ error: 'profile_incomplete' }, 400)
+    const { kinds, request } = c.req.valid('json')
+    const facts = reviewFacts()
+    return c.json(
+      [...new Set(kinds)].map((k) => startProposal(k, request || null, 'revisione', facts)),
+      202,
+    )
+  })
+
+  // --- chat
+  .get('/chat', (c) => c.json(listMessages()))
+  .post('/chat', zValidator('json', z.object({ message: z.string().trim().min(1).max(2000) })), async (c) => {
+    if (!isCoachEnabled()) return c.json({ error: 'coach_disabled' }, 503)
+    try {
+      return c.json(await sendMessage(c.req.valid('json').message), 200)
+    } catch (e) {
+      return c.json({ error: (e as Error).message }, 502)
+    }
+  })
+  .delete('/chat', (c) => {
+    db.delete(coachMessages).where(eq(coachMessages.userId, USER_ID)).run()
+    return c.json({ ok: true })
   })

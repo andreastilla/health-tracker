@@ -2,7 +2,8 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { MealCard } from '@/web/components/MealCard'
 import { Bar, Button, Input, Segmented } from '@/web/components/ui'
-import { MEAL_SLOTS, addDays, rankOptions, sumMacros } from '@/shared/nutrition'
+import { MEAL_SLOTS, addDays, rankOptions, sumMacros, weekdayOf } from '@/shared/nutrition'
+import { useCoachStatus } from '@/web/lib/coach'
 import { formatDay, todayISO, useDay, useSaveWeight, useSetDayType, type DayView } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
 
@@ -101,6 +102,8 @@ function Day({ day }: { day: DayView }) {
         )}
       </div>
 
+      {day.date === todayISO() && weekdayOf(day.date) === 7 && <ReviewReminder />}
+
       <Weight key={day.date} date={day.date} weight={day.weight} />
 
       {MEAL_SLOTS.map((slot) => (
@@ -156,5 +159,17 @@ function Weight({ date, weight }: { date: string; weight: DayView['weight'] }) {
       </div>
       {save.error && <p className="text-sm text-red-600">{save.error.message}</p>}
     </form>
+  )
+}
+
+// Sundays: nudge the weekly review unless one was done in the last 6 days.
+function ReviewReminder() {
+  const { data } = useCoachStatus()
+  if (!data?.enabled || !data.hasTargets) return null
+  if (data.lastReviewAt && Date.now() - new Date(data.lastReviewAt).getTime() < 6 * 86_400_000) return null
+  return (
+    <Link to="/coach" className="block rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+      È domenica: fai la <b>revisione settimanale</b> con il coach →
+    </Link>
   )
 }

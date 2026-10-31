@@ -55,3 +55,18 @@ export const useRequestProposal = () =>
 export const useApprove = () => useCoachMutation(async (proposalId: number) => unwrap(await c.proposals[':id'].approve.$post(id(proposalId))))
 
 export const useDiscard = () => useCoachMutation(async (proposalId: number) => unwrap(await c.proposals[':id'].discard.$post(id(proposalId))))
+
+export type ReviewFacts = InferResponseType<typeof c.review.$get, 200>
+export type ChatMessage = InferResponseType<typeof c.chat.$get, 200>[number]
+
+export const useReviewFacts = () => useQuery({ queryKey: ['coach', 'review'], queryFn: async () => unwrap(await c.review.$get()) })
+
+export const useStartReview = () =>
+  useCoachMutation(async (json: { kinds: ProposalKind[]; request?: string | null }) => unwrap(await c.review.$post({ json })))
+
+export const useChat = () =>
+  useQuery({ queryKey: ['coach', 'chat'], queryFn: async () => unwrap(await c.chat.$get()) })
+
+export const useSendMessage = () => useCoachMutation(async (message: string) => unwrap(await c.chat.$post({ json: { message } })))
+
+export const useClearChat = () => useCoachMutation(async () => unwrap(await c.chat.$delete()))

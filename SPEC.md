@@ -1,6 +1,6 @@
 # Health Tracker — Modulo Nutrizione (MVP)
 
-> Stato: MVP completo (M0–M5) · 2026-10-30
+> Stato: MVP (M0–M5) e fase 2 (M6–M9) completi · 2026-10-31
 
 ## 1. Obiettivo
 
@@ -170,7 +170,7 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 | M6 ✅ | Profilo, obiettivo e fabbisogno calcolato (§9.1) | L'app sa chi sono e cosa voglio |
 | M7 ✅ | Allenamento: esercizi, schede, registro sessioni, progressione (§9.2) | Mi alleno con l'app |
 | M8 ✅ | Coach AI: generazione di piano alimentare e scheda come bozze da approvare (§9.3) | L'AI mi costruisce il piano |
-| M9 | Coach AI: revisione settimanale e chat con il contesto dei miei dati (§9.4) | Il piano si adatta a come va |
+| M9 ✅ | Coach AI: revisione settimanale e chat con il contesto dei miei dati (§9.4) | Il piano si adatta a come va |
 
 ## 8. Decisioni
 
@@ -251,4 +251,9 @@ Decisioni M7:
 ### 9.4 Coach AI: revisione e chat (M9)
 - **Revisione settimanale** (la lancio io, con promemoria in Oggi la domenica): legge aderenza, andamento del peso rispetto al ritmo atteso, sessioni fatte e saltate, progressione dei carichi, RPE. Propone modifiche puntuali (target, opzioni da sostituire, esercizi, volumi) come diff da approvare, con la motivazione.
 - **Chat** con il contesto dei miei dati (es. "stasera sono fuori a cena, come sistemo la giornata?", "mi fa male la spalla, cosa cambio?"): risponde e, se serve, prepara una proposta approvabile con lo stesso flusso.
+- **Fatti della revisione calcolati dal codice** (ultime due settimane complete, oggi escluso): variazione di peso settimanale (media 7 giorni vs 7 precedenti) contro quella attesa dall'obiettivo, giorni registrati, kcal e proteine medie, sessioni fatte/previste, RPE, km. Il fabbisogno reale si stima solo con ≥ 5 giorni registrati in entrambe le settimane: kcal medie − Δpeso × 7700 / 7.
+- **Adattamento del target**: solo se l'aderenza è buona (≥ 5 giorni registrati e media entro ±10% del target) e lo scarto dal ritmo atteso è ≥ 0,2 kg/settimana; correzione = scarto × 7700 / 7, al massimo ±200 kcal per revisione e mai sotto il basale. Con aderenza scarsa il target non cambia e lo dice. La bozza del piano usa il target adattato (le proteine e i grassi restano, cambiano i carboidrati).
+- La pagina della bozza mostra "Cosa cambia rispetto a ora" (target, opzioni nuove e tolte; esercizi aggiunti e tolti per giorno).
+- Promemoria in Oggi la domenica, se non c'è una revisione negli ultimi 6 giorni.
+- Chat: risposta sincrona (~2 s, ragionamento disattivato), testo semplice. Riceve contesto e fatti della revisione e le ultime 20 battute. Se serve una modifica duratura, la risposta chiude con `AZIONE: {kind, request}`: il server avvia una bozza collegata al messaggio, da approvare come le altre.
 - L'app non è un consulto medico: con condizioni mediche, infortuni seri o obiettivi estremi l'AI lo dice e i limiti di sicurezza del codice restano comunque attivi.

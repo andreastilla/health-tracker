@@ -386,3 +386,17 @@ export const aiProposals = sqliteTable(
 )
 
 export type AiProposal = typeof aiProposals.$inferSelect
+
+export const coachMessages = sqliteTable(
+  'coach_messages',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    role: text('role', { enum: ['user', 'assistant'] }).notNull(),
+    content: text('content').notNull(),
+    // Set when the reply started a draft (plan or program change) to approve.
+    proposalId: integer('proposal_id').references(() => aiProposals.id, { onDelete: 'set null' }),
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
+  },
+  (t) => [index('coach_messages_user').on(t.userId, t.id)],
+)

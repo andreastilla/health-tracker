@@ -1,7 +1,7 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { Button, TextArea } from '@/web/components/ui'
-import { KIND_LABELS, STATUS_LABELS, useCoachStatus, useProposals, useRequestProposal, type ProposalKind } from '@/web/lib/coach'
+import { Button, Chips, TextArea } from '@/web/components/ui'
+import { KIND_LABELS, STATUS_LABELS, useCoachStatus, useProposals, useRequestProposal, useReviewFacts, useStartReview, type ProposalKind } from '@/web/lib/coach'
 
 export const Route = createFileRoute('/coach/')({ component: CoachHome })
 
@@ -38,8 +38,17 @@ function CoachHome() {
           <p className="text-sm text-neutral-500">
             Il coach usa il tuo profilo, i target calcolati, il catalogo, lo storico e gli allenamenti. Propone una bozza: niente cambia finché non approvi.
           </p>
-          <Ask kind="piano_alimentare" placeholder="Richieste facoltative, es. pranzi da portare in ufficio, più legumi" />
-          <Ask kind="scheda" placeholder="Richieste facoltative, es. preparare la 10 km, niente panca piana" />
+          <Link to="/coach/chat" className="block rounded-lg bg-green-600 p-3 text-center font-medium text-white">
+            Chiedi al coach →
+          </Link>
+          <Review />
+          <details className="space-y-3">
+            <summary className="cursor-pointer py-1 text-sm font-medium text-neutral-600">Crea da zero</summary>
+            <div className="space-y-3 pt-2">
+              <Ask kind="piano_alimentare" placeholder="Richieste facoltative, es. pranzi da portare in ufficio, più legumi" />
+              <Ask kind="scheda" placeholder="Richieste facoltative, es. preparare la 10 km, niente panca piana" />
+            </div>
+          </details>
         </>
       )}
 
@@ -89,6 +98,70 @@ function Ask({ kind, placeholder }: { kind: ProposalKind; placeholder: string })
         onClick={() => ask.mutate({ kind, request: request.trim() || null }, { onSuccess: (p) => navigate({ to: '/coach/$id', params: { id: String(p.id) } }) })}
       >
         Proponi {kind === 'scheda' ? 'una scheda' : 'un piano'}
+      </Button>
+    </div>
+  )
+}
+
+// Weekly check-in: the app's numbers first, then drafts from the coach.
+function Review() {
+  const { data: f } = useReviewFacts()
+  const start = useStartReview()
+  const navigate = useNavigate()
+  const [kinds, setKinds] = useState<string[]>(['piano_alimentare', 'scheda'])
+  const [request, setRequest] = useState('')
+  if (!f) return null
+  const w = f.lastWeek
+
+  return (
+    <div className="space-y-3 rounded-lg border border-neutral-200 p-3">
+      <p className="font-semibold">Revisione settimanale</p>
+      <div className="grid grid-cols-3 gap-2 text-center text-sm">
+        <div className="rounded bg-neutral-50 p-2">
+          <p className="font-bold">{f.weeklyChangeKg === null ? '—' : `${f.weeklyChangeKg > 0 ? '+' : ''}${f.weeklyChangeKg.toLocaleString('it-IT')} kg`}</p>
+          <p className="text-xs text-neutral-500">
+            peso / sett.{f.expectedWeeklyChangeKg !== null ? ` (atteso ${f.expectedWeeklyChangeKg > 0 ? '+' : ''}${f.expectedWeeklyChangeKg.toLocaleString('it-IT')})` : ''}
+          </p>
+        </div>
+        <div className="rounded bg-neutral-50 p-2">
+          <p className="font-bold">{w.avgKcal === null ? '—' : Math.round(w.avgKcal)}</p>
+          <p className="text-xs text-neutral-500">kcal medie · {w.loggedDays}/7 giorni</p>
+        </div>
+        <div className="rounded bg-neutral-50 p-2">
+          <p className="font-bold">
+            {w.sessions}
+            {f.plannedSessions !== null ? `/${f.plannedSessions}` : ''}
+          </p>
+          <p className="text-xs text-neutral-500">sessioni{w.km ? ` · ${w.km.toLocaleString('it-IT')} km` : ''}</p>
+        </div>
+      </div>
+      {f.observedTdee !== null && <p className="text-xs text-neutral-500">Fabbisogno reale stimato dai tuoi dati: ~{f.observedTdee} kcal.</p>}
+      <ul className="space-y-1 text-sm">
+        {f.notes.map((n) => (
+          <li key={n}>• {n}</li>
+        ))}
+      </ul>
+      <Chips
+        options={[
+          { value: 'piano_alimentare', label: 'Rivedi il piano' },
+          { value: 'scheda', label: 'Rivedi la scheda' },
+        ]}
+        value={kinds}
+        onChange={setKinds}
+      />
+      <TextArea value={request} placeholder="Com'è andata? (facoltativo) es. a cena avevo sempre fame" onChange={(e) => setRequest(e.target.value)} />
+      {start.error && <p className="text-sm text-red-600">{start.error.message}</p>}
+      <Button
+        className="w-full"
+        disabled={!kinds.length || start.isPending}
+        onClick={() =>
+          start.mutate(
+            { kinds: kinds as ProposalKind[], request: request.trim() || null },
+            { onSuccess: (ps) => (ps.length === 1 ? navigate({ to: '/coach/$id', params: { id: String(ps[0]!.id) } }) : setRequest('')) },
+          )
+        }
+      >
+        Avvia revisione
       </Button>
     </div>
   )
