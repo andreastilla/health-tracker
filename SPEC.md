@@ -287,6 +287,8 @@ Decisioni M7:
 - Catalogo esercizi precaricato all'avvio (~50, nomi in italiano); l'attrezzatura usa gli stessi nomi del profilo.
 
 ### 9.3 Coach AI: generazione (M8)
+
+**Piano alimentare = una settimana varia** (dal 2026-10-31): il coach deve dare almeno 4 opzioni diverse per ogni pasto principale (colazione, pranzo, cena; idealmente una per giorno) e 2–4 per gli spuntini, e un calendario lunedì→domenica che le usa tutte, senza lo stesso pranzo o cena due giorni di fila; con meno opzioni la bozza torna al modello (fino a 2 tentativi), e il codice sposta comunque un pranzo/cena ripetuto il giorno dopo. La bozza si sfoglia per giorno (Sintesi, Lun … Dom): ogni pasto con l'opzione di quel giorno, ingredienti per intero e totali della giornata. Approvando, il calendario diventa la settimana del piano (Piano → Settimana).
 - Provider: **Regolo** (UE, zero data retention), stesso client OpenAI-compatibile della lettura etichette. Modello da scegliere con un benchmark su casi reali (qualità del piano, rispetto dei vincoli, tempi); per la pianificazione il ragionamento può restare attivo, perché non serve una risposta immediata.
 - I dati partono **solo quando lo chiedo io** (pulsante); ogni invio è registrato.
 - Input: profilo, target calcolati (§9.1), catalogo prodotti con valori, stock attuale, storico recente (aderenza, peso), catalogo esercizi, sessioni recenti.

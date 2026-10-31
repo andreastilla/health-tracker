@@ -69,16 +69,17 @@ function ProposalPage() {
         ]
       : [
           summary,
-          ...(data.draft as NutritionDraft).slots.map((slot) => ({
-            key: slot,
-            label: SLOT_LABELS[slot as MealSlot],
-            content: <MealCard d={data.draft as NutritionDraft} slot={slot as MealSlot} />,
+          // The week as it would be eaten: one card per day, Monday to Sunday.
+          ...WEEKDAYS.map((w, i) => ({
+            key: `day-${i + 1}`,
+            label: w.slice(0, 3),
+            content: <DayMenu d={data.draft as NutritionDraft} weekday={i + 1} />,
           })),
         ]
 
   return (
     <Screen title={title} action={back}>
-      <Pager pages={pages} maxTabs={6} />
+      <Pager pages={pages} maxTabs={8} />
       {data.status === 'bozza' && (
         <div className="space-y-1">
           {(approve.error || discard.error) && <p className="text-sm text-red-600">{(approve.error ?? discard.error)!.message}</p>}
@@ -395,37 +396,51 @@ function DayCard({ day, minutes, byId }: { day: TrainingDraft['days'][number]; m
 
 // --- Meal
 
-function MealCard({ d, slot }: { d: NutritionDraft; slot: MealSlot }) {
-  const options = d.options.filter((o) => o.mealSlot === slot)
+// One day of the proposed week: each meal with the option planned that day, ingredients in full, day totals.
+function DayMenu({ d, weekday }: { d: NutritionDraft; weekday: number }) {
+  const meals = d.slots.map((slot) => {
+    const cell = d.schedule.find((c) => c.weekday === weekday && c.mealSlot === slot)
+    return { slot, option: cell ? d.options[cell.option] : undefined }
+  })
+  const day = meals.reduce(
+    (t, m) => ({
+      kcal: t.kcal + (m.option?.totals.kcal ?? 0),
+      protein: t.protein + (m.option?.totals.protein ?? 0),
+      carbs: t.carbs + (m.option?.totals.carbs ?? 0),
+      fat: t.fat + (m.option?.totals.fat ?? 0),
+    }),
+    { kcal: 0, protein: 0, carbs: 0, fat: 0 },
+  )
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <div>
-        <p className="font-display text-3xl leading-none font-extrabold uppercase">{SLOT_LABELS[slot]}</p>
+        <p className="font-display text-3xl leading-none font-extrabold uppercase">{WEEKDAYS[weekday - 1]}</p>
         <p className="mt-1 text-xs font-semibold tracking-wider text-neutral-500 uppercase">
-          ~{d.budgets[slot]} kcal · {options.length} {options.length === 1 ? 'opzione' : 'opzioni'}
+          ~{Math.round(day.kcal)} kcal · P {Math.round(day.protein)} · C {Math.round(day.carbs)} · G {Math.round(day.fat)}
         </p>
       </div>
       <ul className="space-y-2">
-        {options.map((o) => (
-          <li key={o.name} className="space-y-2 rounded-2xl bg-neutral-50 p-4">
-            {/* Full name and one ingredient per line: nothing cut. */}
-            <div className="flex items-start justify-between gap-3">
-              <p className="min-w-0 leading-snug font-semibold">{o.name}</p>
-              <p className="shrink-0 font-display text-xl leading-none font-bold">{Math.round(o.totals.kcal)} kcal</p>
+        {meals.map(({ slot, option }) => (
+          <li key={slot} className="space-y-1.5 rounded-2xl bg-neutral-50 p-3.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="min-w-0 leading-snug">
+                <span className="block text-[11px] font-bold tracking-wider text-accent-600 uppercase">{SLOT_LABELS[slot]}</span>
+                <span className="font-semibold">{option?.name ?? '—'}</span>
+              </p>
+              {option && <p className="shrink-0 font-display text-lg leading-none font-bold">{Math.round(option.totals.kcal)} kcal</p>}
             </div>
-            <ul className="space-y-0.5 text-sm text-neutral-600">
-              {o.items.map((i) => (
-                <li key={i.name} className="flex justify-between gap-3">
-                  <span className="min-w-0">{i.name}</span>
-                  <span className="shrink-0 text-neutral-500 tabular-nums">
-                    {i.quantity} {i.unit}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="text-xs text-neutral-500">
-              P {Math.round(o.totals.protein)} · C {Math.round(o.totals.carbs)} · G {Math.round(o.totals.fat)}
-            </p>
+            {option && (
+              <ul className="space-y-0.5 text-sm text-neutral-600">
+                {option.items.map((it) => (
+                  <li key={it.name} className="flex justify-between gap-3">
+                    <span className="min-w-0">{it.name}</span>
+                    <span className="shrink-0 text-neutral-500 tabular-nums">
+                      {it.quantity} {it.unit}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </ul>

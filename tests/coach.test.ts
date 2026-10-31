@@ -82,6 +82,30 @@ describe('coach', () => {
     expect(d.schedule).toHaveLength(21)
   })
 
+  test('nutrition: a week needs several options per main meal, and no same lunch/dinner two days in a row', async () => {
+    const one = { explanation: 'x', plan: { name: 'P', slots: ['pranzo'], options: [meal('pranzo', 'Pasta e pollo', [[pasta, 100], [pollo, 150]])], schedule: [] } }
+    const week = {
+      explanation: 'Settimana varia.',
+      plan: {
+        name: 'Settimana',
+        slots: ['pranzo'],
+        options: ['A', 'B', 'C', 'D'].map((n) => meal('pranzo', `Pranzo ${n}`, [[pasta, 100], [pollo, 150]])),
+        // The model repeats option 0 on Monday and Tuesday: the app moves Tuesday on.
+        schedule: [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, mealSlot: 'pranzo', option: weekday === 2 ? 0 : (weekday - 1) % 4 })),
+      },
+    }
+    let calls = 0
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async () => reply(calls++ === 0 ? one : week))
+    const r = await generate('piano_alimentare', buildMessages('piano_alimentare', null, 'generazione'))
+    const retryBody = JSON.parse((fetchSpy.mock.calls[1]![1] as RequestInit).body as string)
+    fetchSpy.mockRestore()
+    expect(retryBody.messages.at(-1).content).toContain('at least 4 different')
+    const d = r.draft as { schedule: { weekday: number; option: number }[] }
+    const byDay = d.schedule.sort((a, b) => a.weekday - b.weekday).map((c) => c.option)
+    expect(byDay).toHaveLength(7)
+    for (let i = 1; i < 7; i++) expect(byDay[i]).not.toBe(byDay[i - 1])
+  })
+
   test('nutrition: excluded foods are a problem for the model to fix', async () => {
     const tonno = db.insert(products).values({ name: 'Tonno al naturale', kcal: 103, protein: 24, carbs: 0, fat: 1 }).returning().get().id
     const withTuna = {

@@ -49,15 +49,19 @@ export type NutritionDraft = {
   missingProducts: { name: string; why: string }[]
 }
 
+// Variety over the week: main meals need enough options to change most days.
+export const MIN_MAIN_OPTIONS = 4
+const MAIN_MEALS: MealSlot[] = ['colazione', 'pranzo', 'cena']
+
 export const NUTRITION_SYSTEM = `You are a sports nutritionist building a weekly meal plan inside a personal app.
 Hard rules:
 - Use ONLY products from the CATALOG, referenced by their numeric "id". Never invent ids or nutrition values.
 - Quantities are in the product's unit (g or ml). Use realistic portions.
 - Respect excludedFoods strictly and foodPreferences as much as possible. Prefer products that are inStock > 0.
 - The app computed the daily targets and per-meal kcal budgets: design every option close to its meal budget (the app will fine-tune quantities), with protein spread across meals so the day reaches the protein target.
-- Give 2-3 interchangeable options per meal you use, each a complete realistic meal (not a single ingredient unless it makes sense, e.g. a snack).
+- The plan covers a whole WEEK (Monday-Sunday) with variety: give at least ${MIN_MAIN_OPTIONS} different options for each main meal you use (colazione, pranzo, cena; ideally one per weekday, up to 7) and 2-4 for snacks (spuntino, merenda). Each option is a complete realistic meal (not a single ingredient unless it makes sense, e.g. a snack). Reusing the same staples across options is fine (simpler shopping), but the meals must differ.
 - Only combine foods that a person would really eat together (no chicken with chocolate sauce). If the catalog lacks basics (carb sources, vegetables, fruit, lean proteins), keep fewer but sensible options and list what is missing in "missingProducts" (name + why) instead of forcing odd combinations.
-- "schedule" assigns an option index (0-based, into "options") to every weekday 1-7 (1 = Monday) and every used meal, varying across the week.
+- "schedule" assigns an option index (0-based, into "options") to every weekday 1-7 (1 = Monday) and every used meal: 7 × meals cells. Never the same lunch or dinner on two consecutive days, and use every option at least once.
 - Write "explanation" in Italian, 4-8 short sentences: the logic of the plan, how it fits the goal and the person. No medical claims.
 Reply with ONE JSON object only, no prose, matching:
 {"explanation": string, "plan": {"name": string, "slots": ["colazione"|"spuntino"|"pranzo"|"merenda"|"cena", ...], "options": [{"mealSlot": slot, "name": string, "items": [{"productId": number, "quantity": number}]}], "schedule": [{"weekday": 1-7, "mealSlot": slot, "option": number}]}, "missingProducts": [{"name": string, "why": string}]}`
@@ -121,6 +125,12 @@ export function validateNutrition(out: NutritionOutput, targets: EnergyResult, e
     options.push({ mealSlot: o.mealSlot, name: o.name, items: scaled, totals })
   })
 
+  // A week, not a day: main meals need several options to rotate.
+  for (const s of slots.filter((x) => MAIN_MEALS.includes(x))) {
+    const n = options.filter((o) => o.mealSlot === s).length
+    if (n && n < MIN_MAIN_OPTIONS) problems.push(`Meal "${s}" has only ${n} option(s): give at least ${MIN_MAIN_OPTIONS} different ones so the week varies.`)
+  }
+
   // Average day across the options: does protein land near the target?
   const avgDay = sumMacros(
     slots.map((s) => {
@@ -143,8 +153,12 @@ export function validateNutrition(out: NutritionOutput, targets: EnergyResult, e
       if (!ofSlot.length) continue
       const cell = out.plan.schedule.find((c) => c.weekday === weekday && c.mealSlot === s)
       const original = cell ? out.plan.options[cell.option] : undefined
-      const picked = original ? ofSlot.find((x) => x.o.name === original.name) : undefined
-      schedule.push({ weekday, mealSlot: s, option: (picked ?? ofSlot[(weekday - 1) % ofSlot.length]!).i })
+      let picked = (original ? ofSlot.find((x) => x.o.name === original.name) : undefined) ?? ofSlot[(weekday - 1) % ofSlot.length]!
+      // Same lunch/dinner as yesterday: take the next option instead, when there is one.
+      const yesterday = schedule.find((c) => c.weekday === weekday - 1 && c.mealSlot === s)
+      if (MAIN_MEALS.includes(s) && yesterday?.option === picked.i && ofSlot.length > 1)
+        picked = ofSlot[(ofSlot.findIndex((x) => x.i === picked.i) + 1) % ofSlot.length]!
+      schedule.push({ weekday, mealSlot: s, option: picked.i })
     }
   }
 
