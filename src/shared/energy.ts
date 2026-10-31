@@ -59,6 +59,13 @@ export function ageOn(birthDate: string, today: string) {
   return ty - by - (tm < bm || (tm === bm && td < bd) ? 1 : 0)
 }
 
+// A birth date the formulas can work with (iOS date pickers start on today: age 0).
+export const plausibleBirthDate = (birthDate: string, today: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return false
+  const age = ageOn(birthDate, today)
+  return age >= 14 && age <= 100
+}
+
 // Mifflin-St Jeor.
 export const bmrOf = (sex: 'm' | 'f', weightKg: number, heightCm: number, age: number) =>
   10 * weightKg + 6.25 * heightCm - 5 * age + (sex === 'm' ? 5 : -161)

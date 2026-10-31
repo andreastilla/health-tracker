@@ -1,7 +1,8 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { Button, Chips, Field, Input, Segmented, TextArea } from '@/web/components/ui'
-import { ACTIVITY, ACTIVITY_LEVELS, DEFAULT_RATE, GOALS, GOAL_LABELS } from '@/shared/energy'
+import { ACTIVITY, ACTIVITY_LEVELS, DEFAULT_RATE, GOALS, GOAL_LABELS, plausibleBirthDate } from '@/shared/energy'
+import { todayISO } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
 import { EquipmentByPlaceInput } from '@/web/components/EquipmentByPlace'
 import { EXPERIENCE_LABELS, PLACES, useApplyTargets, useProfile, useSaveProfile, type ProfileInput, type ProfileSnapshot } from '@/web/lib/profile'
@@ -137,7 +138,7 @@ function ProfileForm({ snap, save }: { snap: ProfileSnapshot; save: ReturnType<t
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const heightCm = parseDecimal(f.heightCm)
-    if (!f.birthDate || !heightCm) return
+    if (!plausibleBirthDate(f.birthDate, todayISO()) || !heightCm) return
     save.mutate({
       ...f,
       heightCm,
@@ -163,15 +164,18 @@ function ProfileForm({ snap, save }: { snap: ProfileSnapshot; save: ReturnType<t
         />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Data di nascita">
-            <Input type="date" required {...text('birthDate')} />
+            <Input type="date" required max={todayISO()} {...text('birthDate')} />
           </Field>
           <Field label="Altezza" hint="cm">
             <Input inputMode="decimal" required {...text('heightCm')} />
           </Field>
         </div>
+        {f.birthDate && !plausibleBirthDate(f.birthDate, todayISO()) && (
+          <p className="text-sm text-amber-600">Controlla la data di nascita: tocca il campo e scorri fino al tuo anno.</p>
+        )}
         <Field label="Attività fuori dall'allenamento">
           <select
-            className="w-full rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 px-3 py-2"
+            className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-base text-neutral-900"
             value={f.activityLevel}
             onChange={(e) => set('activityLevel', e.target.value as typeof f.activityLevel)}
           >

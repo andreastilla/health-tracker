@@ -4,15 +4,15 @@ import { z } from 'zod'
 import { and, eq, sql } from 'drizzle-orm'
 import { db } from '../db/client'
 import { EXPERIENCE, TRAINING_PLACES, plans, userProfile } from '../db/schema'
-import { ACTIVITY_LEVELS, GOALS } from '../../shared/energy'
+import { ACTIVITY_LEVELS, GOALS, plausibleBirthDate } from '../../shared/energy'
 import { activePlan } from '../plans'
-import { profileSnapshot } from '../profile'
+import { profileSnapshot, serverToday } from '../profile'
 
 const USER_ID = 1
 const optText = z.string().trim().max(2000).nullish().transform((v) => v || null)
 
 const profileInput = z.object({
-  birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  birthDate: z.string().refine((d) => plausibleBirthDate(d, serverToday()), 'birth_date_implausible'),
   sex: z.enum(['m', 'f']),
   heightCm: z.number().min(100).max(250),
   activityLevel: z.enum(ACTIVITY_LEVELS),

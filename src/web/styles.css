@@ -81,7 +81,18 @@
   h1 {
     @apply font-display text-4xl leading-none font-extrabold tracking-tight uppercase;
   }
+  /* iOS Safari gives date inputs a native look with its own minimum width (they overflow their
+     container) and collapses them when empty: make them behave like the other inputs. */
   input[type='date'] {
     color-scheme: dark;
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    min-width: 0;
+    min-height: 3.25rem;
+  }
+  input[type='date']::-webkit-date-and-time-value {
+    text-align: left;
+    margin: 0;
   }
 }

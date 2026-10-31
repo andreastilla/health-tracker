@@ -103,3 +103,14 @@ describe('profile API', () => {
     expect((await req('PUT', '', { ...profile, trainingPlaces: ['spiaggia'] })).status).toBe(400)
   })
 })
+
+import { plausibleBirthDate } from '@/shared/energy'
+
+describe('birth date', () => {
+  test('rejects the iOS default (today) and absurd years', () => {
+    expect(plausibleBirthDate('2026-10-31', '2026-10-31')).toBe(false)
+    expect(plausibleBirthDate('1900-01-01', '2026-10-31')).toBe(false)
+    expect(plausibleBirthDate('2001-09-11', '2026-10-31')).toBe(true)
+    expect(plausibleBirthDate('', '2026-10-31')).toBe(false)
+  })
+})

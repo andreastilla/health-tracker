@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { Button, Chips, Field, Input, Segmented, TextArea } from '@/web/components/ui'
 import { IconDumbbell, IconMeal, IconSparkle } from '@/web/components/icons'
-import { ACTIVITY, ACTIVITY_LEVELS, DEFAULT_RATE, GOALS, GOAL_LABELS, type ActivityLevel, type Goal } from '@/shared/energy'
+import { ACTIVITY, ACTIVITY_LEVELS, DEFAULT_RATE, GOALS, GOAL_LABELS, plausibleBirthDate, type ActivityLevel, type Goal } from '@/shared/energy'
 import { todayISO, useSaveWeight } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
 import { useRequestProposal } from '@/web/lib/coach'
@@ -91,7 +91,7 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
   // Required answers per step; the button stays disabled until they are there.
   const valid = [
     true,
-    !!s.birthDate && !!parseDecimal(s.heightCm) && !!parseDecimal(s.weightKg),
+    plausibleBirthDate(s.birthDate, todayISO()) && !!parseDecimal(s.heightCm) && !!parseDecimal(s.weightKg),
     true,
     true,
     true,
@@ -181,8 +181,11 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
                 onChange={(v) => set('sex', v)}
               />
               <Field label="Data di nascita">
-                <Input type="date" {...text('birthDate')} />
+                <Input type="date" max={todayISO()} {...text('birthDate')} />
               </Field>
+              {s.birthDate && !plausibleBirthDate(s.birthDate, todayISO()) && (
+                <p className="text-sm text-amber-600">Controlla la data di nascita: tocca il campo e scorri fino al tuo anno.</p>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Altezza" hint="cm">
                   <Input inputMode="decimal" placeholder="178" {...text('heightCm')} />
