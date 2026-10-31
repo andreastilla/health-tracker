@@ -50,12 +50,7 @@ function OptionEditor({ option }: { option: PlanOption }) {
       <Button
         className="w-full"
         disabled={!valid || save.isPending}
-        onClick={() =>
-          save.mutate(
-            { name: name.trim(), items: rows.map((r) => ({ productId: r.productId, quantity: r.quantity! })) },
-            { onSuccess: back },
-          )
-        }
+        onClick={() => save.mutate({ name: name.trim(), items: rows.map((r) => ({ productId: r.productId, quantity: r.quantity! })) }, { onSuccess: back })}
       >
         Salva
       </Button>
@@ -76,7 +71,13 @@ function OptionEditor({ option }: { option: PlanOption }) {
           variant="danger"
           className="flex-1"
           disabled={remove.isPending}
-          onClick={() => ask(`Eliminare "${option.name}"?`).then((ok) => void (ok && remove.mutateAsync(option.id).then(back)))}
+          onClick={() =>
+            ask(`Eliminare "${option.name}"?`).then((ok) => {
+              if (!ok) return
+              back()
+              remove.mutate(option.id)
+            })
+          }
         >
           Elimina
         </Button>

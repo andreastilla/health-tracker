@@ -103,7 +103,11 @@ function ProgramView({ full }: { full: FullProgram }) {
     <Screen
       title={program.name}
       action={
-        <button type="button" onClick={() => setEditing({ kind: 'program' })} className="shrink-0 rounded-full bg-neutral-100 px-4 py-2 text-xs font-bold tracking-wide uppercase">
+        <button
+          type="button"
+          onClick={() => setEditing({ kind: 'program' })}
+          className="shrink-0 rounded-full bg-neutral-100 px-4 py-2 text-xs font-bold tracking-wide uppercase"
+        >
           Dettagli
         </button>
       }
@@ -139,7 +143,10 @@ function ProgramView({ full }: { full: FullProgram }) {
                 <Button
                   disabled={save.isPending}
                   onClick={() =>
-                    apply((p) => ({ ...p, days: [...p.days, { id: null, name: `Giorno ${String.fromCharCode(65 + p.days.length)}`, weekday: null, exercises: [] }] }))
+                    apply((p) => ({
+                      ...p,
+                      days: [...p.days, { id: null, name: `Giorno ${String.fromCharCode(65 + p.days.length)}`, weekday: null, exercises: [] }],
+                    }))
                   }
                 >
                   + Giorno
@@ -166,7 +173,10 @@ function ProgramView({ full }: { full: FullProgram }) {
       )}
       {editing?.kind === 'add' && (
         <Sheet title="Aggiungi esercizio" onClose={close}>
-          <ExercisePicker placeholder="Cerca un esercizio" onPick={(ex) => void changeDay(editing.day, (d) => ({ ...d, exercises: [...d.exercises, defaultsFor(ex)] }))} />
+          <ExercisePicker
+            placeholder="Cerca un esercizio"
+            onPick={(ex) => void changeDay(editing.day, (d) => ({ ...d, exercises: [...d.exercises, defaultsFor(ex)] }))}
+          />
           <p className="text-xs text-neutral-500">Entra con 3 serie e un recupero standard: poi toccalo per regolarlo.</p>
         </Sheet>
       )}
@@ -184,7 +194,9 @@ function ProgramView({ full }: { full: FullProgram }) {
           }
         />
       )}
-      {editing?.kind === 'program' && <ProgramSheet full={full} pending={save.isPending} onClose={close} onSave={(patch) => apply((p) => ({ ...p, ...patch }))} />}
+      {editing?.kind === 'program' && (
+        <ProgramSheet full={full} pending={save.isPending} onClose={close} onSave={(patch) => apply((p) => ({ ...p, ...patch }))} />
+      )}
     </Screen>
   )
 }
@@ -211,9 +223,7 @@ function DayCard({ day, onExercise, onAdd, onEditDay }: { day: ProgramDay; onExe
               <button type="button" onClick={() => onExercise(i)} className="flex w-full items-center justify-between gap-3 py-2.5 text-left">
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold">{e.exercise.name}</span>
-                  <span className="block truncate text-xs text-neutral-500">
-                    {[targetLabel(e), versions].filter(Boolean).join(' · ')}
-                  </span>
+                  <span className="block truncate text-xs text-neutral-500">{[targetLabel(e), versions].filter(Boolean).join(' · ')}</span>
                 </span>
                 <span className="shrink-0 text-neutral-400">›</span>
               </button>
@@ -230,11 +240,29 @@ function DayCard({ day, onExercise, onAdd, onEditDay }: { day: ProgramDay; onExe
 }
 
 // A label that stays on one line, so fields side by side line up.
-function Num({ label, value, onChange, placeholder, text }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; text?: boolean }) {
+function Num({
+  label,
+  value,
+  onChange,
+  placeholder,
+  text,
+}: {
+  label: string
+  value: string
+  onChange: (v: string) => void
+  placeholder?: string
+  text?: boolean
+}) {
   return (
     <label className="block min-w-0 space-y-1">
       <span className="block truncate text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">{label}</span>
-      <Input inputMode={text ? 'text' : 'decimal'} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className="px-3 text-center" />
+      <Input
+        inputMode={text ? 'text' : 'decimal'}
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        className={text ? '' : 'px-3 text-center'}
+      />
     </label>
   )
 }
@@ -277,7 +305,13 @@ function ExerciseSheet({
   const submit = () =>
     onSave({
       ...(cardio
-        ? { durationMin: n('durationMin'), distanceKm: n('distanceKm'), targetPace: v.targetPace.trim() || null, hrZone: n('hrZone'), cardioType: v.cardioType.trim() || null }
+        ? {
+            durationMin: n('durationMin'),
+            distanceKm: n('distanceKm'),
+            targetPace: v.targetPace.trim() || null,
+            hrZone: n('hrZone'),
+            cardioType: v.cardioType.trim() || null,
+          }
         : { sets: n('sets'), repsMin: n('repsMin'), repsMax: n('repsMax'), targetLoadKg: timed ? null : n('targetLoadKg'), restSec: n('restSec') }),
       notes: v.notes.trim() || null,
       minLevel: Number(v.levels.split('-')[0]),
@@ -432,7 +466,17 @@ function ProgramSheet({
         Salva
       </Button>
       {!program.isActive && (
-        <Button variant="secondary" className="w-full" disabled={activate.isPending} onClick={() => activate.mutateAsync(program.id).then(onClose).catch(() => {})}>
+        <Button
+          variant="secondary"
+          className="w-full"
+          disabled={activate.isPending}
+          onClick={() =>
+            activate
+              .mutateAsync(program.id)
+              .then(onClose)
+              .catch(() => {})
+          }
+        >
           Rendi attiva
         </Button>
       )}
@@ -441,9 +485,12 @@ function ProgramSheet({
         className="w-full py-1 text-center text-sm text-red-600"
         disabled={remove.isPending}
         onClick={() =>
-          ask(`Eliminare la scheda "${program.name}"?`, { message: 'Le sessioni fatte restano.' }).then(
-            (ok) => void (ok && remove.mutateAsync(program.id).then(() => navigate({ to: '/allenamento/schede', replace: true }))),
-          )
+          ask(`Eliminare la scheda "${program.name}"?`, { message: 'Le sessioni fatte restano.' }).then((ok) => {
+            if (!ok) return
+            // Leave first: refetching a program that no longer exists would retry for seconds.
+            navigate({ to: '/allenamento/schede', replace: true })
+            remove.mutate(program.id)
+          })
         }
       >
         Elimina scheda

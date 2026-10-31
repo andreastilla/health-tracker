@@ -63,7 +63,13 @@ function MeasureForm({ date, existing }: { date: string; existing?: Measurement 
           variant="danger"
           className="w-full"
           disabled={remove.isPending}
-          onClick={() => ask('Eliminare le misure di questo giorno?').then((ok) => void (ok && remove.mutateAsync(date).then(back)))}
+          onClick={() =>
+            ask('Eliminare le misure di questo giorno?').then((ok) => {
+              if (!ok) return
+              back()
+              remove.mutate(date)
+            })
+          }
         >
           Elimina misure di questo giorno
         </Button>

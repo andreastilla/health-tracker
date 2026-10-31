@@ -23,19 +23,17 @@ function ProductDetail() {
       </Link>
       <h1>{data.name}</h1>
       {save.isSuccess && <p className="text-sm text-accent-700">Salvato.</p>}
-      <ProductForm
-        key={data.updatedAt}
-        initial={data}
-        submitting={save.isPending}
-        error={save.error?.message}
-        onSubmit={(input) => save.mutate(input)}
-      />
+      <ProductForm key={data.updatedAt} initial={data} submitting={save.isPending} error={save.error?.message} onSubmit={(input) => save.mutate(input)} />
       <Button
         variant="danger"
         className="w-full"
         disabled={remove.isPending}
         onClick={() => {
-          ask(`Eliminare "${data.name}"?`).then((ok) => void (ok && remove.mutateAsync(id).then(() => navigate({ to: '/catalogo', replace: true }))))
+          ask(`Eliminare "${data.name}"?`).then((ok) => {
+            if (!ok) return
+            navigate({ to: '/catalogo', replace: true })
+            remove.mutate(id)
+          })
         }}
       >
         Elimina
