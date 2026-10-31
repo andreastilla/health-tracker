@@ -100,3 +100,35 @@ export const IconChat = (p: P) => (
     <path d="M8.5 8.5h7M8.5 11.5h4.5" />
   </Svg>
 )
+
+export const IconArrowUp = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
+  </Svg>
+)
+
+export const IconPlus = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 5v14M5 12h14" />
+  </Svg>
+)
+
+export const IconBack = (p: P) => (
+  <Svg {...p}>
+    <path d="M15 5 8 12l7 7" />
+  </Svg>
+)
+
+export const IconHistory = (p: P) => (
+  <Svg {...p}>
+    <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4v4h4" />
+    <path d="M12 8v4.5l3 2" />
+  </Svg>
+)
+
+export const IconCompose = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V12" />
+    <path d="M18.5 3.5a2.1 2.1 0 0 1 3 3L13 15l-4 1 1-4z" />
+  </Svg>
+)

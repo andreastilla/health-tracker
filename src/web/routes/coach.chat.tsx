@@ -1,7 +1,7 @@
 import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { IconArrowUp, IconBack, IconCompose, IconHistory, IconPlus } from '@/web/components/icons'
 import { Sheet } from '@/web/components/Sheet'
-import { Button, TextArea } from '@/web/components/ui'
 import {
   KIND_LABELS,
   STATUS_LABELS,
@@ -19,149 +19,224 @@ import {
 
 export const Route = createFileRoute('/coach/chat')({ component: ChatPage })
 
-// Things the coach can prepare, one tap away. What is typed in the box goes along as the request.
-const ACTIONS: { action: ChatAction; label: string }[] = [
-  { action: 'revisione', label: 'Revisione' },
-  { action: 'piano_alimentare', label: 'Nuovo piano' },
-  { action: 'scheda', label: 'Nuova scheda' },
+// Things the coach can prepare, from the "+" menu. What is typed in the box goes along as the request.
+const ACTIONS: { action: ChatAction; label: string; hint: string }[] = [
+  { action: 'revisione', label: 'Revisione settimanale', hint: 'I numeri della settimana, poi una bozza aggiornata di piano e scheda' },
+  { action: 'piano_alimentare', label: 'Nuovo piano alimentare', hint: 'Una proposta di menu da zero con i tuoi prodotti' },
+  { action: 'scheda', label: 'Nuova scheda di allenamento', hint: 'Una scheda da zero, con le versioni corta, media e lunga' },
 ]
+
+const EXAMPLES = ['Stasera ceno fuori, come sistemo la giornata?', 'Ho saltato l’allenamento di ieri: recupero?', 'Perché il peso è fermo?']
 
 const when = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
+/*
+  Size the chat to the *visible* viewport: when the on-screen keyboard opens, only the composer
+  moves up with it and the header stays put (100dvh does not shrink for the keyboard on iOS).
+*/
+function useVisibleViewport() {
+  const read = () => ({ height: window.visualViewport?.height ?? window.innerHeight, top: window.visualViewport?.offsetTop ?? 0 })
+  const [vp, setVp] = useState(read)
+  useEffect(() => {
+    const vv = window.visualViewport
+    const update = () => setVp(read())
+    vv?.addEventListener('resize', update)
+    vv?.addEventListener('scroll', update)
+    // The page under the chat must never scroll (iOS tries to, to reveal the focused input).
+    const html = document.documentElement
+    const previous = html.style.overflow
+    html.style.overflow = 'hidden'
+    return () => {
+      vv?.removeEventListener('resize', update)
+      vv?.removeEventListener('scroll', update)
+      html.style.overflow = previous
+    }
+  }, [])
+  return vp
+}
+
 function ChatPage() {
   const router = useRouter()
+  const vp = useVisibleViewport()
   const { data } = useChat()
   const status = useCoachStatus()
+  const coachBusy = useCoachBusy()
   const send = useSendMessage()
   const act = useChatAction()
   const clear = useClearChat()
   const [text, setText] = useState('')
+  const [menu, setMenu] = useState(false)
   const [history, setHistory] = useState(false)
-  const coachBusy = useCoachBusy()
-  const end = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLTextAreaElement>(null)
   const messages = data ?? []
   // From the drafts themselves (both lists poll while something is running), never from a stale flag.
   const busy = messages.some((m) => m.proposal?.status === 'in_corso') || coachBusy
   const pending = send.isPending || act.isPending
+  const ready = !!(status.data?.enabled && status.data.hasTargets)
+  const error = send.error ?? act.error
 
-  // Block body: recent browsers return a Promise from scrollIntoView, which must not become the effect's cleanup.
+  // Keep the newest message in view (also when the keyboard resizes the list).
   useEffect(() => {
-    end.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages.length, pending])
+    list.current?.scrollTo({ top: list.current.scrollHeight, behavior: 'smooth' })
+  }, [messages.length, pending, vp.height])
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
+  // The box grows with its text, up to about five lines.
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 132)}px`
+  }, [text])
+
+  const submit = (e?: FormEvent) => {
+    e?.preventDefault()
     const message = text.trim()
-    if (!message) return
+    if (!message || pending) return
     send.mutate(message, { onSuccess: () => setText('') })
   }
-  const run = (action: ChatAction) => act.mutate({ action, request: text.trim() || null }, { onSuccess: () => setText('') })
-  const error = send.error ?? act.error
-  const ready = status.data?.enabled && status.data.hasTargets
+  const run = (action: ChatAction) => {
+    setMenu(false)
+    act.mutate({ action, request: text.trim() || null }, { onSuccess: () => setText('') })
+  }
+  const back = () => (window.history.length > 1 ? router.history.back() : router.navigate({ to: '/' }))
 
   return (
-    // Full height: messages grow in the middle, actions and input stay at the bottom above the bar.
-    <section className="flex min-h-[calc(100dvh-max(0.75rem,env(safe-area-inset-top))-11.5rem)] flex-col gap-4">
-      <header className="flex items-center justify-between gap-2">
-        {/* Back to wherever the chat was opened from (it is reachable from every area). */}
-        <button type="button" className="text-sm text-neutral-500" onClick={() => (window.history.length > 1 ? router.history.back() : router.navigate({ to: '/' }))}>
-          ← Indietro
+    <div className="fixed inset-x-0 mx-auto flex max-w-xl flex-col bg-white" style={{ top: vp.top, height: vp.height }}>
+      <header className="flex items-center gap-1 border-b border-neutral-100 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
+        <button type="button" className="rounded-full p-2 text-neutral-600" onClick={back} aria-label="Indietro">
+          <IconBack className="size-6" />
         </button>
-        <div className="flex gap-2">
-          <button type="button" className="rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-bold tracking-wide uppercase" onClick={() => setHistory(true)}>
-            Proposte
-          </button>
-          {messages.length > 0 && (
-            <button
-              type="button"
-              className="rounded-full px-3 py-1.5 text-xs font-semibold text-neutral-500"
-              onClick={() => confirm('Cancellare la conversazione?') && clear.mutate()}
-            >
-              Nuova chat
-            </button>
-          )}
-        </div>
+        <p className="flex-1 font-display text-2xl font-extrabold uppercase">Coach</p>
+        <button type="button" className="rounded-full p-2 text-neutral-600" onClick={() => setHistory(true)} aria-label="Proposte">
+          <IconHistory className="size-6" />
+        </button>
+        <button
+          type="button"
+          className="rounded-full p-2 text-neutral-600 disabled:opacity-30"
+          disabled={!messages.length}
+          onClick={() => confirm('Iniziare una nuova conversazione?') && clear.mutate()}
+          aria-label="Nuova chat"
+        >
+          <IconCompose className="size-6" />
+        </button>
       </header>
-      <h1>Coach</h1>
 
-      {status.data && !ready && (
-        <p className="rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">
-          {!status.data.enabled ? (
-            'Coach non configurato: manca REGOLO_API_KEY sul server.'
-          ) : (
-            <>
-              Il coach ha bisogno del tuo{' '}
-              <Link to="/profilo" className="font-semibold text-accent-700">
-                profilo
-              </Link>{' '}
-              e di almeno una pesata.
-            </>
-          )}
-        </p>
-      )}
-
-      {messages.length === 0 && !pending && ready && (
-        <div className="space-y-2 rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">
-          <p>Chiedimi qualsiasi cosa su alimentazione e allenamento: conosco il tuo profilo, il piano, la scheda e le ultime settimane.</p>
-          <p>
-            Con i pulsanti qui sotto preparo una <b>revisione settimanale</b>, un <b>nuovo piano</b> o una <b>nuova scheda</b>: se scrivi qualcosa prima, lo uso come
-            richiesta. Niente cambia finché non approvi la bozza.
+      <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+        {status.data && !ready ? (
+          <p className="mt-6 text-center text-sm text-neutral-500">
+            {!status.data.enabled ? (
+              'Coach non configurato: manca REGOLO_API_KEY sul server.'
+            ) : (
+              <>
+                Mi servono il tuo{' '}
+                <Link to="/profilo" className="font-semibold text-accent-700">
+                  profilo
+                </Link>{' '}
+                e almeno una pesata.
+              </>
+            )}
           </p>
-        </div>
-      )}
-
-      <ul className="flex-1 space-y-3">
-        {messages.map((m) => (
-          <Message key={m.id} m={m} />
-        ))}
-        {send.isPending && (
-          <>
-            <li className="flex justify-end">
-              <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-accent-600/70 px-3 py-2 text-sm whitespace-pre-line text-white">{send.variables}</div>
-            </li>
-            <li className="animate-pulse text-sm text-neutral-400">Il coach sta scrivendo…</li>
-          </>
+        ) : messages.length === 0 && !pending ? (
+          <Welcome onPick={(q) => setText(q)} />
+        ) : (
+          <ul className="space-y-5">
+            {messages.map((m) => (
+              <Message key={m.id} m={m} />
+            ))}
+            {send.isPending && (
+              <>
+                <li className="flex justify-end">
+                  <div className="max-w-[85%] rounded-3xl bg-neutral-100 px-4 py-2.5 text-[15px] whitespace-pre-line opacity-70">{send.variables}</div>
+                </li>
+                <li className="flex gap-1 py-1" aria-label="Il coach sta scrivendo">
+                  {[0, 150, 300].map((d) => (
+                    <span key={d} className="size-2 animate-bounce rounded-full bg-neutral-400" style={{ animationDelay: `${d}ms` }} />
+                  ))}
+                </li>
+              </>
+            )}
+          </ul>
         )}
-      </ul>
-      <div ref={end} />
+      </div>
 
-      {error && <p className="text-sm text-red-600">{error.message}</p>}
-      <div className="sticky bottom-24 space-y-2 bg-white pt-2 pb-1">
-        {ready && (
-          <>
-            <div className="grid grid-cols-3 gap-2">
-              {ACTIONS.map((a) => (
-                <button
-                  key={a.action}
-                  type="button"
-                  disabled={busy || pending}
-                  onClick={() => run(a.action)}
-                  className="truncate rounded-full border border-accent-600 px-2 py-2 text-xs font-semibold text-accent-700 disabled:opacity-40"
-                >
-                  {a.label}
-                </button>
-              ))}
-            </div>
-            {busy && <p className="text-center text-xs text-neutral-500">Il coach sta preparando una bozza: 1–2 minuti.</p>}
-          </>
-        )}
-        <form onSubmit={submit} className="flex items-end gap-2">
-          <TextArea
+      <div className="px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {error && <p className="px-2 pb-2 text-sm text-red-600">{error.message}</p>}
+        {busy && <p className="px-2 pb-2 text-xs text-neutral-500">Il coach sta preparando una bozza (1–2 minuti)…</p>}
+        <form onSubmit={submit} className="flex items-end gap-2 rounded-[1.75rem] border border-neutral-200 bg-neutral-50 p-1.5">
+          <button
+            type="button"
+            disabled={!ready || busy || pending}
+            onClick={() => setMenu(true)}
+            aria-label="Azioni del coach"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full text-neutral-600 disabled:opacity-30"
+          >
+            <IconPlus className="size-6" />
+          </button>
+          <textarea
+            ref={box}
+            rows={1}
             value={text}
             placeholder="Scrivi al coach…"
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) submit(e)
+              if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) {
+                e.preventDefault()
+                submit()
+              }
             }}
+            // 16px text: smaller fonts make iOS zoom the page on focus.
+            className="max-h-[8.25rem] min-w-0 flex-1 resize-none bg-transparent py-1.5 text-base leading-6 text-neutral-900 outline-none placeholder:text-neutral-400"
           />
-          <Button type="submit" className="shrink-0" disabled={pending || !text.trim()}>
-            Invia
-          </Button>
+          <button
+            type="submit"
+            disabled={!ready || pending || !text.trim()}
+            aria-label="Invia"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-600 text-white transition disabled:bg-neutral-200 disabled:text-neutral-400"
+          >
+            <IconArrowUp className="size-5" />
+          </button>
         </form>
       </div>
 
+      {menu && (
+        <Sheet title="Chiedi al coach" onClose={() => setMenu(false)}>
+          {text.trim() && <p className="text-xs">Userò come richiesta: “{text.trim()}”</p>}
+          <ul className="space-y-2">
+            {ACTIONS.map((a) => (
+              <li key={a.action}>
+                <button type="button" onClick={() => run(a.action)} className="w-full rounded-2xl bg-neutral-100 px-4 py-3 text-left">
+                  <p className="font-semibold text-neutral-900">{a.label}</p>
+                  <p className="text-xs text-neutral-500">{a.hint}</p>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      )}
       {history && <ProposalsSheet onClose={() => setHistory(false)} />}
-    </section>
+    </div>
+  )
+}
+
+function Welcome({ onPick }: { onPick: (q: string) => void }) {
+  return (
+    <div className="flex h-full flex-col justify-end gap-4 pb-2">
+      <div className="space-y-1">
+        <p className="font-display text-4xl leading-none font-extrabold uppercase">Ciao!</p>
+        <p className="text-[15px] text-neutral-600">
+          Conosco il tuo profilo, il piano, la scheda e le ultime settimane. Chiedimi qualsiasi cosa, oppure tocca <b>+</b> per una revisione, un nuovo piano o una
+          nuova scheda.
+        </p>
+      </div>
+      <div className="space-y-2">
+        {EXAMPLES.map((q) => (
+          <button key={q} type="button" onClick={() => onPick(q)} className="block w-full rounded-2xl border border-neutral-200 px-4 py-3 text-left text-sm text-neutral-700">
+            {q}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -172,8 +247,8 @@ function Message({ m }: { m: ChatMessage }) {
         <div
           className={
             m.kind === 'action'
-              ? 'max-w-[85%] rounded-2xl rounded-br-sm border border-accent-600 px-3 py-2 text-sm font-semibold text-accent-700'
-              : 'max-w-[85%] rounded-2xl rounded-br-sm bg-accent-600 px-3 py-2 text-sm whitespace-pre-line text-white'
+              ? 'max-w-[85%] rounded-3xl border border-accent-600 px-4 py-2.5 text-sm font-semibold text-accent-700'
+              : 'max-w-[85%] rounded-3xl bg-neutral-100 px-4 py-2.5 text-[15px] whitespace-pre-line'
           }
         >
           {m.content}
@@ -182,17 +257,16 @@ function Message({ m }: { m: ChatMessage }) {
     )
   if (m.kind === 'review') return <ReviewCard facts={m.data as ReviewFacts} />
   if (m.kind === 'proposal' && m.proposal) return <ProposalCard p={m.proposal} />
+  // The coach's answers: plain text across the page, no bubble.
   return (
-    <li className="flex">
-      <div className="max-w-[85%] space-y-2 rounded-2xl rounded-bl-sm bg-neutral-100 px-3 py-2 text-sm whitespace-pre-line">
-        {m.content.replace(/\*\*(.+?)\*\*/g, '$1')}
-        {/* Older messages linked their draft directly. */}
-        {m.proposal && (
-          <Link to="/coach/$id" params={{ id: String(m.proposal.id) }} className="block font-medium text-accent-700">
-            Bozza da approvare →
-          </Link>
-        )}
-      </div>
+    <li className="space-y-2 text-[15px] leading-relaxed whitespace-pre-line text-neutral-800">
+      {m.content.replace(/\*\*(.+?)\*\*/g, '$1')}
+      {/* Older messages linked their draft directly. */}
+      {m.proposal && (
+        <Link to="/coach/$id" params={{ id: String(m.proposal.id) }} className="block font-medium text-accent-700">
+          Bozza da approvare →
+        </Link>
+      )}
     </li>
   )
 }

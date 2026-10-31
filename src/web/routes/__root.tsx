@@ -55,6 +55,14 @@ function Layout() {
     if (!skipped) navigate({ to: '/benvenuto' })
   }, [profile.data, path, navigate])
 
+  // Full-screen pages (the coach chat) draw their own bars: no area tabs, no bottom nav.
+  if (path === '/coach/chat')
+    return (
+      <div data-section={section} className="bg-white text-neutral-900">
+        <Outlet />
+      </div>
+    )
+
   return (
     <div data-section={section} className="mx-auto flex min-h-dvh max-w-xl flex-col bg-white text-neutral-900">
       <header className="sticky top-0 z-20 bg-white/85 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-md">
