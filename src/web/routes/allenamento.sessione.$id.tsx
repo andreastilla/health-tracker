@@ -2,7 +2,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ExercisePicker } from '@/web/components/ExercisePicker'
 import { Sheet } from '@/web/components/Sheet'
-import { Button, Loading, Metric, TextArea } from '@/web/components/ui'
+import { Button, Loading, Metric } from '@/web/components/ui'
 import { DEFAULT_HOLD_SEC, KIND_LABELS, pace } from '@/shared/training'
 import { formatDay } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
@@ -734,104 +734,72 @@ function SwapSheet({ sessionId, item, onClose }: { sessionId: number; item: Sess
   )
 }
 
+// The last story card: what was done and "Termina". Finishing stops the clock right away; how it
+// felt (effort slider, notes) is asked on its own screen, outside the session.
 function FinishCard({ view, cards, onAdd }: { view: SessionView; cards: SessionItem[]; onAdd: () => void }) {
   const { session } = view
   const navigate = useNavigate()
   const finish = useFinishSession(session.id)
   const remove = useDeleteSession()
   const finished = !!session.finishedAt
-  const [editing, setEditing] = useState(!finished)
-  // Empty duration = time since the session started, measured when finishing.
-  const elapsed = () => Math.min(180, Math.max(1, Math.round((Date.now() - new Date(session.createdAt).getTime()) / 60000)))
-  const [minutes, setMinutes] = useState(session.durationMin ? String(Math.round(session.durationMin)) : '')
-  const [rpe, setRpe] = useState<number | null>(session.rpe ?? null)
-  const [notes, setNotes] = useState(session.notes ?? '')
+  const elapsed = Math.min(180, Math.max(1, Math.round((Date.now() - new Date(session.createdAt).getTime()) / 60000)))
   const doneCount = cards.filter(isDone).length
   const setCount = cards.reduce((s, c) => s + c.sets.length, 0)
-
-  const save = () =>
-    finish.mutate(
-      { durationMin: parseDecimal(minutes) ?? elapsed(), rpe, notes: notes.trim() || null },
-      { onSuccess: () => (finished ? setEditing(false) : navigate({ to: '/allenamento' })) },
-    )
+  const toEffort = () => navigate({ to: '/allenamento/fatica/$id', params: { id: String(session.id) }, replace: true })
 
   return (
     <Card>
       <div>
         <p className="text-[11px] font-bold tracking-wider text-accent-600 uppercase">{finished ? 'Completata ✓' : 'Fine'}</p>
-        <p className="mt-1 font-display text-4xl leading-[0.95] font-extrabold uppercase">{finished ? session.label : 'Com’è andata?'}</p>
+        <p className="mt-1 font-display text-4xl leading-[0.95] font-extrabold uppercase">{finished ? session.label : 'Hai finito?'}</p>
       </div>
       <div className="grid grid-cols-3 gap-3">
         <Metric value={`${doneCount}/${cards.length}`} label="Esercizi" />
         <Metric value={setCount} label="Serie" />
-        {finished ? <Metric value={Math.round(session.durationMin ?? 0)} unit="min" label="Durata" /> : <Metric value={elapsed()} unit="min" label="Finora" />}
+        <Metric value={finished ? Math.round(session.durationMin ?? 0) : elapsed} unit="min" label={finished ? 'Durata' : 'Finora'} />
       </div>
+      {finished && (
+        <div className="grid grid-cols-3 gap-3">
+          <Metric value={session.rpe ?? '—'} label="Fatica" />
+          <Metric value={session.kcalEst ? Math.round(session.kcalEst) : '—'} label="Kcal stimate" />
+        </div>
+      )}
+      {finished && session.notes && <p className="text-sm text-neutral-600">{session.notes}</p>}
+      {!finished && doneCount < cards.length && (
+        <p className="text-sm text-neutral-500">
+          {cards.length - doneCount === 1 ? 'Manca un esercizio' : `Mancano ${cards.length - doneCount} esercizi`}: puoi tornare indietro o chiudere qui.
+        </p>
+      )}
+      {finish.error && <p className="text-sm text-red-600">{finish.error.message}</p>}
 
-      {!editing ? (
-        <>
-          <div className="grid grid-cols-3 gap-3">
-            <Metric value={session.rpe ?? '—'} label="Fatica" />
-            <Metric value={session.kcalEst ? Math.round(session.kcalEst) : '—'} label="Kcal stimate" />
-          </div>
-          {session.notes && <p className="text-sm text-neutral-600">{session.notes}</p>}
-          <div className="mt-auto space-y-2">
+      <div className="mt-auto space-y-2">
+        {finished ? (
+          <>
             <Link to="/allenamento" className="block rounded-full bg-accent-600 py-4 text-center text-base font-bold tracking-wide text-white uppercase">
               Torna a Oggi
             </Link>
-            <button type="button" className="w-full py-1 text-center text-sm text-neutral-500" onClick={() => setEditing(true)}>
+            <button type="button" className="w-full py-1 text-center text-sm text-neutral-500" onClick={toEffort}>
               Modifica fatica e note
             </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <div>
-            <p className="mb-1.5 text-[11px] font-bold tracking-wider text-neutral-500 uppercase">Fatica (1 facile · 10 al limite)</p>
-            <div className="grid grid-cols-5 gap-1.5">
-              {Array.from({ length: 10 }, (_, i) => i + 1).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => setRpe(rpe === v ? null : v)}
-                  className={
-                    rpe === v
-                      ? 'rounded-full bg-accent-600 py-2 font-display text-lg font-extrabold text-white'
-                      : 'rounded-full bg-neutral-100 py-2 font-display text-lg font-extrabold text-neutral-600'
-                  }
-                >
-                  {v}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <label className="w-24 shrink-0 rounded-2xl bg-neutral-100 px-3 py-2">
-              <span className="block text-[10px] font-bold tracking-wider text-neutral-500 uppercase">Minuti</span>
-              <input
-                inputMode="numeric"
-                value={minutes}
-                placeholder={String(elapsed())}
-                onChange={(e) => setMinutes(e.target.value)}
-                className="w-full bg-transparent font-display text-2xl font-extrabold tabular-nums outline-none placeholder:text-neutral-400"
-              />
-            </label>
-            <TextArea className="min-w-0 flex-1 resize-none text-sm" value={notes} placeholder="Note: spalla ok, ultima serie dura…" onChange={(e) => setNotes(e.target.value)} />
-          </div>
-          {finish.error && <p className="text-sm text-red-600">{finish.error.message}</p>}
-          <div className="mt-auto space-y-2">
-            <Button className="w-full py-4 text-base" disabled={finish.isPending} onClick={save}>
-              {finished ? 'Salva' : 'Termina allenamento'}
+          </>
+        ) : (
+          <>
+            <Button
+              className="w-full py-4 text-base"
+              disabled={finish.isPending}
+              onClick={() =>
+                finish
+                  .mutateAsync({ durationMin: elapsed, rpe: null, notes: null })
+                  .then(toEffort)
+                  .catch(() => {})
+              }
+            >
+              Termina allenamento
             </Button>
             <div className="flex justify-between text-sm">
-              {!finished ? (
-                <button type="button" className="py-1 text-neutral-500" onClick={onAdd}>
-                  + Esercizio fuori scheda
-                </button>
-              ) : (
-                <button type="button" className="py-1 text-neutral-500" onClick={() => setEditing(false)}>
-                  Annulla
-                </button>
-              )}
+              <button type="button" className="py-1 text-neutral-500" onClick={onAdd}>
+                + Esercizio fuori scheda
+              </button>
               <button
                 type="button"
                 className="py-1 text-red-600"
@@ -841,9 +809,9 @@ function FinishCard({ view, cards, onAdd }: { view: SessionView; cards: SessionI
                 Elimina
               </button>
             </div>
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </div>
     </Card>
   )
 }

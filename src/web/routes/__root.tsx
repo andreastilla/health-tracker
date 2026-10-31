@@ -56,7 +56,7 @@ function Layout() {
   }, [profile.data, path, navigate])
 
   // Full-screen pages (the coach chat, a live workout) draw their own bars: no area tabs, no bottom nav.
-  if (path === '/coach/chat' || path.startsWith('/allenamento/sessione/'))
+  if (path === '/coach/chat' || path.startsWith('/allenamento/sessione/') || path.startsWith('/allenamento/fatica/'))
     return (
       <div data-section={section} className="bg-white text-neutral-900">
         <Outlet />

@@ -29,6 +29,7 @@ import { Route as PianoSettimanaRouteImport } from './routes/piano.settimana'
 import { Route as ProfiloIndexRouteImport } from './routes/profilo.index'
 import { Route as ProfiloModificaRouteImport } from './routes/profilo.modifica'
 import { Route as ProgressiIndexRouteImport } from './routes/progressi.index'
+import { Route as AllenamentoFaticaIdRouteImport } from './routes/allenamento.fatica.$id'
 import { Route as AllenamentoSchedeIndexRouteImport } from './routes/allenamento.schede.index'
 import { Route as AllenamentoSchedeIdRouteImport } from './routes/allenamento.schede.$id'
 import { Route as AllenamentoSessioneIdRouteImport } from './routes/allenamento.sessione.$id'
@@ -136,6 +137,11 @@ const ProgressiIndexRoute = ProgressiIndexRouteImport.update({
   path: '/progressi/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AllenamentoFaticaIdRoute = AllenamentoFaticaIdRouteImport.update({
+  id: '/allenamento/fatica/$id',
+  path: '/allenamento/fatica/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AllenamentoSchedeIndexRoute = AllenamentoSchedeIndexRouteImport.update({
   id: '/allenamento/schede/',
   path: '/allenamento/schede/',
@@ -189,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/piano/': typeof PianoIndexRoute
   '/profilo/': typeof ProfiloIndexRoute
   '/progressi/': typeof ProgressiIndexRoute
+  '/allenamento/fatica/$id': typeof AllenamentoFaticaIdRoute
   '/allenamento/schede/$id': typeof AllenamentoSchedeIdRoute
   '/allenamento/sessione/$id': typeof AllenamentoSessioneIdRoute
   '/progressi/misure/modifica': typeof ProgressiMisureModificaRoute
@@ -217,6 +224,7 @@ export interface FileRoutesByTo {
   '/piano': typeof PianoIndexRoute
   '/profilo': typeof ProfiloIndexRoute
   '/progressi': typeof ProgressiIndexRoute
+  '/allenamento/fatica/$id': typeof AllenamentoFaticaIdRoute
   '/allenamento/schede/$id': typeof AllenamentoSchedeIdRoute
   '/allenamento/sessione/$id': typeof AllenamentoSessioneIdRoute
   '/progressi/misure/modifica': typeof ProgressiMisureModificaRoute
@@ -246,6 +254,7 @@ export interface FileRoutesById {
   '/piano/': typeof PianoIndexRoute
   '/profilo/': typeof ProfiloIndexRoute
   '/progressi/': typeof ProgressiIndexRoute
+  '/allenamento/fatica/$id': typeof AllenamentoFaticaIdRoute
   '/allenamento/schede/$id': typeof AllenamentoSchedeIdRoute
   '/allenamento/sessione/$id': typeof AllenamentoSessioneIdRoute
   '/progressi/misure/modifica': typeof ProgressiMisureModificaRoute
@@ -276,6 +285,7 @@ export interface FileRouteTypes {
     | '/piano/'
     | '/profilo/'
     | '/progressi/'
+    | '/allenamento/fatica/$id'
     | '/allenamento/schede/$id'
     | '/allenamento/sessione/$id'
     | '/progressi/misure/modifica'
@@ -304,6 +314,7 @@ export interface FileRouteTypes {
     | '/piano'
     | '/profilo'
     | '/progressi'
+    | '/allenamento/fatica/$id'
     | '/allenamento/schede/$id'
     | '/allenamento/sessione/$id'
     | '/progressi/misure/modifica'
@@ -332,6 +343,7 @@ export interface FileRouteTypes {
     | '/piano/'
     | '/profilo/'
     | '/progressi/'
+    | '/allenamento/fatica/$id'
     | '/allenamento/schede/$id'
     | '/allenamento/sessione/$id'
     | '/progressi/misure/modifica'
@@ -361,6 +373,7 @@ export interface RootRouteChildren {
   PianoIndexRoute: typeof PianoIndexRoute
   ProfiloIndexRoute: typeof ProfiloIndexRoute
   ProgressiIndexRoute: typeof ProgressiIndexRoute
+  AllenamentoFaticaIdRoute: typeof AllenamentoFaticaIdRoute
   AllenamentoSchedeIdRoute: typeof AllenamentoSchedeIdRoute
   AllenamentoSessioneIdRoute: typeof AllenamentoSessioneIdRoute
   ProgressiMisureModificaRoute: typeof ProgressiMisureModificaRoute
@@ -511,6 +524,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProgressiIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/allenamento/fatica/$id': {
+      id: '/allenamento/fatica/$id'
+      path: '/allenamento/fatica/$id'
+      fullPath: '/allenamento/fatica/$id'
+      preLoaderRoute: typeof AllenamentoFaticaIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/allenamento/schede/': {
       id: '/allenamento/schede/'
       path: '/allenamento/schede'
@@ -577,6 +597,7 @@ const rootRouteChildren: RootRouteChildren = {
   PianoIndexRoute: PianoIndexRoute,
   ProfiloIndexRoute: ProfiloIndexRoute,
   ProgressiIndexRoute: ProgressiIndexRoute,
+  AllenamentoFaticaIdRoute: AllenamentoFaticaIdRoute,
   AllenamentoSchedeIdRoute: AllenamentoSchedeIdRoute,
   AllenamentoSessioneIdRoute: AllenamentoSessioneIdRoute,
   ProgressiMisureModificaRoute: ProgressiMisureModificaRoute,
