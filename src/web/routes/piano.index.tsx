@@ -5,6 +5,7 @@ import { Button, Loading, Macros } from '@/web/components/ui'
 import { SLOT_LABELS, dailyRange } from '@/shared/nutrition'
 import { useProfile } from '@/web/lib/profile'
 import { useActivatePlan, useActivePlan, useCreateOption, useDeletePlan, usePlans, useSavePlan, type FullPlan } from '@/web/lib/plans'
+import { ask } from '@/web/components/Confirm'
 
 export const Route = createFileRoute('/piano/')({ component: PlanPage })
 
@@ -79,7 +80,7 @@ function ActivePlan({ full, onNew }: { full: FullPlan; onNew: () => void }) {
             variant="danger"
             className="w-full"
             disabled={remove.isPending}
-            onClick={() => confirm(`Eliminare il piano "${plan.name}" con tutte le sue opzioni?`) && remove.mutate(plan.id)}
+            onClick={() => ask(`Eliminare il piano "${plan.name}"?`, { message: 'Con tutte le sue opzioni.' }).then((ok) => void (ok && remove.mutate(plan.id)))}
           >
             Elimina piano
           </Button>

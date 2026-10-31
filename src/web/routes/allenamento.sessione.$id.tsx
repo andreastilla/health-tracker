@@ -1,5 +1,6 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ask } from '@/web/components/Confirm'
 import { ExercisePicker } from '@/web/components/ExercisePicker'
 import { Sheet } from '@/web/components/Sheet'
 import { Button, Loading, Metric } from '@/web/components/ui'
@@ -344,7 +345,7 @@ function ExerciseCard({
         )}
       </div>
 
-      <SetTrack item={item} onDelete={readOnly ? undefined : (setId, i) => confirm(`Eliminare la serie ${i + 1}?`) && remove.mutate(setId)} />
+      <SetTrack item={item} onDelete={readOnly ? undefined : (setId, i) => ask(`Eliminare la serie ${i + 1}?`).then((ok) => void (ok && remove.mutate(setId)))} />
 
       <div className="mt-auto space-y-3">
         {rest ? (
@@ -804,7 +805,14 @@ function FinishCard({ view, cards, onAdd }: { view: SessionView; cards: SessionI
                 type="button"
                 className="py-1 text-red-600"
                 disabled={remove.isPending}
-                onClick={() => confirm('Eliminare questa sessione?') && remove.mutate(session.id, { onSuccess: () => navigate({ to: '/allenamento' }) })}
+                onClick={() =>
+                  ask('Eliminare la sessione?', { message: 'Le serie segnate vanno perse.' }).then((ok) => {
+                    if (!ok) return
+                    // Leave first: this screen is about a session that is going away.
+                    navigate({ to: '/allenamento', replace: true })
+                    remove.mutate(session.id)
+                  })
+                }
               >
                 Elimina
               </button>

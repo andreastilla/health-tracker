@@ -1,3 +1,4 @@
+import { ask } from '@/web/components/Confirm'
 import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { IconArrowUp, IconBack, IconCompose, IconHistory, IconPlus } from '@/web/components/icons'
@@ -115,7 +116,7 @@ function ChatPage() {
           type="button"
           className="rounded-full p-2 text-neutral-600 disabled:opacity-30"
           disabled={!messages.length}
-          onClick={() => confirm('Iniziare una nuova conversazione?') && clear.mutate()}
+          onClick={() => ask('Nuova conversazione?', { confirmLabel: 'Nuova chat', danger: false }).then((ok) => void (ok && clear.mutate()))}
           aria-label="Nuova chat"
         >
           <IconCompose className="size-6" />

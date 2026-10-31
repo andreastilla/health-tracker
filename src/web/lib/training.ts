@@ -78,7 +78,21 @@ export const useFinishSession = (sessionId: number) =>
     unwrap(await t.sessions[':id'].finish.$post({ ...id(sessionId), json })),
   )
 
-export const useDeleteSession = () => useTrainingMutation(async (sessionId: number) => unwrap(await t.sessions[':id'].$delete(id(sessionId))))
+// Deleting a session drops it from Oggi right away (no "in corso" card lingering while it refetches).
+export function useDeleteSession() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (sessionId: number) => unwrap(await t.sessions[':id'].$delete(id(sessionId))),
+    onMutate: async (sessionId) => {
+      await qc.cancelQueries({ queryKey: ['training', 'today'] })
+      qc.setQueriesData<TrainingToday>({ queryKey: ['training', 'today'] }, (d) => d && { ...d, sessions: d.sessions.filter((s) => s.id !== sessionId) })
+    },
+    onSettled: (_r, _e, sessionId) => {
+      qc.removeQueries({ queryKey: ['training', 'session', sessionId] })
+      return Promise.all(['training', 'day', 'history', 'progress'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
+    },
+  })
+}
 
 // "3×6–10 @ 60 kg · rec 90 s" / "30 min · 5 km · 6:00/km · Z2"
 type Prescribed = {

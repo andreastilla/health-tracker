@@ -6,6 +6,7 @@ import { parseDecimal } from '@/web/lib/num'
 import { LEVEL_RANGES } from '@/shared/training'
 import { WEEKDAYS } from '@/web/lib/plans'
 import { useDeleteProgram, useProgram, useSaveProgram, type FullProgram, type ProgramInput } from '@/web/lib/training'
+import { ask } from '@/web/components/Confirm'
 
 export const Route = createFileRoute('/allenamento/schede/$id')({ component: ProgramPage })
 
@@ -237,8 +238,9 @@ function ProgramEditor({ full }: { full?: FullProgram }) {
           className="w-full"
           disabled={remove.isPending}
           onClick={() =>
-            confirm(`Eliminare la scheda "${full.program.name}"? Le sessioni fatte restano.`) &&
-            remove.mutate(full.program.id, { onSuccess: () => navigate({ to: '/allenamento/schede' }) })
+            ask(`Eliminare la scheda "${full.program.name}"?`, { message: 'Le sessioni fatte restano.' }).then(
+              (ok) => void (ok && remove.mutateAsync(full.program.id).then(() => navigate({ to: '/allenamento/schede', replace: true }))),
+            )
           }
         >
           Elimina scheda

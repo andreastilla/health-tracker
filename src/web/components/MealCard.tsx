@@ -7,6 +7,7 @@ import { ItemsEditor, rowFromProduct, rowMacros, rowsFromItems, rowsValid, type 
 import { ProductPicker } from './ProductPicker'
 import { QuantityInput } from './QuantityInput'
 import { Button, Field, Input, Macros, Segmented } from './ui'
+import { ask } from '@/web/components/Confirm'
 
 type Props = {
   date: string
@@ -292,7 +293,7 @@ function EntryRow({ entry }: { entry: DiaryEntry }) {
           type="button"
           className="shrink-0 text-sm text-red-600"
           disabled={remove.isPending}
-          onClick={() => confirm(`Togliere "${entry.label}"?`) && remove.mutate(entry.id)}
+          onClick={() => ask(`Togliere "${entry.label}"?`, { confirmLabel: 'Togli' }).then((ok) => void (ok && remove.mutate(entry.id)))}
         >
           ✕
         </button>

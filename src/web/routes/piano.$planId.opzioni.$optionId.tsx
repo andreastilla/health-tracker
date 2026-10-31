@@ -4,6 +4,7 @@ import { ItemsEditor, rowMacros, rowsFromItems, rowsValid } from '@/web/componen
 import { Button, Field, Input, Loading, Macros } from '@/web/components/ui'
 import { SLOT_LABELS, sumMacros } from '@/shared/nutrition'
 import { useDeleteOption, useDuplicateOption, usePlan, useSaveOption, type PlanOption } from '@/web/lib/plans'
+import { ask } from '@/web/components/Confirm'
 
 export const Route = createFileRoute('/piano/$planId/opzioni/$optionId')({ component: OptionPage })
 
@@ -75,7 +76,7 @@ function OptionEditor({ option }: { option: PlanOption }) {
           variant="danger"
           className="flex-1"
           disabled={remove.isPending}
-          onClick={() => confirm(`Eliminare "${option.name}"?`) && remove.mutate(option.id, { onSuccess: back })}
+          onClick={() => ask(`Eliminare "${option.name}"?`).then((ok) => void (ok && remove.mutateAsync(option.id).then(back)))}
         >
           Elimina
         </Button>

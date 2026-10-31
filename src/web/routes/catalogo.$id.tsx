@@ -2,6 +2,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { ProductForm } from '@/web/components/ProductForm'
 import { Button, Loading } from '@/web/components/ui'
 import { useDeleteProduct, useProduct, useSaveProduct } from '@/web/lib/products'
+import { ask } from '@/web/components/Confirm'
 
 export const Route = createFileRoute('/catalogo/$id')({ component: ProductDetail })
 
@@ -34,7 +35,7 @@ function ProductDetail() {
         className="w-full"
         disabled={remove.isPending}
         onClick={() => {
-          if (confirm(`Eliminare "${data.name}"?`)) remove.mutate(id, { onSuccess: () => navigate({ to: '/catalogo' }) })
+          ask(`Eliminare "${data.name}"?`).then((ok) => void (ok && remove.mutateAsync(id).then(() => navigate({ to: '/catalogo', replace: true }))))
         }}
       >
         Elimina

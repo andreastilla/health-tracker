@@ -4,6 +4,7 @@ import { Button, Field, Input, Loading } from '@/web/components/ui'
 import { todayISO } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
 import { MEASURE_LABELS, useDeleteMeasurements, useMeasurements, useSaveMeasurements, type MeasureKey, type Measurement } from '@/web/lib/progress'
+import { ask } from '@/web/components/Confirm'
 
 export const Route = createFileRoute('/progressi/misure/modifica')({ component: EditMeasures })
 
@@ -62,7 +63,7 @@ function MeasureForm({ date, existing }: { date: string; existing?: Measurement 
           variant="danger"
           className="w-full"
           disabled={remove.isPending}
-          onClick={() => confirm('Eliminare le misure di questo giorno?') && remove.mutate(date, { onSuccess: back })}
+          onClick={() => ask('Eliminare le misure di questo giorno?').then((ok) => void (ok && remove.mutateAsync(date).then(back)))}
         >
           Elimina misure di questo giorno
         </Button>

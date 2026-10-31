@@ -3,6 +3,7 @@ import { useEffect, type ComponentType } from 'react'
 import { ONBOARDING_SKIPPED, useProfile } from '@/web/lib/profile'
 import { SECTION_HOME, isAreaNeutral, lastSection, rememberSection, sectionOf, type Section } from '@/web/lib/section'
 import { IconChat, IconChart, IconFridge, IconList, IconPlan, IconRuler, IconTarget, IconToday, IconTrend, IconUser } from '@/web/components/icons'
+import { ConfirmHost } from '@/web/components/Confirm'
 
 type NavItem = { to: string; label: string; Icon: ComponentType<{ className?: string }>; exact?: boolean }
 
@@ -60,6 +61,7 @@ function Layout() {
     return (
       <div data-section={section} className="bg-white text-neutral-900">
         <Outlet />
+        <ConfirmHost />
       </div>
     )
 
@@ -88,6 +90,7 @@ function Layout() {
 
       <main className="flex-1 p-4 pb-28">
         <Outlet />
+        <ConfirmHost />
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-100 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">

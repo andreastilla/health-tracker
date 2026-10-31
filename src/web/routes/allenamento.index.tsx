@@ -1,3 +1,4 @@
+import { ask } from '@/web/components/Confirm'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Screen } from '@/web/components/Pager'
@@ -79,7 +80,7 @@ function InProgress({ session }: { session: Session }) {
         type="button"
         className="py-1 text-center text-sm text-neutral-500"
         disabled={remove.isPending}
-        onClick={() => confirm('Annullare la sessione? Le serie segnate vanno perse.') && remove.mutate(session.id)}
+        onClick={() => ask('Annullare la sessione?', { message: 'Le serie segnate vanno perse.', confirmLabel: 'Annulla sessione' }).then((ok) => void (ok && remove.mutate(session.id)))}
       >
         Annulla sessione
       </button>
