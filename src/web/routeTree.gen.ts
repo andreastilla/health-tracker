@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BenvenutoRouteImport } from './routes/benvenuto'
 import { Route as ProfiloRouteImport } from './routes/profilo'
 import { Route as ScannerRouteImport } from './routes/scanner'
 import { Route as StoricoRouteImport } from './routes/storico'
@@ -33,6 +34,11 @@ import { Route as PianoPlanIdOpzioniOptionIdRouteImport } from './routes/piano.$
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BenvenutoRoute = BenvenutoRouteImport.update({
+  id: '/benvenuto',
+  path: '/benvenuto',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfiloRoute = ProfiloRouteImport.update({
@@ -134,6 +140,7 @@ const PianoPlanIdOpzioniOptionIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/benvenuto': typeof BenvenutoRoute
   '/profilo': typeof ProfiloRoute
   '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
@@ -156,6 +163,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/benvenuto': typeof BenvenutoRoute
   '/profilo': typeof ProfiloRoute
   '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
@@ -179,6 +187,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/benvenuto': typeof BenvenutoRoute
   '/profilo': typeof ProfiloRoute
   '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
@@ -203,6 +212,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/benvenuto'
     | '/profilo'
     | '/scanner'
     | '/storico'
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/benvenuto'
     | '/profilo'
     | '/scanner'
     | '/storico'
@@ -247,6 +258,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/benvenuto'
     | '/profilo'
     | '/scanner'
     | '/storico'
@@ -270,6 +282,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BenvenutoRoute: typeof BenvenutoRoute
   ProfiloRoute: typeof ProfiloRoute
   ScannerRoute: typeof ScannerRoute
   StoricoRoute: typeof StoricoRoute
@@ -298,6 +311,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/benvenuto': {
+      id: '/benvenuto'
+      path: '/benvenuto'
+      fullPath: '/benvenuto'
+      preLoaderRoute: typeof BenvenutoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profilo': {
@@ -438,6 +458,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BenvenutoRoute: BenvenutoRoute,
   ProfiloRoute: ProfiloRoute,
   ScannerRoute: ScannerRoute,
   StoricoRoute: StoricoRoute,

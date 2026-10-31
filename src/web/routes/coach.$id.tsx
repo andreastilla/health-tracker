@@ -5,6 +5,7 @@ import { KIND_LABELS, STATUS_LABELS, useApprove, useDiscard, useProposal, type N
 import { WEEKDAYS, useActivePlan } from '@/web/lib/plans'
 import { todayISO } from '@/web/lib/diary'
 import { targetLabel, useExercises, useTrainingToday } from '@/web/lib/training'
+import { LEVELS, levelRangeLabel } from '@/shared/training'
 
 export const Route = createFileRoute('/coach/$id')({ component: ProposalPage })
 
@@ -155,16 +156,24 @@ function TrainingView({ d }: { d: TrainingDraft }) {
           <div className="flex items-baseline justify-between">
             <p className="font-semibold">{day.name}</p>
             <p className="text-xs text-neutral-500">
-              {day.weekday ? WEEKDAYS[day.weekday - 1] : 'giorno libero'} · ~{d.estimatedMinutes[i]} min
+              {day.weekday ? WEEKDAYS[day.weekday - 1] : 'giorno libero'}
             </p>
           </div>
+          <p className="text-xs text-neutral-500">
+            {LEVELS.map((l) => `${l.label} ~${d.estimatedMinutes[i]?.[l.value] ?? '?'}'`).join(' · ')}
+          </p>
           <ul className="space-y-1 text-sm">
             {day.exercises.map((e, j) => {
               const ex = byId.get(e.exerciseId)
               return (
                 <li key={j}>
                   <div className="flex flex-wrap justify-between gap-x-2">
-                    <span>{ex?.name ?? `#${e.exerciseId}`}</span>
+                    <span>
+                      {ex?.name ?? `#${e.exerciseId}`}
+                      {levelRangeLabel(e.minLevel, e.maxLevel) && (
+                        <span className="ml-1.5 rounded bg-accent-50 px-1.5 py-0.5 text-[11px] text-accent-700">{levelRangeLabel(e.minLevel, e.maxLevel)}</span>
+                      )}
+                    </span>
                     <span className="text-neutral-500">{ex ? targetLabel({ ...e, exercise: ex }) : ''}</span>
                   </div>
                   {e.notes && e.notes.toLowerCase() !== ex?.name.toLowerCase() && <p className="text-xs text-neutral-500">{e.notes}</p>}

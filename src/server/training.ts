@@ -4,6 +4,7 @@ import { db } from './db/client'
 import { exercises, programDays, programExercises, trainingPrograms, workoutSessions, workoutSets } from './db/schema'
 import type { Tx } from './stock'
 import { weekdayOf } from '../shared/nutrition'
+import { inLevel, type Level } from '../shared/training'
 
 export const USER_ID = 1
 
@@ -24,6 +25,9 @@ export const programExerciseInput = z.object({
   hrZone: z.number().int().min(1).max(5).nullish(),
   cardioType: z.string().trim().max(60).nullish(),
   notes: z.string().trim().max(500).nullish(),
+  // Which versions of the day include this row (1 corto, 2 medio, 3 lungo).
+  minLevel: z.number().int().min(1).max(3).default(1),
+  maxLevel: z.number().int().min(1).max(3).default(3),
 })
 
 export const programInput = z.object({
@@ -45,6 +49,19 @@ export const programInput = z.object({
 })
 
 export type ProgramInput = z.infer<typeof programInput>
+
+type DayLike = { exercises: { exerciseId: number; sets?: number | null; restSec?: number | null; durationMin?: number | null; distanceKm?: number | null; minLevel?: number; maxLevel?: number }[] }
+
+// Rough session length of one version of a day: ~45 s per set plus rest, cardio as planned, plus 10 min warm-up.
+export function estimateMinutes(day: DayLike, kinds: Map<number, string>, level: Level = 3) {
+  let sec = 600
+  for (const e of day.exercises) {
+    if (!inLevel({ minLevel: e.minLevel ?? 1, maxLevel: e.maxLevel ?? 3 }, level)) continue
+    if (kinds.get(e.exerciseId) === 'cardio') sec += (e.durationMin ?? (e.distanceKm ? e.distanceKm * 6.5 : 20)) * 60
+    else sec += (e.sets ?? 3) * (45 + (e.restSec ?? 90))
+  }
+  return Math.round(sec / 60)
+}
 
 export const missingExercises = (ids: number[]) => {
   const wanted = [...new Set(ids)]
@@ -119,6 +136,7 @@ const exerciseFields = {
   name: exercises.name,
   kind: exercises.kind,
   compound: exercises.compound,
+  pattern: exercises.pattern,
   muscles: exercises.muscles,
   equipment: exercises.equipment,
 }

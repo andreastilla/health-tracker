@@ -26,7 +26,10 @@ const profileInput = z.object({
   trainingDaysPerWeek: z.number().int().min(0).max(7),
   sessionMinutes: z.number().int().min(10).max(240),
   trainingPlaces: z.array(z.enum(TRAINING_PLACES)),
-  equipment: z.array(z.string().trim().min(1)).max(50),
+  equipmentByPlace: z.object({
+    casa: z.array(z.string().trim().min(1)).max(50).optional(),
+    aperto: z.array(z.string().trim().min(1)).max(50).optional(),
+  }),
   injuries: optText,
   trainingNotes: optText,
 })

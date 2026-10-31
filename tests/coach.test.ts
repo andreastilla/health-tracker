@@ -26,7 +26,7 @@ beforeEach(() => {
       trainingDaysPerWeek: 3,
       sessionMinutes: 45,
       trainingPlaces: ['casa'],
-      equipment: ['manubri'],
+      equipmentByPlace: { casa: ['manubri'] },
     })
     .run()
   db.insert(bodyWeights).values({ date: '2026-10-30', weightKg: 80 }).run()
@@ -147,5 +147,32 @@ describe('coach', () => {
     const plan = db.select().from(plans).where(eq(plans.id, approved.appliedId)).get()!
     expect(plan).toMatchObject({ name: 'Dal coach', isActive: true })
     expect((await app.request(`/api/coach/proposals/${id}/approve`, { method: 'POST' })).status).toBe(409)
+  })
+})
+
+describe('coach training versions', () => {
+  test('overlapping versions of the same exercise are sent back to the model', async () => {
+    const run = db.select().from(exercises).where(eq(exercises.name, 'Corsa — fondo lento')).get()!.id
+    const out = {
+      explanation: 'x',
+      program: {
+        name: 'Corsa',
+        days: [
+          {
+            name: 'A',
+            weekday: 1,
+            exercises: [
+              { exerciseId: run, durationMin: 15, minLevel: 1, maxLevel: 3 },
+              { exerciseId: run, durationMin: 10, minLevel: 3, maxLevel: 3 },
+            ],
+          },
+        ],
+      },
+    }
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async () => reply(out))
+    const r = await generate('scheda', buildMessages('scheda', null, 'generazione'))
+    fetchSpy.mockRestore()
+    expect(r.attempts).toBe(3)
+    expect(r.warnings.join()).toContain('appears twice in version 3')
   })
 })

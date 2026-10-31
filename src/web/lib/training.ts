@@ -101,3 +101,8 @@ export function targetLabel(e: Partial<ProgramDay['exercises'][number]> & { exer
     .filter(Boolean)
     .join(' ')
 }
+
+export const useSwap = (sessionId: number) =>
+  useTrainingMutation(async (json: InferRequestType<(typeof t.sessions)[':id']['swap']['$put']>['json']) =>
+    unwrap(await t.sessions[':id'].swap.$put({ ...id(sessionId), json })),
+  )

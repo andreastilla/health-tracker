@@ -66,7 +66,7 @@ const profile = {
   trainingDaysPerWeek: 4,
   sessionMinutes: 60,
   trainingPlaces: ['palestra', 'aperto'],
-  equipment: ['bilanciere', 'manubri'],
+  equipmentByPlace: { casa: ['bilanciere', 'manubri'] },
   excludedFoods: 'lattosio',
 }
 
@@ -77,9 +77,9 @@ afterEach(() => {
 describe('profile API', () => {
   test('targets appear once profile and a weigh-in exist, then apply to a new plan', async () => {
     expect((await req('PUT', '', profile)).status).toBe(200)
-    let snap = (await (await req('GET', '')).json()) as { targets: unknown; profile: { equipment: string[] } }
+    let snap = (await (await req('GET', '')).json()) as { targets: unknown; profile: { equipmentByPlace: { casa: string[] } } }
     expect(snap.targets).toBeNull()
-    expect(snap.profile.equipment).toEqual(['bilanciere', 'manubri'])
+    expect(snap.profile.equipmentByPlace.casa).toEqual(['bilanciere', 'manubri'])
     expect((await req('POST', '/apply-targets')).status).toBe(400)
 
     db.insert(bodyWeights).values([

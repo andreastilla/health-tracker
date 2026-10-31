@@ -214,6 +214,9 @@ Calcoli deterministici, mostrati con la formula:
 - "Applica al piano attivo" copia target e macro nel piano attivo (o ne crea uno se non c'è);
 - delta allenamento stimato dal volume della scheda (sostituisce il valore fisso del piano quando c'è una scheda attiva).
 
+### 9.0 Configurazione guidata (wizard)
+Alla prima apertura (profilo vuoto) parte un percorso a passi, riapribile da Profilo: chi sei e peso di oggi → obiettivo → giornata tipo → alimentazione (cibi esclusi, preferenze, note) → allenamento (esperienza, giorni, minuti, luoghi, attrezzatura per luogo, cosa vuoi ottenere, infortuni) → i tuoi numeri. L'ultimo passo applica i target al piano e, con un tocco, chiede al coach la prima scheda. "Salta" non lo ripropone più su quel dispositivo.
+
 ### 9.2 Allenamento (M7)
 Tre tipi: **pesi**, **corpo libero**, **cardio** (corsa e simili).
 
@@ -230,6 +233,12 @@ Flussi:
 - **Progressione** (calcolata dal codice): doppia progressione per i pesi (tutte le serie al massimo del range → carico +2,5 kg, o +5% sui multiarticolari, alla volta successiva); per il corpo libero più ripetizioni, poi una variante più difficile; per il cardio volume settimanale +10% al massimo.
 - Una sessione registrata rende automaticamente il giorno del diario un giorno di `allenamento`.
 - **Storico**: volume settimanale per gruppo muscolare, record personali, km a settimana e passo medio.
+
+Versioni e luoghi (dal 2026-10-31):
+- **Ogni giorno della scheda ha tre versioni annidate**: corto ⊂ medio ⊂ lungo. Ogni riga ha `min_level`/`max_level` (1 corto, 2 medio, 3 lungo); la stessa riga può ripetersi con valori diversi per versione (es. corsa 15'/25'/35') purché gli intervalli non si sovrappongano. Tempi: medio = minuti a sessione del profilo, corto = 60% (min 20'), lungo = 150%. Si sceglie la versione quando si inizia la sessione.
+- **Attrezzatura per luogo**: la palestra ha tutto; per casa e all'aperto si indica cosa c'è (`equipment_by_place`).
+- **Alternative calcolate dal codice**: ogni esercizio ha uno schema di movimento (`pattern`: squat, hinge, affondo, glutei, spinta/tirata orizzontale e verticale, spalle, bicipiti, tricipiti, polpacci, core, condizionamento, corsa, cardio). All'inizio della sessione si sceglie il luogo e ogni esercizio non fattibile lì viene sostituito dal primo dello stesso schema fattibile (stesso tipo, poi stessa natura multi/monoarticolare); "Cambia esercizio" mostra tutte le alternative. Le sostituzioni manuali sono salvate nella sessione (`swaps`).
+- Il coach costruisce le tre versioni; il codice rifiuta versioni sovrapposte, non annidate, troppo corte (< 60% del tempo) o troppo lunghe (> 125%), ed esercizi non fattibili in nessun luogo; segnala i luoghi in cui un esercizio non ha alternative.
 
 Decisioni M7:
 - Giorno suggerito: quello assegnato al giorno della settimana; altrimenti il successivo all'ultimo giorno fatto (rotazione); altrimenti il primo.

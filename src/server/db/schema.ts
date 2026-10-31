@@ -228,7 +228,11 @@ export const userProfile = sqliteTable('user_profile', {
   trainingDaysPerWeek: integer('training_days_per_week').notNull().default(3),
   sessionMinutes: integer('session_minutes').notNull().default(60),
   trainingPlaces: text('training_places', { mode: 'json' }).$type<(typeof TRAINING_PLACES)[number][]>().notNull().default([]),
-  equipment: text('equipment', { mode: 'json' }).$type<string[]>().notNull().default([]),
+  // What is available where the user trains. A gym has everything, so only home and outdoors are listed.
+  equipmentByPlace: text('equipment_by_place', { mode: 'json' })
+    .$type<Partial<Record<'casa' | 'aperto', string[]>>>()
+    .notNull()
+    .default({}),
   injuries: text('injuries'),
   trainingNotes: text('training_notes'),
   ...timestamps(),
@@ -247,6 +251,8 @@ export const exercises = sqliteTable(
     kind: text('kind', { enum: EXERCISE_KINDS }).notNull(),
     // Multi-joint lifts progress by +5% instead of a flat +2.5 kg.
     compound: integer('compound', { mode: 'boolean' }).notNull().default(false),
+    // Movement pattern (squat, hinge, spinta_orizzontale, corsa…): exercises sharing it are alternatives.
+    pattern: text('pattern'),
     muscles: text('muscles', { mode: 'json' }).$type<string[]>().notNull().default([]),
     // Equipment needed (names match the profile's equipment list); empty = none.
     equipment: text('equipment', { mode: 'json' }).$type<string[]>().notNull().default([]),
@@ -296,6 +302,9 @@ export const programExercises = sqliteTable(
       .notNull()
       .references(() => exercises.id, { onDelete: 'cascade' }),
     position: integer('position').notNull().default(0),
+    // Session lengths (1 corto, 2 medio, 3 lungo) this row belongs to: a day comes in three versions.
+    minLevel: integer('min_level').notNull().default(1),
+    maxLevel: integer('max_level').notNull().default(3),
     // Strength / bodyweight.
     sets: integer('sets'),
     repsMin: integer('reps_min'),
@@ -323,6 +332,10 @@ export const workoutSessions = sqliteTable(
     programDayId: integer('program_day_id').references(() => programDays.id, { onDelete: 'set null' }),
     // Day name snapshot: the program can change later.
     label: text('label').notNull(),
+    level: integer('level').notNull().default(2),
+    place: text('place', { enum: TRAINING_PLACES }),
+    // Planned exercise id → exercise done instead (missing equipment, or the user's choice).
+    swaps: text('swaps', { mode: 'json' }).$type<Record<string, number>>().notNull().default({}),
     durationMin: real('duration_min'),
     rpe: real('rpe'),
     notes: text('notes'),

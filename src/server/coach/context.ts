@@ -1,18 +1,18 @@
 import { and, asc, desc, eq, gte, sql } from 'drizzle-orm'
 import { db } from '../db/client'
-import { bodyWeights, diaryDays, diaryEntries, exercises, products, stockItems, workoutSessions, workoutSets } from '../db/schema'
+import { bodyWeights, diaryDays, diaryEntries, exercises, products, stockItems, workoutSessions, workoutSets, type UserProfile } from '../db/schema'
 import { activePlan, loadPlan } from '../plans'
 import { profileSnapshot, serverToday } from '../profile'
 import { activeProgramId, loadProgram } from '../training'
 import { addDays, mondayOf } from '../../shared/nutrition'
+import { doableWith, equipmentAt, levelMinutes, type Place } from '../../shared/training'
 
 const USER_ID = 1
 
-// "Gyms have everything": when the user trains in a gym, equipment is not a constraint.
-export function availableEquipment(profile: { trainingPlaces: string[]; equipment: string[] } | null) {
-  if (!profile) return null
-  if (profile.trainingPlaces.includes('palestra')) return null
-  return new Set(profile.equipment)
+// Equipment available at each place the user trains in (null = everything, a gym).
+export function placesOf(profile: UserProfile | null) {
+  const places = (profile?.trainingPlaces.length ? profile.trainingPlaces : ['casa']) as Place[]
+  return places.map((place) => ({ place, available: equipmentAt(place, profile?.equipmentByPlace ?? {}) }))
 }
 
 export function catalogForCoach() {
@@ -36,16 +36,20 @@ export function catalogForCoach() {
     }))
 }
 
+// Exercises the user can do in at least one of their places, with their movement pattern
+// (same pattern = interchangeable: the app swaps them per place on its own).
 export function exercisesForCoach() {
-  const allowed = availableEquipment(profileSnapshot().profile)
+  const places = placesOf(profileSnapshot().profile)
   return db
     .select()
     .from(exercises)
     .where(eq(exercises.userId, USER_ID))
     .orderBy(asc(exercises.name))
     .all()
-    .filter((e) => !allowed || e.equipment.every((x) => allowed.has(x)))
-    .map((e) => ({ id: e.id, name: e.name, kind: e.kind, compound: e.compound, muscles: e.muscles }))
+    .flatMap((e) => {
+      const where = places.filter((p) => doableWith(e, p.available)).map((p) => p.place)
+      return where.length ? [{ id: e.id, name: e.name, kind: e.kind, pattern: e.pattern, compound: e.compound, muscles: e.muscles, places: where }] : []
+    })
 }
 
 // Weekly averages of the last `weeks` weeks: weight, intake vs target, sessions.
@@ -137,7 +141,9 @@ export function userContext() {
       trainingDaysPerWeek: profile.trainingDaysPerWeek,
       sessionMinutes: profile.sessionMinutes,
       trainingPlaces: profile.trainingPlaces,
-      equipment: profile.equipment,
+      equipmentByPlace: profile.equipmentByPlace,
+      // Time budget of the three versions of every training day.
+      levelMinutes: levelMinutes(profile.sessionMinutes),
       injuries: profile.injuries,
       trainingNotes: profile.trainingNotes,
     },

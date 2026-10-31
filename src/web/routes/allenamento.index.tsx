@@ -1,5 +1,7 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Button } from '@/web/components/ui'
+import { useState } from 'react'
+import { Button, Segmented } from '@/web/components/ui'
+import { LEVELS, LEVEL_LABELS, PLACE_LABELS, inLevel, type Level, type Place } from '@/shared/training'
 import { formatDay, todayISO } from '@/web/lib/diary'
 import { WEEKDAYS } from '@/web/lib/plans'
 import { targetLabel, useStartSession, useTrainingToday, type ProgramDay } from '@/web/lib/training'
@@ -11,14 +13,18 @@ function TrainingHome() {
   const { data, isLoading } = useTrainingToday(date)
   const navigate = useNavigate()
   const start = useStartSession()
+  // Chosen once, used by every "Inizia": how long and where.
+  const [level, setLevel] = useState<Level>(2)
+  const [place, setPlace] = useState<Place | null>(null)
   const begin = (programDayId: number | null) =>
     start.mutate(
-      { date, programDayId },
+      { date, programDayId, level, place: place ?? (data?.places[0] as Place | undefined) ?? null },
       { onSuccess: (s) => navigate({ to: '/allenamento/sessione/$id', params: { id: String(s.id) } }) },
     )
 
   if (isLoading || !data) return <p className="text-sm text-neutral-500">Caricamento…</p>
-  const { program, suggestedDayId, sessions, recent } = data
+  const { program, suggestedDayId, sessions, recent, places, estimates, levelMinutes } = data
+  const where = place ?? (places[0] as Place | undefined) ?? null
   const open = sessions.find((s) => !s.finishedAt)
   const suggested = program?.days.find((d) => d.id === suggestedDayId)
   const others = program?.days.filter((d) => d.id !== suggestedDayId) ?? []
@@ -49,13 +55,33 @@ function TrainingHome() {
           <p className="text-sm text-neutral-500">
             Scheda <b className="text-neutral-800">{program.program.name}</b> · oggi {formatDay(date)}
           </p>
-          {suggested && <DayCard day={suggested} highlight onStart={() => begin(suggested.id)} disabled={start.isPending} />}
+          <div className="space-y-2 rounded-lg bg-neutral-50 p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">Quanto tempo hai?</p>
+            <Segmented
+              value={String(level)}
+              options={LEVELS.map((l) => ({ value: String(l.value), label: `${l.label} ~${levelMinutes[l.value]}'` }))}
+              onChange={(v) => setLevel(Number(v) as Level)}
+            />
+            {places.length > 1 && (
+              <>
+                <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">Dove ti alleni oggi?</p>
+                <Segmented
+                  value={where ?? ''}
+                  options={(places as Place[]).map((p) => ({ value: p, label: PLACE_LABELS[p] }))}
+                  onChange={(v) => setPlace(v as Place)}
+                />
+              </>
+            )}
+          </div>
+          {suggested && (
+            <DayCard day={suggested} level={level} minutes={estimates[suggested.id]?.[level]} highlight onStart={() => begin(suggested.id)} disabled={start.isPending} />
+          )}
           {others.length > 0 && (
             <details>
               <summary className="cursor-pointer py-1 text-sm text-neutral-500">Altri giorni ({others.length})</summary>
               <div className="space-y-2 pt-1">
                 {others.map((d) => (
-                  <DayCard key={d.id} day={d} onStart={() => begin(d.id)} disabled={start.isPending} />
+                  <DayCard key={d.id} day={d} level={level} minutes={estimates[d.id]?.[level]} onStart={() => begin(d.id)} disabled={start.isPending} />
                 ))}
               </div>
             </details>
@@ -93,25 +119,43 @@ function TrainingHome() {
   )
 }
 
-function DayCard({ day, highlight, onStart, disabled }: { day: ProgramDay; highlight?: boolean; onStart: () => void; disabled?: boolean }) {
+function DayCard({
+  day,
+  level,
+  minutes,
+  highlight,
+  onStart,
+  disabled,
+}: {
+  day: ProgramDay
+  level: Level
+  minutes?: number
+  highlight?: boolean
+  onStart: () => void
+  disabled?: boolean
+}) {
+  const rows = day.exercises.filter((e) => inLevel(e, level))
   return (
     <div className={highlight ? 'space-y-2 rounded-lg border border-accent-200 bg-accent-50 p-3' : 'space-y-2 rounded-lg bg-neutral-50 p-3'}>
       <div className="flex items-center justify-between gap-2">
         <div>
           <p className="font-semibold">{day.name}</p>
-          {day.weekday && <p className="text-xs text-neutral-500">{WEEKDAYS[day.weekday - 1]}</p>}
+          <p className="text-xs text-neutral-500">
+            {[day.weekday && WEEKDAYS[day.weekday - 1], `${LEVEL_LABELS[level]}${minutes ? ` · ~${minutes}'` : ''}`].filter(Boolean).join(' · ')}
+          </p>
         </div>
-        <Button className="shrink-0 px-3 py-2" disabled={disabled} onClick={onStart}>
+        <Button className="shrink-0 px-3 py-2" disabled={disabled || !rows.length} onClick={onStart}>
           Inizia
         </Button>
       </div>
       <ul className="space-y-0.5 text-sm">
-        {day.exercises.map((e) => (
+        {rows.map((e) => (
           <li key={e.id} className="flex justify-between gap-2">
             <span className="truncate">{e.exercise.name}</span>
             <span className="shrink-0 text-neutral-500">{targetLabel(e)}</span>
           </li>
         ))}
+        {!rows.length && <li className="text-neutral-500">Nessun esercizio in questa versione.</li>}
       </ul>
     </div>
   )

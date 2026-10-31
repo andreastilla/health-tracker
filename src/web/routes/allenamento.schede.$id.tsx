@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { ExercisePicker } from '@/web/components/ExercisePicker'
 import { Button, Field, Input, TextArea } from '@/web/components/ui'
 import { parseDecimal } from '@/web/lib/num'
+import { LEVEL_RANGES } from '@/shared/training'
 import { WEEKDAYS } from '@/web/lib/plans'
 import { useDeleteProgram, useProgram, useSaveProgram, type FullProgram, type ProgramInput } from '@/web/lib/training'
 
@@ -24,7 +25,7 @@ function ExistingProgram({ id }: { id: number }) {
 // Numbers are edited as text and parsed on save.
 const NUMS = ['sets', 'repsMin', 'repsMax', 'targetLoadKg', 'targetRpe', 'restSec', 'durationMin', 'distanceKm', 'hrZone'] as const
 type NumKey = (typeof NUMS)[number]
-type ExRow = { key: number; exerciseId: number; name: string; kind: string; targetPace: string; cardioType: string; notes: string } & Record<NumKey, string>
+type ExRow = { key: number; exerciseId: number; name: string; kind: string; targetPace: string; cardioType: string; notes: string; levels: string } & Record<NumKey, string>
 type DayRow = { key: number; id?: number; name: string; weekday: string; exercises: ExRow[] }
 
 let nextKey = 0
@@ -44,6 +45,7 @@ const toDays = (full?: FullProgram): DayRow[] =>
       targetPace: s(e.targetPace),
       cardioType: s(e.cardioType),
       notes: s(e.notes),
+      levels: `${e.minLevel}-${e.maxLevel}`,
       ...(Object.fromEntries(NUMS.map((k) => [k, s(e[k])])) as Record<NumKey, string>),
     })),
   })) ?? [{ key: nextKey++, name: 'Giorno A', weekday: '', exercises: [] }]
@@ -79,6 +81,8 @@ function ProgramEditor({ full }: { full?: FullProgram }) {
           targetPace: e.targetPace.trim() || null,
           cardioType: e.cardioType.trim() || null,
           notes: e.notes.trim() || null,
+          minLevel: Number(e.levels.split('-')[0]),
+          maxLevel: Number(e.levels.split('-')[1]),
           ...(Object.fromEntries(NUMS.map((k) => [k, parseDecimal(e[k])])) as Record<NumKey, number | null>),
         })),
       })),
@@ -165,7 +169,21 @@ function ProgramEditor({ full }: { full?: FullProgram }) {
                     {num('restSec', 'Rec. s')}
                   </div>
                 )}
-                <Input value={e.notes} placeholder="Note tecniche" onChange={(ev) => updateEx(d.key, e.key, { notes: ev.target.value })} />
+                <div className="flex gap-2">
+                  <Input value={e.notes} placeholder="Note tecniche" onChange={(ev) => updateEx(d.key, e.key, { notes: ev.target.value })} />
+                  <select
+                    className="shrink-0 rounded-lg border border-neutral-300 bg-white px-2 text-sm"
+                    value={e.levels}
+                    onChange={(ev) => updateEx(d.key, e.key, { levels: ev.target.value })}
+                    aria-label="Versioni"
+                  >
+                    {LEVEL_RANGES.map((r) => (
+                      <option key={`${r.min}-${r.max}`} value={`${r.min}-${r.max}`}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             )
           })}
@@ -183,6 +201,7 @@ function ProgramEditor({ full }: { full?: FullProgram }) {
                     targetPace: '',
                     cardioType: '',
                     notes: '',
+                    levels: '1-3',
                     ...(Object.fromEntries(NUMS.map((k) => [k, ''])) as Record<NumKey, string>),
                     ...(ex.kind === 'cardio' ? { durationMin: '30' } : { sets: '3', repsMin: '8', repsMax: '12', restSec: '90' }),
                   },

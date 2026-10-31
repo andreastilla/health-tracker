@@ -2,7 +2,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState, type FormEvent } from 'react'
 import { ExercisePicker } from '@/web/components/ExercisePicker'
 import { Button, Field, Input, TextArea } from '@/web/components/ui'
-import { KIND_LABELS, pace } from '@/shared/training'
+import { KIND_LABELS, LEVEL_LABELS, PLACE_LABELS, pace, type Level } from '@/shared/training'
 import { formatDay } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
 import {
@@ -12,6 +12,7 @@ import {
   useDeleteSet,
   useFinishSession,
   useSession,
+  useSwap,
   type Exercise,
   type SessionItem,
   type SessionView,
@@ -33,7 +34,7 @@ function SessionPage() {
   const shownIds = new Set(items.map((i) => i.exercise.id))
   const pending: SessionItem[] = extra
     .filter((e) => !shownIds.has(e.id))
-    .map((exercise) => ({ exercise, target: null, last: null, suggestion: null, sets: [] }))
+    .map((exercise) => ({ exercise, target: null, original: null, missing: false, alternatives: [], last: null, suggestion: null, sets: [] }))
   const finished = !!session.finishedAt
 
   return (
@@ -43,14 +44,17 @@ function SessionPage() {
       </Link>
       <header>
         <h1 className="text-2xl font-bold">{session.label}</h1>
-        <p className="text-sm capitalize text-neutral-500">{formatDay(session.date)}</p>
+        <p className="text-sm text-neutral-500">
+          <span className="capitalize">{formatDay(session.date)}</span> · {LEVEL_LABELS[session.level as Level]}
+          {session.place ? ` · ${PLACE_LABELS[session.place]}` : ''}
+        </p>
       </header>
 
       {rest && <RestTimer key={rest.until} until={rest.until} total={rest.total} onDone={() => setRest(null)} />}
 
       {[...items, ...pending].map((item) => (
         <ExerciseBlock
-          key={item.exercise.id}
+          key={`${item.target?.id ?? 'extra'}-${item.exercise.id}`}
           sessionId={id}
           item={item}
           cardio={data.cardio}
@@ -109,8 +113,12 @@ function ExerciseBlock({
   readOnly: boolean
   onLogged: (restSec: number) => void
 }) {
-  const { exercise, target, last, suggestion, sets } = item
+  const { exercise, target, last, suggestion, sets, original, missing, alternatives } = item
   const add = useAddSet(sessionId)
+  const swap = useSwap(sessionId)
+  const [choosing, setChoosing] = useState(false)
+  const change = (exerciseId: number | null) =>
+    target && swap.mutate({ plannedExerciseId: target.exerciseId, exerciseId }, { onSuccess: () => setChoosing(false) })
   const remove = useDeleteSet()
   const isCardio = exercise.kind === 'cardio'
   const prev = sets.at(-1)
@@ -136,6 +144,8 @@ function ExerciseBlock({
         <p className="font-semibold">
           {exercise.name} <span className="text-xs font-normal text-neutral-400">· {KIND_LABELS[exercise.kind]}</span>
         </p>
+        {original && <p className="text-xs text-accent-700">Al posto di {original.name}</p>}
+        {missing && <p className="text-xs text-amber-700">Qui manca l'attrezzatura e non c'è un'alternativa: fallo se puoi o saltalo.</p>}
         {target && <p className="text-sm text-neutral-600">{targetLabel({ ...target, exercise })}</p>}
         {target?.notes && <p className="text-xs text-neutral-500">{target.notes}</p>}
         {last && (
@@ -153,6 +163,31 @@ function ExerciseBlock({
           </p>
         )}
       </div>
+
+      {!readOnly && target && alternatives.length > 0 && (
+        <div className="text-sm">
+          <button type="button" className="font-medium text-accent-700" onClick={() => setChoosing((v) => !v)}>
+            {choosing ? 'Chiudi' : `Cambia esercizio (${alternatives.length})`}
+          </button>
+          {choosing && (
+            <ul className="mt-1 divide-y divide-neutral-100 rounded-lg border border-neutral-200">
+              {alternatives.map((a) => (
+                <li key={a.id}>
+                  <button
+                    type="button"
+                    className="w-full px-3 py-2 text-left"
+                    disabled={swap.isPending}
+                    onClick={() => change(a.id === target.exerciseId ? null : a.id)}
+                  >
+                    {a.name}
+                    {a.id === target.exerciseId && <span className="text-xs text-neutral-400"> · come da scheda</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       {sets.length > 0 && (
         <ol className="space-y-1 text-sm">

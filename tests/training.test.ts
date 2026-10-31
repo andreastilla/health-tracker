@@ -129,3 +129,65 @@ describe('training API', () => {
     expect((await req('POST', '/training/sessions', { date: '2026-10-26', programDayId: 999999 })).status).toBe(404)
   })
 })
+
+import { alternativesFor, levelMinutes, resolveExercise } from '@/shared/training'
+import { userProfile } from '@/server/db/schema'
+
+describe('versions, places and alternatives', () => {
+  test('level budgets from the minutes of a normal session', () => {
+    expect(levelMinutes(60)).toEqual({ 1: 35, 2: 60, 3: 90 })
+    expect(levelMinutes(30)).toEqual({ 1: 20, 2: 30, 3: 45 })
+  })
+
+  test('alternatives share the movement pattern and fit the equipment', () => {
+    const all = db.select().from(exercises).all()
+    const squat = all.find((e) => e.name === 'Squat con bilanciere')!
+    const home = new Set(['manubri'])
+    expect(alternativesFor(squat, all, home).map((e) => e.name)).toEqual(['Goblet squat', 'Squat a corpo libero'])
+    expect(resolveExercise(squat, all, home)).toMatchObject({ exercise: { name: 'Goblet squat' }, substituted: true })
+    // Gym: everything is available, nothing to swap.
+    expect(resolveExercise(squat, all, null)).toMatchObject({ exercise: { name: 'Squat con bilanciere' }, substituted: false })
+  })
+
+  test('a session shows only its version, swaps for the place, and honours a manual swap', async () => {
+    db.insert(userProfile)
+      .values({ birthDate: '1990-01-01', sex: 'm', heightCm: 180, trainingPlaces: ['palestra', 'casa'], equipmentByPlace: { casa: ['manubri'] } })
+      .run()
+    const squat = exId('Squat con bilanciere')
+    const curl = exId('Curl con manubri')
+    const prog = await json<{ id: number }>(
+      req('POST', '/training/programs', {
+        name: 'P',
+        days: [
+          {
+            name: 'A',
+            exercises: [
+              { exerciseId: squat, sets: 3, repsMin: 6, repsMax: 8 },
+              { exerciseId: curl, sets: 2, repsMin: 10, repsMax: 12, minLevel: 3, maxLevel: 3 },
+            ],
+          },
+        ],
+      }),
+    )
+    const dayId = (await json<{ days: { id: number }[] }>(req('GET', `/training/programs/${prog.id}`))).days[0]!.id
+    type View = { items: { exercise: { id: number; name: string }; original: { name: string } | null; alternatives: { id: number; name: string }[] }[] }
+
+    // Short version at home: no curl, squat swapped for its home alternative.
+    const short = await json<{ id: number }>(req('POST', '/training/sessions', { date: '2026-10-26', programDayId: dayId, level: 1, place: 'casa' }))
+    let view = await json<View>(req('GET', `/training/sessions/${short.id}`))
+    expect(view.items.map((i) => i.exercise.name)).toEqual(['Goblet squat'])
+    expect(view.items[0]!.original?.name).toBe('Squat con bilanciere')
+
+    // Manual swap to another alternative, then back to the plan's choice.
+    const bodyweight = view.items[0]!.alternatives.find((a) => a.name === 'Squat a corpo libero')!
+    await req('PUT', `/training/sessions/${short.id}/swap`, { plannedExerciseId: squat, exerciseId: bodyweight.id })
+    view = await json<View>(req('GET', `/training/sessions/${short.id}`))
+    expect(view.items[0]!.exercise.name).toBe('Squat a corpo libero')
+
+    // Long version at the gym: both, as planned.
+    const long = await json<{ id: number }>(req('POST', '/training/sessions', { date: '2026-10-27', programDayId: dayId, level: 3, place: 'palestra' }))
+    view = await json<View>(req('GET', `/training/sessions/${long.id}`))
+    expect(view.items.map((i) => i.exercise.name)).toEqual(['Squat con bilanciere', 'Curl con manubri'])
+    db.delete(userProfile).run()
+  })
+})

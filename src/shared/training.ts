@@ -72,3 +72,70 @@ export function pace(km: number, minutes: number) {
   const s = Math.round((perKm - m) * 60)
   return `${s === 60 ? m + 1 : m}:${String(s === 60 ? 0 : s).padStart(2, '0')}/km`
 }
+
+// --- Session lengths: every program day comes in three versions.
+export type Level = 1 | 2 | 3
+export const LEVELS: { value: Level; label: string }[] = [
+  { value: 1, label: 'Corto' },
+  { value: 2, label: 'Medio' },
+  { value: 3, label: 'Lungo' },
+]
+export const LEVEL_LABELS: Record<Level, string> = { 1: 'Corto', 2: 'Medio', 3: 'Lungo' }
+
+const round5 = (n: number) => Math.round(n / 5) * 5
+// Time budget of each version from the minutes the user has on a normal day (= medio).
+export const levelMinutes = (sessionMinutes: number): Record<Level, number> => ({
+  1: Math.max(20, round5(sessionMinutes * 0.6)),
+  2: sessionMinutes,
+  3: round5(sessionMinutes * 1.5),
+})
+
+export const inLevel = (row: { minLevel: number; maxLevel: number }, level: Level) => row.minLevel <= level && level <= row.maxLevel
+
+// --- Places and equipment
+export type Place = 'palestra' | 'casa' | 'aperto'
+export const PLACE_LABELS: Record<Place, string> = { palestra: 'Palestra', casa: 'Casa', aperto: "All'aperto" }
+
+// Equipment available at a place; null = everything (a gym).
+export function equipmentAt(place: Place, byPlace: Partial<Record<'casa' | 'aperto', string[]>>) {
+  return place === 'palestra' ? null : new Set(byPlace[place] ?? [])
+}
+
+type Ex = { id: number; name: string; kind: string; compound: boolean; pattern: string | null; equipment: string[] }
+
+export const doableWith = (e: { equipment: string[] }, available: Set<string> | null) => !available || e.equipment.every((x) => available.has(x))
+
+/**
+ * Same-movement exercises that can be done with what is available: same kind first, then the
+ * same compound/isolation nature, then by name. This is what "alternativa" means in the app.
+ */
+export function alternativesFor<E extends Ex>(exercise: E, catalog: E[], available: Set<string> | null) {
+  if (!exercise.pattern) return []
+  return catalog
+    .filter((c) => c.id !== exercise.id && c.pattern === exercise.pattern && doableWith(c, available))
+    .sort(
+      (a, b) =>
+        Number(b.kind === exercise.kind) - Number(a.kind === exercise.kind) ||
+        Number(b.compound === exercise.compound) - Number(a.compound === exercise.compound) ||
+        a.name.localeCompare(b.name),
+    )
+}
+
+// The exercise to actually do here: the planned one if possible, else its best alternative.
+export function resolveExercise<E extends Ex>(exercise: E, catalog: E[], available: Set<string> | null) {
+  if (doableWith(exercise, available)) return { exercise, substituted: false, missing: false }
+  const alt = alternativesFor(exercise, catalog, available)[0]
+  return alt ? { exercise: alt, substituted: true, missing: false } : { exercise, substituted: false, missing: true }
+}
+
+// Which versions include a row, as shown next to it ("" = all three).
+export const LEVEL_RANGES: { min: Level; max: Level; label: string }[] = [
+  { min: 1, max: 3, label: 'Tutte le versioni' },
+  { min: 2, max: 3, label: 'Medio e lungo' },
+  { min: 3, max: 3, label: 'Solo lungo' },
+  { min: 1, max: 1, label: 'Solo corto' },
+  { min: 2, max: 2, label: 'Solo medio' },
+  { min: 1, max: 2, label: 'Corto e medio' },
+]
+export const levelRangeLabel = (min: number, max: number) =>
+  min === 1 && max === 3 ? '' : (LEVEL_RANGES.find((r) => r.min === min && r.max === max)?.label ?? `livelli ${min}–${max}`)

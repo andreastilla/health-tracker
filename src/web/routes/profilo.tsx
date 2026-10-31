@@ -3,7 +3,8 @@ import { useState, type FormEvent } from 'react'
 import { Button, Chips, Field, Input, Segmented, TextArea } from '@/web/components/ui'
 import { ACTIVITY, ACTIVITY_LEVELS, DEFAULT_RATE, GOALS, GOAL_LABELS } from '@/shared/energy'
 import { parseDecimal } from '@/web/lib/num'
-import { EQUIPMENT, EXPERIENCE_LABELS, PLACES, useApplyTargets, useProfile, useSaveProfile, type ProfileInput, type ProfileSnapshot } from '@/web/lib/profile'
+import { EquipmentByPlaceInput } from '@/web/components/EquipmentByPlace'
+import { EXPERIENCE_LABELS, PLACES, useApplyTargets, useProfile, useSaveProfile, type ProfileInput, type ProfileSnapshot } from '@/web/lib/profile'
 
 export const Route = createFileRoute('/profilo')({ component: ProfilePage })
 
@@ -14,7 +15,12 @@ function ProfilePage() {
   if (isLoading || !data) return <p className="text-sm text-neutral-500">Caricamento…</p>
   return (
     <section className="space-y-6">
-      <h1 className="text-2xl font-bold">Profilo</h1>
+      <header className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Profilo</h1>
+        <Link to="/benvenuto" className="text-sm font-medium text-accent-700">
+          Configurazione guidata
+        </Link>
+      </header>
       <Targets snap={data} />
       <ProfileForm key={String(data.profile?.updatedAt)} snap={data} save={save} />
     </section>
@@ -25,7 +31,12 @@ function Targets({ snap }: { snap: ProfileSnapshot }) {
   const apply = useApplyTargets()
   const { targets, weight, profile } = snap
 
-  if (!profile) return <p className="rounded-lg bg-neutral-50 p-3 text-sm text-neutral-600">Compila il profilo per calcolare fabbisogno e target.</p>
+  if (!profile)
+    return (
+      <Link to="/benvenuto" className="block rounded-lg bg-accent-50 p-3 text-sm text-accent-800">
+        Prima volta? <b>Fai la configurazione guidata</b>: 2 minuti per profilo, obiettivo e target →
+      </Link>
+    )
   if (!targets || !weight)
     return (
       <p className="rounded-lg bg-neutral-50 p-3 text-sm text-neutral-600">
@@ -109,11 +120,10 @@ function ProfileForm({ snap, save }: { snap: ProfileSnapshot; save: ReturnType<t
     trainingDaysPerWeek: String(p?.trainingDaysPerWeek ?? 3),
     sessionMinutes: String(p?.sessionMinutes ?? 60),
     trainingPlaces: (p?.trainingPlaces ?? []) as string[],
-    equipment: p?.equipment ?? [],
+    equipmentByPlace: p?.equipmentByPlace ?? {},
     injuries: p?.injuries ?? '',
     trainingNotes: p?.trainingNotes ?? '',
   })
-  const [extra, setExtra] = useState('')
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((prev) => ({ ...prev, [k]: v }))
   const text = (k: 'birthDate' | 'heightCm' | 'rateKgPerWeek' | 'targetWeightKg' | 'trainingDaysPerWeek' | 'sessionMinutes') => ({
     value: f[k],
@@ -123,7 +133,6 @@ function ProfileForm({ snap, save }: { snap: ProfileSnapshot; save: ReturnType<t
     value: f[k],
     onChange: (e: { target: { value: string } }) => set(k, e.target.value),
   })
-  const equipmentOptions = [...new Set([...EQUIPMENT, ...f.equipment])].map((e) => ({ value: e, label: e }))
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -228,25 +237,7 @@ function ProfileForm({ snap, save }: { snap: ProfileSnapshot; save: ReturnType<t
         <Field label="Dove">
           <Chips options={[...PLACES]} value={f.trainingPlaces} onChange={(v) => set('trainingPlaces', v)} />
         </Field>
-        <Field label="Attrezzatura disponibile">
-          <div className="space-y-2">
-            <Chips options={equipmentOptions} value={f.equipment} onChange={(v) => set('equipment', v)} />
-            <div className="flex gap-2">
-              <Input placeholder="Altro attrezzo" value={extra} onChange={(e) => setExtra(e.target.value)} />
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => {
-                  const v = extra.trim().toLowerCase()
-                  if (v && !f.equipment.includes(v)) set('equipment', [...f.equipment, v])
-                  setExtra('')
-                }}
-              >
-                Aggiungi
-              </Button>
-            </div>
-          </div>
-        </Field>
+        <EquipmentByPlaceInput places={f.trainingPlaces} value={f.equipmentByPlace} onChange={(v) => set('equipmentByPlace', v)} />
         <Field label="Infortuni e limitazioni">
           <TextArea placeholder="es. spalla destra, niente salti" {...area('injuries')} />
         </Field>

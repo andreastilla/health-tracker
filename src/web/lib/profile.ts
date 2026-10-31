@@ -45,3 +45,8 @@ export function useApplyTargets() {
     onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['plans'] }), qc.invalidateQueries({ queryKey: ['day'] })]),
   })
 }
+
+// Remembered so the setup wizard does not pop up again after "Salta".
+export const ONBOARDING_SKIPPED = 'onboarding-skipped'
+
+export type EquipmentByPlace = ProfileInput['equipmentByPlace']

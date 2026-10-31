@@ -1,5 +1,6 @@
 import { Link, Outlet, createRootRoute, useNavigate, useRouterState } from '@tanstack/react-router'
-import type { ComponentType } from 'react'
+import { useEffect, type ComponentType } from 'react'
+import { ONBOARDING_SKIPPED, useProfile } from '@/web/lib/profile'
 import { IconChart, IconDumbbell, IconFridge, IconList, IconMeal, IconPlan, IconSparkle, IconToday, IconTrend, IconUser } from '@/web/components/icons'
 
 type Section = 'alimentazione' | 'allenamento'
@@ -52,6 +53,19 @@ function Layout() {
   const path = useRouterState({ select: (s) => s.location.pathname })
   const navigate = useNavigate()
   const section = sectionOf(path)
+  const profile = useProfile()
+
+  // First run: no profile yet → guided setup, unless the user chose to skip it.
+  useEffect(() => {
+    if (!profile.data || profile.data.profile || path === '/benvenuto') return
+    let skipped = false
+    try {
+      skipped = localStorage.getItem(ONBOARDING_SKIPPED) === '1'
+    } catch {
+      // Storage unavailable: offer the wizard.
+    }
+    if (!skipped) navigate({ to: '/benvenuto' })
+  }, [profile.data, path, navigate])
   const isShared = (p: string) => path === p || path.startsWith(`${p}/`)
 
   return (

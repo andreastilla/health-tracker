@@ -1,9 +1,10 @@
 import { z } from 'zod'
-import { and, eq, inArray } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { db } from '../db/client'
 import { exercises, type UserProfile } from '../db/schema'
-import { createProgram, programExerciseInput, type ProgramInput } from '../training'
-import { availableEquipment } from './context'
+import { createProgram, estimateMinutes, programExerciseInput, type ProgramInput } from '../training'
+import { LEVELS, LEVEL_LABELS, PLACE_LABELS, alternativesFor, doableWith, levelMinutes, type Level } from '../../shared/training'
+import { placesOf } from './context'
 
 const USER_ID = 1
 
@@ -27,12 +28,15 @@ export const trainingOutput = z.object({
 })
 
 export type TrainingOutput = z.infer<typeof trainingOutput>
-export type TrainingDraft = ProgramInput & { estimatedMinutes: number[] }
+// estimatedMinutes[day] = minutes of the corto/medio/lungo versions.
+export type TrainingDraft = ProgramInput & { estimatedMinutes: Record<Level, number>[] }
 
 export const TRAINING_SYSTEM = `You are a strength & conditioning coach building a training program inside a personal app.
 Hard rules:
 - Use ONLY exercises from the EXERCISES list, referenced by numeric "exerciseId". Never invent ids.
-- At most trainingDaysPerWeek days; every session must fit sessionMinutes (count ~45 s per set plus rest, plus warm-up).
+- At most trainingDaysPerWeek days.
+- Every day comes in THREE versions so the person can pick by the time they have: 1 = corto, 2 = medio, 3 = lungo, with time budgets in PERSON.profile.levelMinutes (count ~45 s per set plus rest, plus 10 min warm-up). Versions are NESTED: medio = corto + more, lungo = medio + more. Mark each exercise row with "minLevel"/"maxLevel": the core of the day is 1-3 (in every version), accessories 2-3, extra volume 3-3. Most rows end at maxLevel 3. A row can repeat with different values per version, but the ranges of the same exercise must NOT overlap (e.g. a run of 20 min 1-1, 35 min 2-2, 55 min 3-3; never 2-3 together with 3-3). Corto must still be a complete, useful session.
+- Places: PERSON.profile.trainingPlaces with equipmentByPlace (gym = everything). Each exercise in EXERCISES lists the places where it can be done and its movement "pattern". Choose exercises for the person's main place (the first one); when the person trains elsewhere the app automatically swaps each exercise for one with the same pattern available there, so prefer patterns that have options in all their places. Running needs no equipment.
 - Respect injuries and limitations: avoid exercises that load an injured area, prefer safe alternatives, and mention it in notes.
 - Match experience: beginners get few compound lifts, moderate volume, 8-12 reps, RPE 6-8; intermediate/advanced more volume and specificity.
 - Weights/bodyweight: give sets, repsMin, repsMax, restSec; targetLoadKg only when recentLifts justify it (otherwise null: the app's progression handles loads).
@@ -40,45 +44,63 @@ Hard rules:
 - Balance muscle groups across the week (push/pull/legs/core), alternate hard and easy days, give each day a clear name in Italian and a suggested weekday (1 = Monday) with rest days between hard sessions.
 - Write "explanation" in Italian, 4-8 short sentences: structure, progression, how it fits the goal and limits. No medical claims.
 Reply with ONE JSON object only, no prose, matching:
-{"explanation": string, "program": {"name": string, "goal": string, "weeks": number, "notes": string, "days": [{"name": string, "weekday": 1-7, "exercises": [{"exerciseId": number, "sets": number|null, "repsMin": number|null, "repsMax": number|null, "targetLoadKg": number|null, "restSec": number|null, "durationMin": number|null, "distanceKm": number|null, "targetPace": string|null, "hrZone": number|null, "cardioType": string|null, "notes": string|null}]}]}}`
-
-// Rough session length: ~45 s per set plus rest, cardio as planned, plus 10 min warm-up.
-export function estimateMinutes(day: ProgramInput['days'][number], kinds: Map<number, string>) {
-  let sec = 600
-  for (const e of day.exercises) {
-    if (kinds.get(e.exerciseId) === 'cardio') sec += (e.durationMin ?? (e.distanceKm ? e.distanceKm * 6.5 : 20)) * 60
-    else sec += (e.sets ?? 3) * (45 + (e.restSec ?? 90))
-  }
-  return Math.round(sec / 60)
-}
+{"explanation": string, "program": {"name": string, "goal": string, "weeks": number, "notes": string, "days": [{"name": string, "weekday": 1-7, "exercises": [{"exerciseId": number, "sets": number|null, "repsMin": number|null, "repsMax": number|null, "targetLoadKg": number|null, "restSec": number|null, "durationMin": number|null, "distanceKm": number|null, "targetPace": string|null, "hrZone": number|null, "cardioType": string|null, "notes": string|null, "minLevel": 1-3, "maxLevel": 1-3}]}]}}`
 
 export function validateTraining(out: TrainingOutput, profile: UserProfile) {
   const problems: string[] = []
   const warnings: string[] = []
+  const all = db.select().from(exercises).where(eq(exercises.userId, USER_ID)).all()
+  const catalog = new Map(all.map((e) => [e.id, e]))
   const ids = [...new Set(out.program.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)))]
-  const catalog = new Map(
-    (ids.length ? db.select().from(exercises).where(and(eq(exercises.userId, USER_ID), inArray(exercises.id, ids))).all() : []).map((e) => [e.id, e]),
-  )
   const unknown = ids.filter((id) => !catalog.has(id))
   if (unknown.length) problems.push(`Unknown exerciseId(s): ${unknown.join(', ')}. Use only ids from EXERCISES.`)
 
-  const allowed = availableEquipment(profile)
-  if (allowed) {
-    for (const e of catalog.values()) {
-      const missing = e.equipment.filter((x) => !allowed.has(x))
-      if (missing.length) problems.push(`"${e.name}" needs ${missing.join(', ')}, which the person does not have.`)
-    }
+  // Every exercise must be doable somewhere; where it is not, the app needs an alternative.
+  const places = placesOf(profile)
+  for (const id of ids) {
+    const e = catalog.get(id)
+    if (!e) continue
+    const missingAt = places.filter((p) => !doableWith(e, p.available))
+    if (missingAt.length === places.length) problems.push(`"${e.name}" cannot be done in any of the person's places (needs ${e.equipment.join(', ')}).`)
+    else
+      for (const p of missingAt)
+        if (!alternativesFor(e, all, p.available).length) warnings.push(`${PLACE_LABELS[p.place]}: "${e.name}" non ha un'alternativa con l'attrezzatura che hai.`)
   }
   if (out.program.days.length > profile.trainingDaysPerWeek)
     problems.push(`${out.program.days.length} days but the person trains at most ${profile.trainingDaysPerWeek} days a week.`)
 
-  const days = out.program.days.map((d) => ({ ...d, exercises: d.exercises.filter((e) => catalog.has(e.exerciseId)) })).filter((d) => d.exercises.length)
-  const kinds = new Map([...catalog.values()].map((e) => [e.id, e.kind]))
-  const estimatedMinutes = days.map((d) => estimateMinutes(d, kinds))
-  days.forEach((d, i) => {
-    const m = estimatedMinutes[i]!
-    if (m > profile.sessionMinutes * 1.25) problems.push(`Day "${d.name}" takes ~${m} min, the person has ${profile.sessionMinutes}: cut sets or exercises.`)
-    else if (m > profile.sessionMinutes) warnings.push(`"${d.name}" dura circa ${m} minuti, poco sopra i ${profile.sessionMinutes} disponibili.`)
+  const days = out.program.days
+    .map((d) => ({ ...d, exercises: d.exercises.filter((e) => catalog.has(e.exerciseId)) }))
+    .filter((d) => d.exercises.length)
+  for (const d of days) {
+    for (const e of d.exercises) if (e.minLevel > e.maxLevel) problems.push(`Day "${d.name}": a row has minLevel > maxLevel.`)
+    // The same exercise twice in one version means doing it twice (e.g. two runs in "lungo").
+    for (const { value: level } of LEVELS) {
+      const seen = new Set<number>()
+      for (const e of d.exercises.filter((x) => x.minLevel <= level && level <= x.maxLevel)) {
+        if (seen.has(e.exerciseId))
+          problems.push(`Day "${d.name}": exercise ${e.exerciseId} appears twice in version ${level}. Rows of the same exercise must have non-overlapping minLevel/maxLevel.`)
+        seen.add(e.exerciseId)
+      }
+    }
+  }
+
+  const kinds = new Map(all.map((e) => [e.id, e.kind]))
+  const budget = levelMinutes(profile.sessionMinutes)
+  const estimatedMinutes = days.map((d) => {
+    const est = { 1: 0, 2: 0, 3: 0 } as Record<Level, number>
+    for (const { value: level } of LEVELS) {
+      est[level] = estimateMinutes(d, kinds, level)
+      const rows = d.exercises.filter((e) => e.minLevel <= level && level <= e.maxLevel)
+      if (!rows.length) problems.push(`Day "${d.name}" has no exercises in the ${LEVEL_LABELS[level]} version (level ${level}).`)
+      else if (est[level] < budget[level] * 0.6)
+        problems.push(`Day "${d.name}", ${LEVEL_LABELS[level]} version (level ${level}): only ~${est[level]} min for a budget of ${budget[level]}. Versions are nested: keep core rows at 1-3 and add rows at 2-3 and 3-3.`)
+      else if (est[level] > budget[level] * 1.25)
+        problems.push(`Day "${d.name}", ${LEVEL_LABELS[level]} version (level ${level}): ~${est[level]} min, budget ${budget[level]}. Move rows to higher levels or cut sets.`)
+      else if (est[level] > budget[level]) warnings.push(`"${d.name}" ${LEVEL_LABELS[level].toLowerCase()}: circa ${est[level]} minuti, poco sopra i ${budget[level]} previsti.`)
+    }
+    if (est[2] < est[1] || est[3] < est[2]) problems.push(`Day "${d.name}": a longer version is shorter than a shorter one (${est[1]}/${est[2]}/${est[3]} min). Versions must be nested.`)
+    return est
   })
 
   const draft: TrainingDraft = {
