@@ -3,7 +3,7 @@ import { movingAverage } from '@/shared/stats'
 import type { WeighIn } from '@/web/lib/history'
 
 const W = 340
-const H = 160
+const TALL = 160
 const PAD = { top: 10, right: 8, bottom: 20, left: 32 }
 const day = (date: string) => Date.parse(`${date}T12:00:00Z`) / 86_400_000
 const kg = (n: number) => n.toLocaleString('it-IT', { maximumFractionDigits: 1 })
@@ -12,7 +12,21 @@ const label = (date: string) => short.format(new Date(`${date}T12:00:00Z`))
 
 // Weigh-ins as dots, 7-day moving average as the line that matters. Tap a point for its values.
 // `weights` may start before `from`: those only feed the average at the left edge.
-export function WeightChart({ weights: all, from, to, target = null }: { weights: WeighIn[]; from: string; to: string; target?: number | null }) {
+export function WeightChart({
+  weights: all,
+  from,
+  to,
+  target = null,
+  height = TALL,
+}: {
+  weights: WeighIn[]
+  from: string
+  to: string
+  target?: number | null
+  // Drawing height in viewBox units (width is 340): lower = flatter chart.
+  height?: number
+}) {
+  const H = height
   const [active, setActive] = useState<number | null>(null)
   const avgAll = movingAverage(all.map((w) => ({ date: w.date, value: w.weightKg })))
   const shown = all.flatMap((w, i) => (w.date >= from ? [i] : []))
