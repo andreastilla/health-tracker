@@ -397,20 +397,23 @@ function DayCard({ day, minutes, byId }: { day: TrainingDraft['days'][number]; m
 // --- Meal
 
 // One day of the proposed week: each meal with the option planned that day, ingredients in full, day totals.
+type Dish = NutritionDraft['options'][number]
+
+// One day of the proposed week: each meal is a card with the dish planned that day; tapping it opens
+// the meal with every dish it offers (the others are interchangeable any day: same calories).
 function DayMenu({ d, weekday }: { d: NutritionDraft; weekday: number }) {
-  const [alt, setAlt] = useState<NutritionDraft['options'][number] | null>(null)
+  const [open, setOpen] = useState<{ slot: MealSlot; today?: Dish; others: Dish[] } | null>(null)
   const meals = d.slots.map((slot) => {
     const cell = d.schedule.find((c) => c.weekday === weekday && c.mealSlot === slot)
-    const option = cell ? d.options[cell.option] : undefined
-    // The other options of the same meal: swappable any day (same budget, the app ranks them in Oggi).
-    return { slot, option, others: d.options.filter((o) => o.mealSlot === slot && o !== option) }
+    const today = cell ? d.options[cell.option] : undefined
+    return { slot, today, others: d.options.filter((o) => o.mealSlot === slot && o !== today) }
   })
   const day = meals.reduce(
     (t, m) => ({
-      kcal: t.kcal + (m.option?.totals.kcal ?? 0),
-      protein: t.protein + (m.option?.totals.protein ?? 0),
-      carbs: t.carbs + (m.option?.totals.carbs ?? 0),
-      fat: t.fat + (m.option?.totals.fat ?? 0),
+      kcal: t.kcal + (m.today?.totals.kcal ?? 0),
+      protein: t.protein + (m.today?.totals.protein ?? 0),
+      carbs: t.carbs + (m.today?.totals.carbs ?? 0),
+      fat: t.fat + (m.today?.totals.fat ?? 0),
     }),
     { kcal: 0, protein: 0, carbs: 0, fat: 0 },
   )
@@ -423,61 +426,63 @@ function DayMenu({ d, weekday }: { d: NutritionDraft; weekday: number }) {
         </p>
       </div>
       <ul className="space-y-2">
-        {meals.map(({ slot, option, others }) => (
-          <li key={slot} className="space-y-1.5 rounded-2xl bg-neutral-50 p-3.5">
-            <div className="flex items-baseline justify-between gap-3">
-              <p className="min-w-0 leading-snug">
-                <span className="block text-[11px] font-bold tracking-wider text-accent-600 uppercase">{SLOT_LABELS[slot]}</span>
-                <span className="font-semibold">{option?.name ?? '—'}</span>
-              </p>
-              {option && <p className="shrink-0 font-display text-lg leading-none font-bold">{Math.round(option.totals.kcal)} kcal</p>}
-            </div>
-            {option && (
-              <ul className="space-y-0.5 border-l-2 border-neutral-200 pl-2.5 text-sm text-neutral-600">
-                <li className="text-[10px] font-bold tracking-wider text-neutral-500 uppercase">Ingredienti</li>
-                {option.items.map((it) => (
-                  <li key={it.name} className="flex justify-between gap-3">
-                    <span className="min-w-0">{it.name}</span>
-                    <span className="shrink-0 text-neutral-500 tabular-nums">
-                      {it.quantity} {it.unit}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {others.length > 0 && (
-              <div className="no-scrollbar -mx-3.5 flex items-center gap-1.5 overflow-x-auto px-3.5 pt-0.5">
-                <span className="shrink-0 text-[10px] font-bold tracking-wider text-neutral-500 uppercase">Altri piatti</span>
-                {others.map((o) => (
-                  <button key={o.name} type="button" onClick={() => setAlt(o)} className="shrink-0 rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold">
-                    {o.name}
-                  </button>
-                ))}
-              </div>
-            )}
+        {meals.map((m) => (
+          <li key={m.slot}>
+            <button type="button" onClick={() => setOpen(m)} className="block w-full space-y-1.5 rounded-2xl bg-neutral-50 p-3.5 text-left">
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="text-[11px] font-bold tracking-wider text-accent-600 uppercase">{SLOT_LABELS[m.slot]}</span>
+                {m.others.length > 0 && (
+                  <span className="shrink-0 text-[11px] font-bold tracking-wide text-accent-700 uppercase">
+                    +{m.others.length} {m.others.length === 1 ? 'piatto' : 'piatti'} ›
+                  </span>
+                )}
+              </span>
+              {m.today ? <DishBody dish={m.today} /> : <span className="block text-sm text-neutral-500">—</span>}
+            </button>
           </li>
         ))}
       </ul>
-      {alt && (
-        <Sheet title={alt.name} onClose={() => setAlt(null)}>
-          <p className="-mt-2 text-xs text-neutral-500">
-            {SLOT_LABELS[alt.mealSlot]} · {Math.round(alt.totals.kcal)} kcal · P {Math.round(alt.totals.protein)} · C {Math.round(alt.totals.carbs)} · G{' '}
-            {Math.round(alt.totals.fat)}
-          </p>
-          <ul className="space-y-1 text-sm">
-            {alt.items.map((it) => (
-              <li key={it.name} className="flex justify-between gap-3">
-                <span className="min-w-0 text-neutral-900">{it.name}</span>
-                <span className="shrink-0 text-neutral-500 tabular-nums">
-                  {it.quantity} {it.unit}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="text-xs text-neutral-500">Ha le stesse calorie del pasto previsto: nel diario puoi sceglierla al suo posto qualsiasi giorno.</p>
+      {open && (
+        <Sheet title={SLOT_LABELS[open.slot]} onClose={() => setOpen(null)}>
+          {open.today && (
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-bold tracking-wider text-accent-600 uppercase">Previsto {WEEKDAYS[weekday - 1]!.toLowerCase()}</p>
+              <DishBody dish={open.today} />
+            </div>
+          )}
+          {open.others.length > 0 && (
+            <div className="space-y-3 border-t border-neutral-200 pt-3">
+              <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">Altri piatti · stesse calorie, scambiabili qualsiasi giorno</p>
+              {open.others.map((o) => (
+                <DishBody key={o.name} dish={o} />
+              ))}
+            </div>
+          )}
         </Sheet>
       )}
     </div>
+  )
+}
+
+// A dish: name and kcal, then its ingredients with quantities.
+function DishBody({ dish }: { dish: Dish }) {
+  return (
+    <span className="block space-y-1.5">
+      <span className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0 leading-snug font-semibold text-neutral-900">{dish.name}</span>
+        <span className="shrink-0 font-display text-lg leading-none font-bold text-neutral-900">{Math.round(dish.totals.kcal)} kcal</span>
+      </span>
+      <span className="block space-y-0.5 border-l-2 border-neutral-200 pl-2.5 text-sm text-neutral-600">
+        {dish.items.map((it) => (
+          <span key={it.name} className="flex justify-between gap-3">
+            <span className="min-w-0">{it.name}</span>
+            <span className="shrink-0 text-neutral-500 tabular-nums">
+              {it.quantity} {it.unit}
+            </span>
+          </span>
+        ))}
+      </span>
+    </span>
   )
 }
 
