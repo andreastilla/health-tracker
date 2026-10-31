@@ -257,6 +257,14 @@ Versioni e luoghi (dal 2026-10-31):
 - *fatto oggi*: riepilogo (durata, fatica, kcal), "Vedi la sessione" e un discreto "Allenati di nuovo".
 Il server non apre una seconda sessione se quella di oggi è ancora aperta: "Inizia" riapre quella. Le ultime sessioni stanno in Statistiche. Prescrizione compatta ovunque: "3×8–12 · 90″", "3 serie · 45″".
 
+**Sessione in corso — a storie** (schermo intero, senza barre dell'app; ✕ esce e la sessione resta aperta). In alto un segmento per esercizio, riempito dalle serie fatte, più il segmento "Fine"; cronometro della sessione. Una card per esercizio, si scorre di lato o con i pulsanti:
+- nome, "al posto di …" e "Cambia" (alternative in un foglio), prescrizione, ultima volta, suggerimento di progressione;
+- pallini delle serie previste e le serie fatte (tocco = elimina); al centro, grande, la serie da fare ("2/3");
+- ripetizioni e kg con − / + (kg a passi di 2,5 per i pesi), precompilati da serie precedente → suggerimento → target; un pulsante "Serie 2 di 3 fatta ✓";
+- dopo ogni serie il recupero prende il posto degli input (conto alla rovescia, +15″, Salta, vibrazione);
+- raggiunte le serie previste niente recupero: "Esercizio completato — basta così" e il pulsante principale diventa "Prossimo esercizio →"; "+ Serie extra" resta possibile ma discreto. Il cardio si salva in un colpo (minuti, km, FC).
+- card finale: esercizi fatti, serie, minuti; fatica 1–10 a pulsanti, minuti (vuoto = trascorsi), note, "Termina allenamento"; da qui "+ Esercizio fuori scheda" ed "Elimina". All'apertura si parte dal primo esercizio non ancora completato. Lo schermo resta acceso (Wake Lock) durante la sessione.
+
 Decisioni M7:
 - Giorno suggerito: quello assegnato al giorno della settimana; altrimenti il successivo all'ultimo giorno fatto (rotazione); altrimenti il primo.
 - Una sessione si crea quando la inizio e le serie si salvano una per una (niente perso se il telefono si blocca). La durata vuota = tempo trascorso dall'inizio.
