@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { InferRequestType, InferResponseType } from 'hono/client'
 import { api, unwrap } from './api'
+import { useProfile } from './profile'
+import { equipmentAt, resolveDay, type Place } from '@/shared/training'
 
 const t = api.training
 
@@ -106,3 +108,24 @@ export const useSwap = (sessionId: number) =>
   useTrainingMutation(async (json: InferRequestType<(typeof t.sessions)[':id']['swap']['$put']>['json']) =>
     unwrap(await t.sessions[':id'].swap.$put({ ...id(sessionId), json })),
   )
+
+export type Resolved = { name: string; insteadOf: string | null; missing: boolean }
+
+/**
+ * How a day's planned exercises are done at `place`: each one itself, its best same-movement
+ * alternative with the equipment there ("al posto di", not repeated within the day), or nothing
+ * doable ("da saltare"). Same rule the session uses.
+ */
+export function usePlaceResolver(place: Place | null) {
+  const { data: catalog } = useExercises('')
+  const byPlace = useProfile().data?.profile?.equipmentByPlace ?? {}
+  return (planned: { exerciseId: number; name: string }[]): Resolved[] => {
+    const found = planned.map((p) => catalog?.find((e) => e.id === p.exerciseId))
+    if (!place || !catalog || found.some((f) => !f)) return planned.map((p, i) => ({ name: found[i]?.name ?? p.name, insteadOf: null, missing: false }))
+    return resolveDay(found as NonNullable<(typeof found)[number]>[], catalog, equipmentAt(place, byPlace)).map((r, i) => ({
+      name: r.exercise.name,
+      insteadOf: r.substituted ? found[i]!.name : null,
+      missing: r.missing,
+    }))
+  }
+}

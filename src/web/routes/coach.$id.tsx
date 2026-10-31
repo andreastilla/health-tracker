@@ -4,12 +4,12 @@ import { Pager, Screen, type Page } from '@/web/components/Pager'
 import { Sheet } from '@/web/components/Sheet'
 import { Button, Segmented } from '@/web/components/ui'
 import { SLOT_LABELS, type MealSlot } from '@/shared/nutrition'
-import { LEVELS, inLevel, type Level } from '@/shared/training'
+import { LEVELS, PLACE_LABELS, inLevel, type Level, type Place } from '@/shared/training'
 import { STATUS_LABELS, useApprove, useDiscard, useProposal, type NutritionDraft, type Proposal, type TrainingDraft } from '@/web/lib/coach'
 import { todayISO } from '@/web/lib/diary'
 import { WEEKDAYS, useActivePlan } from '@/web/lib/plans'
 import { useProfile } from '@/web/lib/profile'
-import { useExercises, useTrainingToday } from '@/web/lib/training'
+import { useExercises, usePlaceResolver, useTrainingToday } from '@/web/lib/training'
 
 export const Route = createFileRoute('/coach/$id')({ component: ProposalPage })
 
@@ -277,9 +277,15 @@ function usefulNote(note: string | null | undefined, name: string) {
 
 function DayCard({ day, minutes, byId }: { day: TrainingDraft['days'][number]; minutes?: Record<Level, number>; byId: Map<number, Exercise> }) {
   const [level, setLevel] = useState<Level>(2)
+  const places = (useProfile().data?.profile?.trainingPlaces ?? []) as Place[]
+  const [chosen, setPlace] = useState<Place | null>(null)
+  const place = chosen ?? places[0] ?? null
+  const resolve = usePlaceResolver(place)
   const rows = day.exercises.filter((e) => inLevel({ minLevel: e.minLevel ?? 1, maxLevel: e.maxLevel ?? 3 }, level))
+  const resolved = resolve(rows.map((e) => ({ exerciseId: e.exerciseId, name: byId.get(e.exerciseId)?.name ?? `Esercizio #${e.exerciseId}` })))
+  const skipped = resolved.filter((r) => r.missing).length
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <div>
         <p className="font-display text-3xl leading-none font-extrabold uppercase">{day.name}</p>
         {day.weekday && <p className="mt-1 text-xs font-semibold tracking-wider text-neutral-500 uppercase">{WEEKDAYS[day.weekday - 1]}</p>}
@@ -289,17 +295,27 @@ function DayCard({ day, minutes, byId }: { day: TrainingDraft['days'][number]; m
         options={LEVELS.map((l) => ({ value: String(l.value), label: `${l.label}${minutes ? ` ${minutes[l.value]}′` : ''}` }))}
         onChange={(v) => setLevel(Number(v) as Level)}
       />
+      {/* One program for all places: the app swaps exercises for the place you train in. */}
+      {places.length > 1 && place && (
+        <Segmented value={place} options={places.map((p) => ({ value: p, label: PLACE_LABELS[p] }))} onChange={(v) => setPlace(v as Place)} />
+      )}
+      {skipped > 0 && <p className="text-xs text-amber-600">{skipped} da saltare qui: manca l'attrezzatura e non c'è un'alternativa.</p>}
       <ol className="divide-y divide-neutral-200 rounded-3xl bg-neutral-50 px-4">
         {rows.map((e, i) => {
           const ex = byId.get(e.exerciseId)
-          const name = ex?.name ?? `Esercizio #${e.exerciseId}`
-          const note = e.cardioType ?? usefulNote(e.notes, name)
+          const planned = ex?.name ?? `Esercizio #${e.exerciseId}`
+          const here = resolved[i]!
+          const note = here.insteadOf ? `al posto di ${here.insteadOf}` : here.missing ? 'da saltare: manca l’attrezzatura' : (e.cardioType ?? usefulNote(e.notes, planned))
           return (
-            <li key={`${e.exerciseId}-${i}`} className="flex items-center gap-3 py-2.5">
+            <li key={`${e.exerciseId}-${i}`} className={here.missing ? 'flex items-center gap-3 py-2 opacity-50' : 'flex items-center gap-3 py-2'}>
               <span className="w-4 shrink-0 text-xs text-neutral-400">{i + 1}</span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{name}</span>
-                {note && <span className="block truncate text-xs text-neutral-500">{note}</span>}
+                <span className={here.missing ? 'block truncate text-sm font-medium line-through' : 'block truncate text-sm font-medium'}>{here.name}</span>
+                {note && (
+                  <span className={here.insteadOf ? 'block truncate text-xs text-accent-700' : here.missing ? 'block truncate text-xs text-amber-600' : 'block truncate text-xs text-neutral-500'}>
+                    {note}
+                  </span>
+                )}
               </span>
               <span className="shrink-0 text-right font-display text-lg leading-none font-bold whitespace-nowrap">{prescription(e, ex?.kind)}</span>
             </li>

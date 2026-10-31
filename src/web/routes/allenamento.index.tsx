@@ -4,7 +4,7 @@ import { Button, Segmented } from '@/web/components/ui'
 import { LEVELS, LEVEL_LABELS, PLACE_LABELS, inLevel, type Level, type Place } from '@/shared/training'
 import { formatDay, todayISO } from '@/web/lib/diary'
 import { WEEKDAYS } from '@/web/lib/plans'
-import { targetLabel, useStartSession, useTrainingToday, type ProgramDay } from '@/web/lib/training'
+import { targetLabel, usePlaceResolver, useStartSession, useTrainingToday, type ProgramDay } from '@/web/lib/training'
 
 export const Route = createFileRoute('/allenamento/')({ component: TrainingHome })
 
@@ -74,14 +74,14 @@ function TrainingHome() {
             )}
           </div>
           {suggested && (
-            <DayCard day={suggested} level={level} minutes={estimates[suggested.id]?.[level]} highlight onStart={() => begin(suggested.id)} disabled={start.isPending} />
+            <DayCard day={suggested} level={level} place={where} minutes={estimates[suggested.id]?.[level]} highlight onStart={() => begin(suggested.id)} disabled={start.isPending} />
           )}
           {others.length > 0 && (
             <details>
               <summary className="cursor-pointer py-1 text-sm text-neutral-500">Altri giorni ({others.length})</summary>
               <div className="space-y-2 pt-1">
                 {others.map((d) => (
-                  <DayCard key={d.id} day={d} level={level} minutes={estimates[d.id]?.[level]} onStart={() => begin(d.id)} disabled={start.isPending} />
+                  <DayCard key={d.id} day={d} level={level} place={where} minutes={estimates[d.id]?.[level]} onStart={() => begin(d.id)} disabled={start.isPending} />
                 ))}
               </div>
             </details>
@@ -122,6 +122,7 @@ function TrainingHome() {
 function DayCard({
   day,
   level,
+  place,
   minutes,
   highlight,
   onStart,
@@ -129,12 +130,14 @@ function DayCard({
 }: {
   day: ProgramDay
   level: Level
+  place: Place | null
   minutes?: number
   highlight?: boolean
   onStart: () => void
   disabled?: boolean
 }) {
   const rows = day.exercises.filter((e) => inLevel(e, level))
+  const resolved = usePlaceResolver(place)(rows.map((e) => ({ exerciseId: e.exerciseId, name: e.exercise.name })))
   const meta = [day.weekday && WEEKDAYS[day.weekday - 1], `${LEVEL_LABELS[level]}${minutes ? ` · ~${minutes}'` : ''}`].filter(Boolean).join(' · ')
   return (
     <div className={highlight ? 'space-y-4 rounded-3xl bg-neutral-50 p-5 ring-1 ring-accent-200' : 'space-y-3 rounded-2xl bg-neutral-50 p-4'}>
@@ -151,12 +154,20 @@ function DayCard({
         )}
       </div>
       <ul className="space-y-1.5 text-sm">
-        {rows.map((e) => (
-          <li key={e.id} className="flex justify-between gap-2">
-            <span className="truncate">{e.exercise.name}</span>
-            <span className="shrink-0 text-neutral-500">{targetLabel(e)}</span>
-          </li>
-        ))}
+        {/* What you will actually do at the chosen place (same swap rule as the session). */}
+        {rows.map((e, i) => {
+          const here = resolved[i]!
+          return (
+            <li key={e.id} className={here.missing ? 'flex justify-between gap-2 opacity-50' : 'flex justify-between gap-2'}>
+              <span className="min-w-0">
+                <span className={here.missing ? 'block truncate line-through' : 'block truncate'}>{here.name}</span>
+                {here.insteadOf && <span className="block truncate text-xs text-accent-700">al posto di {here.insteadOf}</span>}
+                {here.missing && <span className="block truncate text-xs text-amber-600">da saltare: manca l’attrezzatura</span>}
+              </span>
+              <span className="shrink-0 text-neutral-500">{targetLabel(e)}</span>
+            </li>
+          )
+        })}
         {!rows.length && <li className="text-neutral-500">Nessun esercizio in questa versione.</li>}
       </ul>
       {highlight && (

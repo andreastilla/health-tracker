@@ -43,10 +43,10 @@ const SEED: Seed[] = [
   { name: 'Squat a corpo libero', pattern: 'squat', kind: 'corpo_libero', compound: true, muscles: ['quadricipiti', 'glutei'] },
   { name: 'Affondi', pattern: 'affondo', kind: 'corpo_libero', compound: true, muscles: ['quadricipiti', 'glutei'] },
   { name: 'Squat bulgaro', pattern: 'affondo', kind: 'corpo_libero', compound: true, muscles: ['quadricipiti', 'glutei'] },
-  { name: 'Ponte glutei', pattern: 'glutei', kind: 'corpo_libero', muscles: ['glutei', 'femorali'], equipment: ['tappetino'] },
-  { name: 'Plank', pattern: 'core', kind: 'corpo_libero', muscles: ['core'], equipment: ['tappetino'] },
-  { name: 'Plank laterale', pattern: 'core', kind: 'corpo_libero', muscles: ['core'], equipment: ['tappetino'] },
-  { name: 'Dead bug', pattern: 'core', kind: 'corpo_libero', muscles: ['core'], equipment: ['tappetino'] },
+  { name: 'Ponte glutei', pattern: 'glutei', kind: 'corpo_libero', muscles: ['glutei', 'femorali'] },
+  { name: 'Plank', pattern: 'core', kind: 'corpo_libero', muscles: ['core'] },
+  { name: 'Plank laterale', pattern: 'core', kind: 'corpo_libero', muscles: ['core'] },
+  { name: 'Dead bug', pattern: 'core', kind: 'corpo_libero', muscles: ['core'] },
   { name: 'Mountain climber', pattern: 'core', kind: 'corpo_libero', muscles: ['core', 'spalle'] },
   { name: 'Burpees', pattern: 'condizionamento', kind: 'corpo_libero', compound: true, muscles: ['quadricipiti', 'petto', 'core'] },
   { name: 'Rematore con elastico', pattern: 'tirata_orizzontale', kind: 'corpo_libero', muscles: ['dorso', 'bicipiti'], equipment: ['elastici'] },
@@ -68,12 +68,12 @@ const SEED: Seed[] = [
   { name: 'Salto della corda', pattern: 'condizionamento', kind: 'cardio', muscles: ['polpacci'], equipment: ['corda'] },
 ]
 
-// Insert missing seed exercises (by name) and keep the movement pattern of existing ones current.
+// Insert missing seed exercises (by name) and keep pattern and required equipment of existing ones current.
 // Safe to run at every boot; user-made exercises are never touched.
 export function seedExercises(userId = 1) {
   for (const e of SEED)
     db.insert(exercises)
       .values({ userId, equipment: [], compound: false, ...e })
-      .onConflictDoUpdate({ target: [exercises.userId, exercises.name], set: { pattern: e.pattern } })
+      .onConflictDoUpdate({ target: [exercises.userId, exercises.name], set: { pattern: e.pattern, equipment: e.equipment ?? [] } })
       .run()
 }

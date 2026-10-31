@@ -121,11 +121,26 @@ export function alternativesFor<E extends Ex>(exercise: E, catalog: E[], availab
     )
 }
 
-// The exercise to actually do here: the planned one if possible, else its best alternative.
-export function resolveExercise<E extends Ex>(exercise: E, catalog: E[], available: Set<string> | null) {
+// The exercise to actually do here: the planned one if possible, else its best alternative
+// (skipping ids in `taken`, unless nothing else is left).
+export function resolveExercise<E extends Ex>(exercise: E, catalog: E[], available: Set<string> | null, taken: Set<number> = new Set()) {
   if (doableWith(exercise, available)) return { exercise, substituted: false, missing: false }
-  const alt = alternativesFor(exercise, catalog, available)[0]
+  const alts = alternativesFor(exercise, catalog, available)
+  const alt = alts.find((a) => !taken.has(a.id)) ?? alts[0]
   return alt ? { exercise: alt, substituted: true, missing: false } : { exercise, substituted: false, missing: true }
+}
+
+/**
+ * A whole day at one place: like resolveExercise for each planned exercise, but a substitute is
+ * not repeated within the day when another one exists (no "Mountain climber" three times).
+ */
+export function resolveDay<E extends Ex>(planned: E[], catalog: E[], available: Set<string> | null) {
+  const taken = new Set(planned.filter((e) => doableWith(e, available)).map((e) => e.id))
+  return planned.map((e) => {
+    const r = resolveExercise(e, catalog, available, taken)
+    taken.add(r.exercise.id)
+    return r
+  })
 }
 
 // Which versions include a row, as shown next to it ("" = all three).

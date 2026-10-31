@@ -132,7 +132,7 @@ describe('training API', () => {
   })
 })
 
-import { alternativesFor, levelMinutes, resolveExercise } from '@/shared/training'
+import { alternativesFor, levelMinutes, resolveDay, resolveExercise } from '@/shared/training'
 
 describe('versions, places and alternatives', () => {
   test('level budgets from the minutes of a normal session', () => {
@@ -148,6 +148,19 @@ describe('versions, places and alternatives', () => {
     expect(resolveExercise(squat, all, home)).toMatchObject({ exercise: { name: 'Goblet squat' }, substituted: true })
     // Gym: everything is available, nothing to swap.
     expect(resolveExercise(squat, all, null)).toMatchObject({ exercise: { name: 'Squat con bilanciere' }, substituted: false })
+  })
+
+  test('a day at one place does not repeat the same substitute when another exists', () => {
+    const all = db.select().from(exercises).all()
+    const pick = (n: string) => all.find((e) => e.name === n)!
+    // Outdoors with nothing: two pressing lifts become two different push-up variants…
+    const day = resolveDay([pick('Panca piana con bilanciere'), pick('Panca con manubri'), pick('Plank')], all, new Set())
+    expect(day.map((r) => r.exercise.name)).toEqual(['Piegamenti', 'Piegamenti inclinati', 'Plank'])
+    // …while a pattern with a single option repeats it rather than leaving a hole.
+    const squats = resolveDay([pick('Squat con bilanciere'), pick('Leg press')], all, new Set())
+    expect(squats.map((r) => r.exercise.name)).toEqual(['Squat a corpo libero', 'Squat a corpo libero'])
+    // A mat is not required: plank stays itself.
+    expect(day[2]).toMatchObject({ substituted: false, missing: false })
   })
 
   test('a session shows only its version, swaps for the place, and honours a manual swap', async () => {

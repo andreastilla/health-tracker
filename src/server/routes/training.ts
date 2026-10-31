@@ -28,7 +28,7 @@ import {
   nextWeekKmCap,
   oneRepMax,
   progression,
-  resolveExercise,
+  resolveDay,
   sessionKcal,
   type ExerciseKind,
   type Level,
@@ -89,10 +89,15 @@ function sessionView(id: number) {
   const day = session.programDayId ? db.select().from(programDays).where(eq(programDays.id, session.programDayId)).get() : undefined
   const planned = day ? (loadProgram(day.programId)?.days.find((d) => d.id === day.id)?.exercises ?? []).filter((p) => inLevel(p, level)) : []
 
-  const fromPlan = planned.map((target) => {
+  const autos = resolveDay(
+    planned.map((p) => byId.get(p.exerciseId)!),
+    catalog,
+    available,
+  )
+  const fromPlan = planned.map((target, i) => {
     const original = byId.get(target.exerciseId)!
     const chosen = byId.get(session.swaps[String(target.exerciseId)] ?? -1)
-    const auto = resolveExercise(original, catalog, available)
+    const auto = autos[i]!
     const exercise = chosen ?? auto.exercise
     // What else would do the same job here (the planned one included, if it can be done).
     const alternatives = [original, ...alternativesFor(original, catalog, available)]
