@@ -9,12 +9,9 @@ function Programs() {
 
   return (
     <section className="space-y-4">
-      <Link to="/allenamento" className="text-sm text-neutral-500">
-        ← Allenamento
-      </Link>
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Schede</h1>
-        <Link to="/allenamento/schede/$id" params={{ id: 'nuova' }} className="rounded-lg bg-green-600 px-3 py-2 text-sm font-medium text-white">
+        <Link to="/allenamento/schede/$id" params={{ id: 'nuova' }} className="rounded-lg bg-accent-600 px-3 py-2 text-sm font-medium text-white">
           + Nuova
         </Link>
       </header>
@@ -33,9 +30,9 @@ function Programs() {
                 </p>
               </Link>
               {p.isActive ? (
-                <span className="shrink-0 text-sm font-medium text-green-700">Attiva</span>
+                <span className="shrink-0 text-sm font-medium text-accent-700">Attiva</span>
               ) : (
-                <button type="button" className="shrink-0 text-sm text-green-700" disabled={activate.isPending} onClick={() => activate.mutate(p.id)}>
+                <button type="button" className="shrink-0 text-sm text-accent-700" disabled={activate.isPending} onClick={() => activate.mutate(p.id)}>
                   Attiva
                 </button>
               )}

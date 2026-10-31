@@ -9,7 +9,7 @@ export function Button({ variant = 'primary', className, ...props }: ButtonProps
     <button
       className={cx(
         'rounded-lg px-4 py-2.5 text-sm font-medium transition disabled:opacity-50',
-        variant === 'primary' && 'bg-green-600 text-white active:bg-green-700',
+        variant === 'primary' && 'bg-accent-600 text-white active:bg-accent-700',
         variant === 'secondary' && 'border border-neutral-300 bg-white text-neutral-800 active:bg-neutral-100',
         variant === 'danger' && 'border border-red-200 bg-white text-red-600 active:bg-red-50',
         className,
@@ -23,7 +23,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   return (
     <input
       className={cx(
-        'w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-green-600 focus:ring-2 focus:ring-green-600/20',
+        'w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-accent-600 focus:ring-2 focus:ring-accent-600/20',
         className,
       )}
       {...props}
@@ -95,7 +95,7 @@ export function Bar({ label, value, target, unit = 'g' }: { label: string; value
       </div>
       {target ? (
         <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100">
-          <div className={cx('h-full rounded-full', over ? 'bg-amber-500' : 'bg-green-600')} style={{ width: `${pct}%` }} />
+          <div className={cx('h-full rounded-full', over ? 'bg-amber-500' : 'bg-accent-600')} style={{ width: `${pct}%` }} />
         </div>
       ) : null}
     </div>
@@ -115,7 +115,7 @@ export function Chips({ options, value, onChange }: { options: { value: string; 
             onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}
             className={cx(
               'rounded-full border px-3 py-1.5 text-sm',
-              on ? 'border-green-600 bg-green-50 font-medium text-green-800' : 'border-neutral-300 text-neutral-600',
+              on ? 'border-accent-600 bg-accent-50 font-medium text-accent-800' : 'border-neutral-300 text-neutral-600',
             )}
           >
             {o.label}
@@ -131,7 +131,7 @@ export function TextArea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
     <textarea
       rows={2}
       className={cx(
-        'w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-green-600 focus:ring-2 focus:ring-green-600/20',
+        'w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-accent-600 focus:ring-2 focus:ring-accent-600/20',
         className,
       )}
       {...props}

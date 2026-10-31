@@ -41,7 +41,7 @@ function WeekGrid({ full }: { full: FullPlan }) {
               <span className="text-sm">
                 <b>{Math.round(total)}</b> / {plan.kcalTarget} kcal{' '}
                 {total > 0 && (
-                  <span className={Math.abs(delta) <= plan.kcalTarget * 0.05 ? 'text-green-700' : 'text-amber-600'}>
+                  <span className={Math.abs(delta) <= plan.kcalTarget * 0.05 ? 'text-accent-700' : 'text-amber-600'}>
                     ({delta > 0 ? '+' : ''}
                     {delta})
                   </span>

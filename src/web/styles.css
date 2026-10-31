@@ -1,1 +1,29 @@
 @import 'tailwindcss';
+
+/* One accent color per area of the app. Components use `accent-*`; the root element's
+   data-section picks the palette: green for nutrition, indigo for training. */
+@theme {
+  --color-accent-50: oklch(98.2% 0.018 155.826);
+  --color-accent-100: oklch(96.2% 0.044 156.743);
+  --color-accent-200: oklch(92.5% 0.084 155.995);
+  --color-accent-300: oklch(87.1% 0.15 154.449);
+  --color-accent-400: oklch(79.2% 0.209 151.711);
+  --color-accent-500: oklch(72.3% 0.219 149.579);
+  --color-accent-600: oklch(62.7% 0.194 149.214);
+  --color-accent-700: oklch(52.7% 0.154 150.069);
+  --color-accent-800: oklch(44.8% 0.119 151.328);
+  --color-accent-900: oklch(39.3% 0.095 152.535);
+}
+
+[data-section='allenamento'] {
+  --color-accent-50: oklch(96.2% 0.018 272.314);
+  --color-accent-100: oklch(93% 0.034 272.788);
+  --color-accent-200: oklch(87% 0.065 274.039);
+  --color-accent-300: oklch(78.5% 0.115 274.713);
+  --color-accent-400: oklch(67.3% 0.182 276.935);
+  --color-accent-500: oklch(58.5% 0.233 277.117);
+  --color-accent-600: oklch(51.1% 0.262 276.966);
+  --color-accent-700: oklch(45.7% 0.24 277.023);
+  --color-accent-800: oklch(39.8% 0.195 277.366);
+  --color-accent-900: oklch(35.9% 0.144 278.697);
+}

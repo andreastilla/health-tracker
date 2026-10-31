@@ -57,7 +57,7 @@ function StockDetailPage() {
                   {REASON_LABELS[m.reason]} <span className="text-neutral-400">· {m.location}</span>
                 </span>
                 <span className="text-right">
-                  <b className={m.delta >= 0 ? 'text-green-700' : 'text-red-600'}>
+                  <b className={m.delta >= 0 ? 'text-accent-700' : 'text-red-600'}>
                     {m.delta >= 0 ? '+' : '−'}
                     {Math.round(Math.abs(m.delta))} {product.baseUnit}
                   </b>
@@ -96,7 +96,7 @@ function LocationRow({
           <span className="ml-2 text-sm text-neutral-500">{quantity > 0 ? formatQty(quantity, product) : '—'}</span>
         </span>
         {!editing && (
-          <button type="button" className="text-sm text-green-700" onClick={() => setEditing(true)}>
+          <button type="button" className="text-sm text-accent-700" onClick={() => setEditing(true)}>
             Correggi
           </button>
         )}

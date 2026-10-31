@@ -65,7 +65,7 @@ function Shopping() {
       </header>
 
       {added.length > 0 && (
-        <ul className="space-y-1 rounded-lg bg-green-50 p-3 text-sm text-green-800">
+        <ul className="space-y-1 rounded-lg bg-accent-50 p-3 text-sm text-accent-800">
           {added.map((m, i) => (
             <li key={i}>✓ {m}</li>
           ))}
@@ -96,7 +96,7 @@ function Shopping() {
                 <li>
                   <button
                     type="button"
-                    className="w-full px-3 py-2.5 text-left font-medium text-green-700"
+                    className="w-full px-3 py-2.5 text-left font-medium text-accent-700"
                     onClick={() => setStep({ kind: 'form', initial: { name: q.trim() }, note: 'Nuovo prodotto: inserisci i valori per 100 g/ml.' })}
                   >
                     + Crea "{q.trim()}"

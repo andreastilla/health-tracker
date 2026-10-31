@@ -81,10 +81,10 @@ function RestTimer({ until, total, onDone }: { until: number; total: number; onD
   }, [left, onDone])
 
   return (
-    <div className="sticky top-2 z-10 flex items-center gap-3 rounded-lg bg-neutral-900 p-3 text-white shadow">
+    <div className="sticky top-20 z-10 flex items-center gap-3 rounded-lg bg-neutral-900 p-3 text-white shadow">
       <span className="text-sm">{left > 0 ? 'Recupero' : 'Vai!'}</span>
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/20">
-        <div className="h-full bg-green-400" style={{ width: `${(left / total) * 100}%` }} />
+        <div className="h-full bg-accent-400" style={{ width: `${(left / total) * 100}%` }} />
       </div>
       <span className="w-12 text-right font-mono tabular-nums">
         {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
@@ -131,7 +131,7 @@ function ExerciseBlock({
   }
 
   return (
-    <div className={done ? 'space-y-2 rounded-lg border border-green-200 p-3' : 'space-y-2 rounded-lg border border-neutral-200 p-3'}>
+    <div className={done ? 'space-y-2 rounded-lg border border-accent-200 p-3' : 'space-y-2 rounded-lg border border-neutral-200 p-3'}>
       <div>
         <p className="font-semibold">
           {exercise.name} <span className="text-xs font-normal text-neutral-400">· {KIND_LABELS[exercise.kind]}</span>
@@ -146,7 +146,7 @@ function ExerciseBlock({
               : last.sets.map((s) => `${s.reps ?? '?'}${s.loadKg ? `×${s.loadKg}` : ''}`).join(' · ')}
           </p>
         )}
-        {suggestion && !readOnly && <p className="text-xs text-green-700">{suggestion.note}</p>}
+        {suggestion && !readOnly && <p className="text-xs text-accent-700">{suggestion.note}</p>}
         {isCardio && !readOnly && cardio.lastWeekKm > 0 && (
           <p className="text-xs text-neutral-500">
             Ultimi 7 giorni {cardio.lastWeekKm} km: questa settimana resta sotto {cardio.weekCapKm} km (+10%).
@@ -231,7 +231,7 @@ function Finish({ view }: { view: SessionView }) {
           {session.kcalEst ? ` · ~${Math.round(session.kcalEst)} kcal stimate` : ''}
         </p>
         {session.notes && <p className="text-neutral-600">{session.notes}</p>}
-        <button type="button" className="text-green-700" onClick={() => setEditing(true)}>
+        <button type="button" className="text-accent-700" onClick={() => setEditing(true)}>
           Modifica
         </button>
       </div>

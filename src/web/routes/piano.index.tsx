@@ -53,7 +53,7 @@ function ActivePlan({ full, onNew }: { full: FullPlan; onNew: () => void }) {
           </p>
         </div>
         {!editing && (
-          <button type="button" className="shrink-0 text-sm text-green-700" onClick={() => setEditing(true)}>
+          <button type="button" className="shrink-0 text-sm text-accent-700" onClick={() => setEditing(true)}>
             Modifica
           </button>
         )}
@@ -82,11 +82,11 @@ function ActivePlan({ full, onNew }: { full: FullPlan; onNew: () => void }) {
       <div className="flex items-center justify-between rounded-lg bg-neutral-50 p-3 text-sm">
         <span>
           Range giornaliero{' '}
-          <b className={inRange ? 'text-green-700' : 'text-amber-600'}>
+          <b className={inRange ? 'text-accent-700' : 'text-amber-600'}>
             {Math.round(range.min)}–{Math.round(range.max)} kcal
           </b>
         </span>
-        <Link to="/piano/settimana" className="font-medium text-green-700">
+        <Link to="/piano/settimana" className="font-medium text-accent-700">
           Settimana →
         </Link>
       </div>
@@ -112,7 +112,7 @@ function SlotOptions({ planId, slot, options }: { planId: number; slot: FullPlan
         <h2 className="text-xs font-semibold uppercase tracking-wide text-neutral-400">{SLOT_LABELS[slot]}</h2>
         <button
           type="button"
-          className="text-sm text-green-700"
+          className="text-sm text-accent-700"
           disabled={create.isPending}
           onClick={() =>
             create.mutate(
@@ -161,7 +161,7 @@ function OtherPlans({ activeId, onNew }: { activeId: number; onNew: () => void }
               <span>
                 {p.name} <span className="text-neutral-400">· {p.kcalTarget} kcal</span>
               </span>
-              <button type="button" className="text-green-700" disabled={activate.isPending} onClick={() => activate.mutate(p.id)}>
+              <button type="button" className="text-accent-700" disabled={activate.isPending} onClick={() => activate.mutate(p.id)}>
                 Attiva
               </button>
             </li>

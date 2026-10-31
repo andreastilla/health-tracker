@@ -51,13 +51,13 @@ function ChatPage() {
             <div
               className={
                 m.role === 'user'
-                  ? 'max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-sm bg-green-600 px-3 py-2 text-sm text-white'
+                  ? 'max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-sm bg-accent-600 px-3 py-2 text-sm text-white'
                   : 'max-w-[85%] space-y-2 whitespace-pre-line rounded-2xl rounded-bl-sm bg-neutral-100 px-3 py-2 text-sm'
               }
             >
               {m.content.replace(/\*\*(.+?)\*\*/g, '$1')}
               {m.proposalId && (
-                <Link to="/coach/$id" params={{ id: String(m.proposalId) }} className="block font-medium text-green-700">
+                <Link to="/coach/$id" params={{ id: String(m.proposalId) }} className="block font-medium text-accent-700">
                   Bozza da approvare →
                 </Link>
               )}
@@ -67,7 +67,7 @@ function ChatPage() {
         {send.isPending && (
           <>
             <li className="flex justify-end">
-              <div className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-sm bg-green-600/70 px-3 py-2 text-sm text-white">{send.variables}</div>
+              <div className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-sm bg-accent-600/70 px-3 py-2 text-sm text-white">{send.variables}</div>
             </li>
             <li className="animate-pulse text-sm text-neutral-400">Il coach sta scrivendo…</li>
           </>
@@ -76,7 +76,7 @@ function ChatPage() {
       <div ref={end} />
 
       {send.error && <p className="text-sm text-red-600">{send.error.message}</p>}
-      <form onSubmit={submit} className="sticky bottom-20 flex items-end gap-2 bg-white pt-2">
+      <form onSubmit={submit} className="sticky bottom-24 flex items-end gap-2 bg-white pt-2">
         <TextArea
           value={text}
           placeholder="Scrivi al coach…"

@@ -94,7 +94,7 @@ function Day({ day }: { day: DayView }) {
         ) : (
           <p className="text-sm text-neutral-600">
             {Math.round(eaten.kcal)} kcal mangiate.{' '}
-            <Link to="/piano" className="font-medium text-green-700">
+            <Link to="/piano" className="font-medium text-accent-700">
               Crea un piano
             </Link>{' '}
             per avere target e suggerimenti.
@@ -168,7 +168,7 @@ function ReviewReminder() {
   if (!data?.enabled || !data.hasTargets) return null
   if (data.lastReviewAt && Date.now() - new Date(data.lastReviewAt).getTime() < 6 * 86_400_000) return null
   return (
-    <Link to="/coach" className="block rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+    <Link to="/coach" className="block rounded-lg border border-accent-200 bg-accent-50 p-3 text-sm text-accent-800">
       È domenica: fai la <b>revisione settimanale</b> con il coach →
     </Link>
   )

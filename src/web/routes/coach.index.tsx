@@ -13,12 +13,7 @@ function CoachHome() {
 
   return (
     <section className="space-y-5">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Coach</h1>
-        <Link to="/profilo" className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium">
-          Profilo
-        </Link>
-      </header>
+      <h1 className="text-2xl font-bold">Coach</h1>
 
       {status.data && !status.data.enabled && (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Coach non configurato: manca REGOLO_API_KEY sul server.</p>
@@ -26,7 +21,7 @@ function CoachHome() {
       {status.data && !status.data.hasTargets && (
         <p className="rounded-lg bg-neutral-50 p-3 text-sm text-neutral-600">
           Per lavorare il coach ha bisogno del tuo{' '}
-          <Link to="/profilo" className="font-medium text-green-700">
+          <Link to="/profilo" className="font-medium text-accent-700">
             profilo
           </Link>{' '}
           {status.data.hasProfile ? 'e di almeno una pesata (in Oggi).' : 'completo e di almeno una pesata.'}
@@ -38,7 +33,7 @@ function CoachHome() {
           <p className="text-sm text-neutral-500">
             Il coach usa il tuo profilo, i target calcolati, il catalogo, lo storico e gli allenamenti. Propone una bozza: niente cambia finché non approvi.
           </p>
-          <Link to="/coach/chat" className="block rounded-lg bg-green-600 p-3 text-center font-medium text-white">
+          <Link to="/coach/chat" className="block rounded-lg bg-accent-600 p-3 text-center font-medium text-white">
             Chiedi al coach →
           </Link>
           <Review />
@@ -68,7 +63,7 @@ function CoachHome() {
                   </span>
                   <span
                     className={
-                      p.status === 'bozza' ? 'shrink-0 font-medium text-green-700' : p.status === 'errore' ? 'shrink-0 text-red-600' : 'shrink-0 text-neutral-500'
+                      p.status === 'bozza' ? 'shrink-0 font-medium text-accent-700' : p.status === 'errore' ? 'shrink-0 text-red-600' : 'shrink-0 text-neutral-500'
                     }
                   >
                     {STATUS_LABELS[p.status]}

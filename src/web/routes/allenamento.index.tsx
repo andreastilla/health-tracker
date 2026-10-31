@@ -25,18 +25,13 @@ function TrainingHome() {
 
   return (
     <section className="space-y-5">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Allenamento</h1>
-        <Link to="/allenamento/schede" className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium">
-          Schede
-        </Link>
-      </header>
+      <h1 className="text-2xl font-bold">Oggi</h1>
 
       {open && (
         <Link
           to="/allenamento/sessione/$id"
           params={{ id: String(open.id) }}
-          className="block rounded-lg bg-green-600 p-3 text-center font-medium text-white"
+          className="block rounded-lg bg-accent-600 p-3 text-center font-medium text-white"
         >
           Riprendi: {open.label} →
         </Link>
@@ -45,7 +40,7 @@ function TrainingHome() {
       {!program ? (
         <div className="space-y-2 rounded-lg bg-neutral-50 p-3 text-sm text-neutral-600">
           <p>Nessuna scheda attiva.</p>
-          <Link to="/allenamento/schede/$id" params={{ id: 'nuova' }} className="font-medium text-green-700">
+          <Link to="/allenamento/schede/$id" params={{ id: 'nuova' }} className="font-medium text-accent-700">
             Crea una scheda →
           </Link>
         </div>
@@ -100,7 +95,7 @@ function TrainingHome() {
 
 function DayCard({ day, highlight, onStart, disabled }: { day: ProgramDay; highlight?: boolean; onStart: () => void; disabled?: boolean }) {
   return (
-    <div className={highlight ? 'space-y-2 rounded-lg border border-green-200 bg-green-50 p-3' : 'space-y-2 rounded-lg bg-neutral-50 p-3'}>
+    <div className={highlight ? 'space-y-2 rounded-lg border border-accent-200 bg-accent-50 p-3' : 'space-y-2 rounded-lg bg-neutral-50 p-3'}>
       <div className="flex items-center justify-between gap-2">
         <div>
           <p className="font-semibold">{day.name}</p>

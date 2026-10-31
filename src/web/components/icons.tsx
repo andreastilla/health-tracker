@@ -1,0 +1,80 @@
+import type { ReactNode } from 'react'
+
+// Small stroke icons (24×24 grid), drawn in currentColor.
+function Svg({ children, className = 'size-5' }: { children: ReactNode; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      {children}
+    </svg>
+  )
+}
+
+type P = { className?: string }
+
+export const IconToday = (p: P) => (
+  <Svg {...p}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+    <path d="M3.5 10h17M8 3v4M16 3v4" />
+    <circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none" />
+  </Svg>
+)
+
+export const IconPlan = (p: P) => (
+  <Svg {...p}>
+    <rect x="5" y="4" width="14" height="17" rx="2" />
+    <path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3" />
+  </Svg>
+)
+
+export const IconFridge = (p: P) => (
+  <Svg {...p}>
+    <rect x="5.5" y="2.5" width="13" height="19" rx="2.5" />
+    <path d="M5.5 10h13M9 5.5v2M9 13v3" />
+  </Svg>
+)
+
+export const IconChart = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 20h16M7 16v-4M12 16V7M17 16v-7" />
+  </Svg>
+)
+
+export const IconList = (p: P) => (
+  <Svg {...p}>
+    <path d="M9 6h11M9 12h11M9 18h11" />
+    <circle cx="4.5" cy="6" r="1" fill="currentColor" />
+    <circle cx="4.5" cy="12" r="1" fill="currentColor" />
+    <circle cx="4.5" cy="18" r="1" fill="currentColor" />
+  </Svg>
+)
+
+export const IconTrend = (p: P) => (
+  <Svg {...p}>
+    <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />
+  </Svg>
+)
+
+export const IconDumbbell = (p: P) => (
+  <Svg {...p}>
+    <path d="M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10" />
+  </Svg>
+)
+
+export const IconMeal = (p: P) => (
+  <Svg {...p}>
+    <path d="M7 3v7a2 2 0 0 0 2 2v9M11 3v7a2 2 0 0 1-2 2M7 3v4M17 21V3c-2 1.5-3 4-3 7 0 1.7 1.3 3 3 3" />
+  </Svg>
+)
+
+export const IconSparkle = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" />
+  </Svg>
+)
+
+export const IconUser = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+  </Svg>
+)

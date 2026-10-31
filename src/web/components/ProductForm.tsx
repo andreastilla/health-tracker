@@ -125,7 +125,7 @@ export function ProductForm({
         {label.data && !label.data.found && (
           <p className="text-sm text-amber-700">Nessuna tabella nutrizionale leggibile: riprova più vicino e con più luce.</p>
         )}
-        {label.data?.found && <p className="text-sm text-green-700">Valori letti dall'etichetta: controllali prima di salvare.</p>}
+        {label.data?.found && <p className="text-sm text-accent-700">Valori letti dall'etichetta: controllali prima di salvare.</p>}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Kcal">{num('kcal')}</Field>
           <Field label="Proteine" hint="g">{num('protein')}</Field>

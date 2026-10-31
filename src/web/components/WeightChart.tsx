@@ -35,7 +35,7 @@ export function WeightChart({ weights: all, from, to }: { weights: WeighIn[]; fr
     <figure className="space-y-2">
       <div className="flex items-center gap-4 text-xs text-neutral-500">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-4 rounded bg-green-600" /> Media 7 giorni
+          <span className="inline-block h-0.5 w-4 rounded bg-accent-600" /> Media 7 giorni
         </span>
         <span className="flex items-center gap-1.5">
           <span className="inline-block size-2 rounded-full bg-neutral-400" /> Pesata
@@ -61,7 +61,7 @@ export function WeightChart({ weights: all, from, to }: { weights: WeighIn[]; fr
           {weights.map((w) => (
             <circle key={w.date} cx={x(w.date)} cy={y(w.weightKg)} r={3} className="fill-neutral-400 stroke-white" strokeWidth={1.5} />
           ))}
-          <path d={line} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" className="stroke-green-600" />
+          <path d={line} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" className="stroke-accent-600" />
           {/* Hit targets wider than the marks: one invisible column per weigh-in. */}
           {weights.map((w, i) => (
             <rect
@@ -80,7 +80,7 @@ export function WeightChart({ weights: all, from, to }: { weights: WeighIn[]; fr
           <div className="pointer-events-none absolute top-0 right-0 rounded-md bg-white/95 px-2 py-1 text-xs shadow">
             <p className="font-medium">{label(sel.w.date)}</p>
             <p>Pesata {kg(sel.w.weightKg)} kg</p>
-            <p className="text-green-700">Media {kg(sel.a.value)} kg</p>
+            <p className="text-accent-700">Media {kg(sel.a.value)} kg</p>
           </div>
         )}
       </div>

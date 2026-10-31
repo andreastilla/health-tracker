@@ -38,7 +38,7 @@ export function ExercisePicker({ onPick, placeholder = 'Aggiungi esercizio' }: {
               />
               <button
                 type="button"
-                className="font-medium text-green-700"
+                className="font-medium text-accent-700"
                 disabled={create.isPending}
                 onClick={() => create.mutate({ name: term, kind, compound: false, muscles: [], equipment: [] }, { onSuccess: pick })}
               >

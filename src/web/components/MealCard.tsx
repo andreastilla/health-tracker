@@ -68,7 +68,7 @@ export function MealCard({ date, slot, entries, options, suggestedId, fits }: Pr
               </div>
             </details>
           )}
-          <button type="button" className="text-sm font-medium text-green-700" onClick={() => setOffPlan(true)}>
+          <button type="button" className="text-sm font-medium text-accent-700" onClick={() => setOffPlan(true)}>
             + Fuori piano
           </button>
         </>
@@ -96,14 +96,14 @@ function OptionLine({
         fit?.exceeds
           ? 'flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 p-2.5'
           : highlight
-            ? 'flex items-center gap-3 rounded-lg bg-green-50 p-2.5'
+            ? 'flex items-center gap-3 rounded-lg bg-accent-50 p-2.5'
             : 'flex items-center gap-3 rounded-lg bg-neutral-50 p-2.5'
       }
     >
       <div className="min-w-0 flex-1">
         {(suggested || fit?.exceeds) && (
           <p className="text-xs">
-            {suggested && <span className="mr-2 text-green-700">Suggerita</span>}
+            {suggested && <span className="mr-2 text-accent-700">Suggerita</span>}
             {fit?.exceeds && <span className="text-amber-700">Sfora il target</span>}
           </p>
         )}

@@ -1,37 +1,126 @@
-import { Link, Outlet, createRootRoute } from '@tanstack/react-router'
+import { Link, Outlet, createRootRoute, useNavigate, useRouterState } from '@tanstack/react-router'
+import type { ComponentType } from 'react'
+import { IconChart, IconDumbbell, IconFridge, IconList, IconMeal, IconPlan, IconSparkle, IconToday, IconTrend, IconUser } from '@/web/components/icons'
 
-const nav = [
-  { to: '/', label: 'Oggi' },
-  { to: '/piano', label: 'Piano' },
-  { to: '/allenamento', label: 'Allena' },
-  { to: '/inventario', label: 'Frigo' },
-  { to: '/storico', label: 'Storico' },
-  { to: '/coach', label: 'Coach' },
-] as const
+type Section = 'alimentazione' | 'allenamento'
 
-export const Route = createRootRoute({
-  component: () => (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-white text-neutral-900">
-      <main className="flex-1 p-4 pb-24">
+const NAV: Record<Section, { to: string; label: string; Icon: ComponentType<{ className?: string }>; exact?: boolean }[]> = {
+  alimentazione: [
+    { to: '/', label: 'Oggi', Icon: IconToday, exact: true },
+    { to: '/piano', label: 'Piano', Icon: IconPlan },
+    { to: '/inventario', label: 'Frigo', Icon: IconFridge },
+    { to: '/storico', label: 'Storico', Icon: IconChart },
+  ],
+  allenamento: [
+    { to: '/allenamento', label: 'Oggi', Icon: IconToday, exact: true },
+    { to: '/allenamento/schede', label: 'Schede', Icon: IconList },
+    { to: '/allenamento/progressi', label: 'Progressi', Icon: IconTrend },
+  ],
+}
+
+const SECTIONS: { value: Section; label: string; home: string; Icon: ComponentType<{ className?: string }> }[] = [
+  { value: 'alimentazione', label: 'Alimentazione', home: '/', Icon: IconMeal },
+  { value: 'allenamento', label: 'Allenamento', home: '/allenamento', Icon: IconDumbbell },
+]
+
+// Coach and profile belong to both areas: they keep the area you came from.
+const SHARED = ['/coach', '/profilo']
+const KEY = 'section'
+let lastSection: Section = (() => {
+  try {
+    return localStorage.getItem(KEY) === 'allenamento' ? 'allenamento' : 'alimentazione'
+  } catch {
+    return 'alimentazione'
+  }
+})()
+
+function sectionOf(path: string): Section {
+  if (SHARED.some((p) => path === p || path.startsWith(`${p}/`))) return lastSection
+  const s: Section = path === '/allenamento' || path.startsWith('/allenamento/') ? 'allenamento' : 'alimentazione'
+  if (s !== lastSection) {
+    lastSection = s
+    try {
+      localStorage.setItem(KEY, s)
+    } catch {
+      // Private mode: the area just is not remembered.
+    }
+  }
+  return s
+}
+
+function Layout() {
+  const path = useRouterState({ select: (s) => s.location.pathname })
+  const navigate = useNavigate()
+  const section = sectionOf(path)
+  const isShared = (p: string) => path === p || path.startsWith(`${p}/`)
+
+  return (
+    <div data-section={section} className="mx-auto flex min-h-dvh max-w-xl flex-col bg-white text-neutral-900">
+      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-neutral-100 bg-white/90 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
+        <div className="flex flex-1 rounded-full bg-neutral-100 p-1">
+          {SECTIONS.map(({ value, label, home, Icon }) => (
+            <button
+              key={value}
+              type="button"
+              data-section={value}
+              onClick={() => navigate({ to: home })}
+              className={
+                value === section && !SHARED.some(isShared)
+                  ? 'flex flex-1 items-center justify-center gap-1.5 rounded-full bg-accent-600 py-1.5 text-sm font-semibold text-white shadow-sm'
+                  : value === section
+                    ? 'flex flex-1 items-center justify-center gap-1.5 rounded-full bg-white py-1.5 text-sm font-semibold text-accent-700 shadow-sm'
+                    : 'flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-sm text-neutral-500'
+              }
+            >
+              <Icon className="size-4" />
+              {label}
+            </button>
+          ))}
+        </div>
+        <Link
+          to="/coach"
+          aria-label="Coach"
+          className="rounded-full p-2"
+          activeProps={{ className: 'bg-accent-50 text-accent-700' }}
+          inactiveProps={{ className: 'text-neutral-500' }}
+        >
+          <IconSparkle />
+        </Link>
+        <Link
+          to="/profilo"
+          aria-label="Profilo"
+          className="rounded-full p-2"
+          activeProps={{ className: 'bg-accent-50 text-accent-700' }}
+          inactiveProps={{ className: 'text-neutral-500' }}
+        >
+          <IconUser />
+        </Link>
+      </header>
+
+      <main className="flex-1 p-4 pb-28">
         <Outlet />
       </main>
-      <nav className="fixed inset-x-0 bottom-0 border-t border-neutral-200 bg-white pb-[env(safe-area-inset-bottom)]">
-        <ul className="mx-auto grid max-w-xl grid-cols-6 text-center text-[13px]">
-          {nav.map((item) => (
-            <li key={item.to}>
+
+      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+        <ul className="mx-auto flex max-w-xl">
+          {NAV[section].map(({ to, label, Icon, exact }) => (
+            <li key={to} className="flex-1">
               <Link
-                to={item.to}
-                className="block py-3"
-                activeProps={{ className: 'font-semibold text-green-600' }}
+                to={to}
+                className="flex flex-col items-center gap-0.5 py-2 text-[11px]"
+                activeProps={{ className: 'font-semibold text-accent-700' }}
                 inactiveProps={{ className: 'text-neutral-500' }}
-                activeOptions={{ exact: item.to === '/' }}
+                activeOptions={{ exact: exact ?? false }}
               >
-                {item.label}
+                <Icon className="size-6" />
+                {label}
               </Link>
             </li>
           ))}
         </ul>
       </nav>
     </div>
-  ),
-})
+  )
+}
+
+export const Route = createRootRoute({ component: Layout })

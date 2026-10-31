@@ -21,7 +21,7 @@ function ProductDetail() {
         ← Catalogo
       </Link>
       <h1 className="text-2xl font-bold">{data.name}</h1>
-      {save.isSuccess && <p className="text-sm text-green-700">Salvato.</p>}
+      {save.isSuccess && <p className="text-sm text-accent-700">Salvato.</p>}
       <ProductForm
         key={data.updatedAt}
         initial={data}

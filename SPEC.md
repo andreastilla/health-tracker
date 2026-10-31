@@ -157,6 +157,12 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 5. **Scanner**: spesa con barcode
 6. **Storico**: calendario/settimana con kcal reali vs target, grafico del peso (media mobile a 7 giorni)
 
+### Struttura (dal 2026-10-31)
+L'app è divisa in due aree, scelte con il selettore in alto, ognuna con il suo colore e la sua barra in basso:
+- **Alimentazione** (verde): Oggi · Piano · Frigo (con Catalogo e Spesa) · Storico (kcal e peso).
+- **Allenamento** (indaco): Oggi · Schede · Progressi.
+- **Coach** e **Profilo** sono icone in alto, comuni alle due aree.
+
 ## 7. Milestone
 
 | # | Contenuto | Risultato |

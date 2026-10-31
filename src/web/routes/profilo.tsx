@@ -30,7 +30,7 @@ function Targets({ snap }: { snap: ProfileSnapshot }) {
     return (
       <p className="rounded-lg bg-neutral-50 p-3 text-sm text-neutral-600">
         Manca il peso: registralo in{' '}
-        <Link to="/" className="font-medium text-green-700">
+        <Link to="/" className="font-medium text-accent-700">
           Oggi
         </Link>{' '}
         per calcolare i target.
@@ -72,7 +72,7 @@ function Targets({ snap }: { snap: ProfileSnapshot }) {
           {w}
         </p>
       ))}
-      {apply.isSuccess && <p className="text-sm text-green-700">{apply.data.created ? 'Creato un piano con questi target.' : 'Target applicati al piano attivo.'}</p>}
+      {apply.isSuccess && <p className="text-sm text-accent-700">{apply.data.created ? 'Creato un piano con questi target.' : 'Target applicati al piano attivo.'}</p>}
       {apply.error && <p className="text-sm text-red-600">{apply.error.message}</p>}
       <Button className="w-full" variant="secondary" disabled={apply.isPending} onClick={() => apply.mutate()}>
         Applica al piano attivo
@@ -84,7 +84,7 @@ function Targets({ snap }: { snap: ProfileSnapshot }) {
 function Num({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
   return (
     <div>
-      <p className={strong ? 'text-2xl font-bold text-green-700' : 'text-2xl font-bold'}>{value}</p>
+      <p className={strong ? 'text-2xl font-bold text-accent-700' : 'text-2xl font-bold'}>{value}</p>
       <p className="text-xs text-neutral-500">{label}</p>
     </div>
   )
@@ -256,7 +256,7 @@ function ProfileForm({ snap, save }: { snap: ProfileSnapshot; save: ReturnType<t
       </div>
 
       {save.error && <p className="text-sm text-red-600">{save.error.message}</p>}
-      {save.isSuccess && <p className="text-sm text-green-700">Profilo salvato.</p>}
+      {save.isSuccess && <p className="text-sm text-accent-700">Profilo salvato.</p>}
       <Button type="submit" className="w-full" disabled={save.isPending}>
         Salva profilo
       </Button>

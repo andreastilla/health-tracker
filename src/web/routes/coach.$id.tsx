@@ -34,7 +34,7 @@ function ProposalPage() {
       {data.request && <p className="rounded-lg bg-neutral-50 p-3 text-sm">“{data.request}”</p>}
 
       {data.status === 'in_corso' && (
-        <p className="animate-pulse rounded-lg bg-green-50 p-3 text-sm text-green-800">
+        <p className="animate-pulse rounded-lg bg-accent-50 p-3 text-sm text-accent-800">
           Il coach sta preparando la proposta: di solito ci vuole un minuto o due. Puoi lasciare la pagina e tornare.
         </p>
       )}
@@ -76,7 +76,7 @@ function ProposalPage() {
         </div>
       )}
       {data.status === 'approvata' && (
-        <p className="text-sm text-green-700">
+        <p className="text-sm text-accent-700">
           Approvata:{' '}
           {data.kind === 'scheda' ? (
             <Link to="/allenamento/schede/$id" params={{ id: String(data.appliedId) }} className="underline">
@@ -226,7 +226,7 @@ function Changes({ p }: { p: Proposal }) {
   }
 
   return (
-    <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm">
+    <div className="rounded-lg border border-accent-200 bg-accent-50 p-3 text-sm">
       <p className="mb-1 font-semibold">Cosa cambia rispetto a ora</p>
       {lines.length ? (
         <ul className="space-y-0.5">

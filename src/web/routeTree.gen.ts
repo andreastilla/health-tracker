@@ -14,6 +14,7 @@ import { Route as ProfiloRouteImport } from './routes/profilo'
 import { Route as ScannerRouteImport } from './routes/scanner'
 import { Route as StoricoRouteImport } from './routes/storico'
 import { Route as AllenamentoIndexRouteImport } from './routes/allenamento.index'
+import { Route as AllenamentoProgressiRouteImport } from './routes/allenamento.progressi'
 import { Route as CatalogoIndexRouteImport } from './routes/catalogo.index'
 import { Route as CatalogoIdRouteImport } from './routes/catalogo.$id'
 import { Route as CatalogoNuovoRouteImport } from './routes/catalogo.nuovo'
@@ -52,6 +53,11 @@ const StoricoRoute = StoricoRouteImport.update({
 const AllenamentoIndexRoute = AllenamentoIndexRouteImport.update({
   id: '/allenamento/',
   path: '/allenamento/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AllenamentoProgressiRoute = AllenamentoProgressiRouteImport.update({
+  id: '/allenamento/progressi',
+  path: '/allenamento/progressi',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CatalogoIndexRoute = CatalogoIndexRouteImport.update({
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/profilo': typeof ProfiloRoute
   '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
+  '/allenamento/progressi': typeof AllenamentoProgressiRoute
   '/catalogo/$id': typeof CatalogoIdRoute
   '/catalogo/nuovo': typeof CatalogoNuovoRoute
   '/coach/$id': typeof CoachIdRoute
@@ -152,6 +159,7 @@ export interface FileRoutesByTo {
   '/profilo': typeof ProfiloRoute
   '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
+  '/allenamento/progressi': typeof AllenamentoProgressiRoute
   '/catalogo/$id': typeof CatalogoIdRoute
   '/catalogo/nuovo': typeof CatalogoNuovoRoute
   '/coach/$id': typeof CoachIdRoute
@@ -174,6 +182,7 @@ export interface FileRoutesById {
   '/profilo': typeof ProfiloRoute
   '/scanner': typeof ScannerRoute
   '/storico': typeof StoricoRoute
+  '/allenamento/progressi': typeof AllenamentoProgressiRoute
   '/catalogo/$id': typeof CatalogoIdRoute
   '/catalogo/nuovo': typeof CatalogoNuovoRoute
   '/coach/$id': typeof CoachIdRoute
@@ -197,6 +206,7 @@ export interface FileRouteTypes {
     | '/profilo'
     | '/scanner'
     | '/storico'
+    | '/allenamento/progressi'
     | '/catalogo/$id'
     | '/catalogo/nuovo'
     | '/coach/$id'
@@ -218,6 +228,7 @@ export interface FileRouteTypes {
     | '/profilo'
     | '/scanner'
     | '/storico'
+    | '/allenamento/progressi'
     | '/catalogo/$id'
     | '/catalogo/nuovo'
     | '/coach/$id'
@@ -239,6 +250,7 @@ export interface FileRouteTypes {
     | '/profilo'
     | '/scanner'
     | '/storico'
+    | '/allenamento/progressi'
     | '/catalogo/$id'
     | '/catalogo/nuovo'
     | '/coach/$id'
@@ -261,6 +273,7 @@ export interface RootRouteChildren {
   ProfiloRoute: typeof ProfiloRoute
   ScannerRoute: typeof ScannerRoute
   StoricoRoute: typeof StoricoRoute
+  AllenamentoProgressiRoute: typeof AllenamentoProgressiRoute
   CatalogoIdRoute: typeof CatalogoIdRoute
   CatalogoNuovoRoute: typeof CatalogoNuovoRoute
   CoachIdRoute: typeof CoachIdRoute
@@ -313,6 +326,13 @@ declare module '@tanstack/react-router' {
       path: '/allenamento'
       fullPath: '/allenamento/'
       preLoaderRoute: typeof AllenamentoIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/allenamento/progressi': {
+      id: '/allenamento/progressi'
+      path: '/allenamento/progressi'
+      fullPath: '/allenamento/progressi'
+      preLoaderRoute: typeof AllenamentoProgressiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/catalogo/': {
@@ -421,6 +441,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfiloRoute: ProfiloRoute,
   ScannerRoute: ScannerRoute,
   StoricoRoute: StoricoRoute,
+  AllenamentoProgressiRoute: AllenamentoProgressiRoute,
   CatalogoIdRoute: CatalogoIdRoute,
   CatalogoNuovoRoute: CatalogoNuovoRoute,
   CoachIdRoute: CoachIdRoute,

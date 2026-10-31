@@ -20,3 +20,4 @@ Single-user self-hosted health app. Spec and milestones: `SPEC.md` (Italian) —
 - OFF quirk: always request `quantity` in `fields`, otherwise `product_quantity` can be dropped when `nutriments` is requested.
 - The PWA service worker caches the built app: when checking a fresh build in a browser, hard-reload or use a new profile.
 - UI text in Italian, code and comments in English.
+- Two areas, Alimentazione (green) and Allenamento (indigo): use `accent-*` color classes, never a fixed hue. The palette comes from `data-section` on the root layout (`styles.css`); Coach and Profilo are shared and keep the last area.

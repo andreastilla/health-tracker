@@ -17,7 +17,7 @@ function Catalog() {
           <Link to="/scanner" className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium">
             Scansiona
           </Link>
-          <Link to="/catalogo/nuovo" className="rounded-lg bg-green-600 px-3 py-2 text-sm font-medium text-white">
+          <Link to="/catalogo/nuovo" className="rounded-lg bg-accent-600 px-3 py-2 text-sm font-medium text-white">
             + Nuovo
           </Link>
         </div>
