@@ -1,5 +1,5 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Pager, Screen, type Page } from '@/web/components/Pager'
 import { Sheet } from '@/web/components/Sheet'
 import { Button, Segmented } from '@/web/components/ui'
@@ -143,8 +143,9 @@ function Summary({ p, open }: { p: Proposal; open: (s: { title: string; body: Re
   const n = p.kind === 'piano_alimentare' ? (p.draft as NutritionDraft) : null
 
   return (
-    <div className="space-y-2">
-      <div className="space-y-2 rounded-3xl bg-neutral-50 p-4">
+    // Column filling the card: the explanation takes whatever height is left.
+    <div className="flex h-full flex-col gap-2">
+      <div className="shrink-0 space-y-2 rounded-3xl bg-neutral-50 p-4">
         <p className="text-[11px] font-bold tracking-wider text-accent-600 uppercase">
           {STATUS_LABELS[p.status]}
           {p.origin === 'revisione' ? ' · revisione' : ''}
@@ -158,17 +159,12 @@ function Summary({ p, open }: { p: Proposal; open: (s: { title: string; body: Re
         {p.request && <p className="text-sm">“{p.request}”</p>}
       </div>
 
-      {p.explanation && (
-        <button type="button" className="block w-full rounded-2xl bg-neutral-50 p-4 text-left" onClick={() => open({ title: 'Perché', body: <Why p={p} /> })}>
-          <p className="line-clamp-3 text-sm leading-relaxed">{p.explanation}</p>
-          <p className="mt-1 text-xs font-semibold text-accent-700">Leggi tutto</p>
-        </button>
-      )}
+      {p.explanation && <Explanation text={p.explanation} onOpen={() => open({ title: 'Perché', body: <Why p={p} /> })} />}
 
       {warnings.length > 0 && (
         <button
           type="button"
-          className="block w-full space-y-1 rounded-2xl bg-amber-50 p-4 text-left text-sm text-amber-700"
+          className="shrink-0 block w-full space-y-1 rounded-2xl bg-amber-50 p-4 text-left text-sm text-amber-700"
           onClick={() =>
             open({
               title: 'Avvisi',
@@ -198,7 +194,7 @@ function Summary({ p, open }: { p: Proposal; open: (s: { title: string; body: Re
       {n && n.missingProducts.length > 0 && (
         <button
           type="button"
-          className="block w-full rounded-2xl bg-neutral-50 p-4 text-left text-sm"
+          className="shrink-0 block w-full rounded-2xl bg-neutral-50 p-4 text-left text-sm"
           onClick={() =>
             open({
               title: 'Da aggiungere al catalogo',
@@ -221,7 +217,7 @@ function Summary({ p, open }: { p: Proposal; open: (s: { title: string; body: Re
       )}
 
       {changes && (
-        <div className="rounded-2xl bg-accent-50 p-4 text-sm ring-1 ring-accent-200">
+        <div className="shrink-0 rounded-2xl bg-accent-50 p-4 text-sm ring-1 ring-accent-200">
           <p className="font-semibold">Cosa cambia rispetto a ora</p>
           {changes.length ? (
             <ul className="mt-1 space-y-0.5">
@@ -238,6 +234,34 @@ function Summary({ p, open }: { p: Proposal; open: (s: { title: string; body: Re
         </div>
       )}
     </div>
+  )
+}
+
+// The coach's reasoning, using all the height the card has left; fades out with "Leggi tutto" only when cut.
+function Explanation({ text, onOpen }: { text: string; onOpen: () => void }) {
+  const box = useRef<HTMLParagraphElement>(null)
+  const [cut, setCut] = useState(false)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    const check = () => setCut(el.scrollHeight > el.clientHeight + 1)
+    check()
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [text])
+  return (
+    <button type="button" className="relative flex min-h-24 flex-1 flex-col rounded-2xl bg-neutral-50 p-4 text-left" onClick={onOpen}>
+      <p ref={box} className="min-h-0 flex-1 overflow-hidden text-sm leading-relaxed whitespace-pre-line">
+        {text}
+      </p>
+      {cut && (
+        <>
+          <span className="pointer-events-none absolute inset-x-4 bottom-10 h-10 bg-gradient-to-t from-neutral-50 to-transparent" />
+          <span className="mt-2 text-xs font-semibold text-accent-700">Leggi tutto</span>
+        </>
+      )}
+    </button>
   )
 }
 
