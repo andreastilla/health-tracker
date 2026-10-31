@@ -106,6 +106,15 @@ describe('coach', () => {
     for (let i = 1; i < 7; i++) expect(byDay[i]).not.toBe(byDay[i - 1])
   })
 
+  test('nutrition: the same food in two meals of a day goes back to the model', async () => {
+    const twice = { explanation: 'x', plan: { name: 'P', slots: ['spuntino', 'merenda'], options: [meal('spuntino', 'Yogurt', [[yogurt, 170]]), meal('merenda', 'Ancora yogurt', [[yogurt, 170]])] } }
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async () => reply(twice))
+    await generate('piano_alimentare', buildMessages('piano_alimentare', null, 'generazione'))
+    const retryBody = JSON.parse((fetchSpy.mock.calls[1]![1] as RequestInit).body as string)
+    fetchSpy.mockRestore()
+    expect(retryBody.messages.at(-1).content).toContain('"Yogurt greco" in spuntino and merenda')
+  })
+
   test('nutrition: excluded foods are a problem for the model to fix', async () => {
     const tonno = db.insert(products).values({ name: 'Tonno al naturale', kcal: 103, protein: 24, carbs: 0, fat: 1 }).returning().get().id
     const withTuna = {

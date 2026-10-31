@@ -51,6 +51,8 @@ export type NutritionDraft = {
 
 // Variety over the week: main meals need enough options to change most days.
 export const MIN_MAIN_OPTIONS = 4
+// Below this a product counts as a condiment (oil, honey, spices) and may repeat within a day.
+export const CONDIMENT_G = 20
 const MAIN_MEALS: MealSlot[] = ['colazione', 'pranzo', 'cena']
 
 export const NUTRITION_SYSTEM = `You are a sports nutritionist building a weekly meal plan inside a personal app.
@@ -60,7 +62,9 @@ Hard rules:
 - Respect excludedFoods strictly and foodPreferences as much as possible. Prefer products that are inStock > 0.
 - The app computed the daily targets and per-meal kcal budgets: design every option close to its meal budget (the app will fine-tune quantities), with protein spread across meals so the day reaches the protein target.
 - The plan covers a whole WEEK (Monday-Sunday) with variety: give at least ${MIN_MAIN_OPTIONS} different options for each main meal you use (colazione, pranzo, cena; ideally one per weekday, up to 7) and 2-4 for snacks (spuntino, merenda). Each option is a complete realistic meal (not a single ingredient unless it makes sense, e.g. a snack). Reusing the same staples across options is fine (simpler shopping), but the meals must differ.
-- Only combine foods that a person would really eat together (no chicken with chocolate sauce). If the catalog lacks basics (carb sources, vegetables, fruit, lean proteins), keep fewer but sensible options and list what is missing in "missingProducts" (name + why) instead of forcing odd combinations.
+- Think in DISHES, not lists of ingredients: every option is a recognizable meal with a dish-like Italian name (e.g. "Pasta al pomodoro e tonno", "Insalata di farro con ceci e feta", "Salmone con patate al forno", "Porridge con frutta"). Options of the same meal must be genuinely different dishes, with a different main protein and carb source.
+- Variety across the day: the same product must NOT appear in two meals of the same day (small condiments under ${CONDIMENT_G} g, like oil or honey, are fine). Rotate protein sources across the week (eggs, poultry, fish, legumes, dairy, red meat… as the catalog allows): eggs at most once a day.
+- Only combine foods that a person would really eat together (no chicken with chocolate sauce). If the catalog lacks basics (carb sources, vegetables, fruit, lean proteins), vary as much as it allows and list in "missingProducts" (name + why) the products that would unlock more dishes, instead of forcing odd combinations or repeating the same food.
 - "schedule" assigns an option index (0-based, into "options") to every weekday 1-7 (1 = Monday) and every used meal: 7 × meals cells. Never the same lunch or dinner on two consecutive days, and use every option at least once.
 - Write "explanation" in Italian, 4-8 short sentences: the logic of the plan, how it fits the goal and the person. No medical claims.
 Reply with ONE JSON object only, no prose, matching:
@@ -161,6 +165,21 @@ export function validateNutrition(out: NutritionOutput, targets: EnergyResult, e
       schedule.push({ weekday, mealSlot: s, option: picked.i })
     }
   }
+
+  // Variety within each day: the same food in two meals of a day (eggs at breakfast and lunch…).
+  const repeats: string[] = []
+  for (let weekday = 1; weekday <= 7; weekday++) {
+    const seen = new Map<number, MealSlot[]>()
+    for (const c of schedule.filter((x) => x.weekday === weekday)) {
+      for (const it of options[c.option]!.items) if (it.quantity > CONDIMENT_G) seen.set(it.productId, [...(seen.get(it.productId) ?? []), c.mealSlot])
+    }
+    for (const [id, meals] of seen)
+      if (meals.length > 1) repeats.push(`weekday ${weekday}: "${catalog.get(id)!.name}" in ${meals.join(' and ')}`)
+  }
+  if (repeats.length)
+    problems.push(
+      `The same food appears in more than one meal of the same day (${repeats.slice(0, 6).join('; ')}${repeats.length > 6 ? `; +${repeats.length - 6} more` : ''}). Change the options or the schedule so each day uses different foods.`,
+    )
 
   const draft: NutritionDraft = {
     name: out.plan.name,
