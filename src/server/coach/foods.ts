@@ -14,7 +14,12 @@ export type Food = {
   fat: number
   // Counted in pieces in the kitchen (an egg, a slice, a pot): label and weight of one.
   piece?: { label: string; size: number }
+  // Fresh produce: months (1-12) when it is in season in Italy. Absent = all year (staples, imports, frozen).
+  months?: number[]
 }
+
+// Month ranges, wrapping over the new year: m(10, 3) = October → March.
+const m = (from: number, to: number) => Array.from({ length: ((to - from + 12) % 12) + 1 }, (_, i) => ((from - 1 + i) % 12) + 1)
 
 const f = (id: string, name: string, kcal: number, protein: number, carbs: number, fat: number, extra: Partial<Food> = {}): Food => ({
   id,
@@ -49,7 +54,7 @@ export const FOODS: Food[] = [
   f('avena', 'Fiocchi d’avena', 370, 13, 58, 7),
   f('muesli', 'Muesli senza zucchero', 360, 10, 62, 6),
   f('patate', 'Patate', 77, 2, 17, 0.1),
-  f('patate-dolci', 'Patate dolci', 86, 1.6, 20, 0.1),
+  f('patate-dolci', 'Patate dolci', 86, 1.6, 20, 0.1, { months: m(9, 3) }),
   f('pizza', 'Pizza margherita', 250, 10, 32, 9),
   // Legumes (cooked or canned, drained), soy
   f('ceci', 'Ceci (cotti o in scatola)', 130, 7, 17, 2.5),
@@ -97,32 +102,46 @@ export const FOODS: Food[] = [
   f('semi-chia', 'Semi di chia', 490, 17, 8, 31),
   f('avocado', 'Avocado', 160, 2, 2, 15),
   // Fruit
-  f('mela', 'Mela', 52, 0.3, 14, 0.2, { piece: { label: 'mela', size: 180 } }),
+  f('mela', 'Mela', 52, 0.3, 14, 0.2, { piece: { label: 'mela', size: 180 }, months: m(8, 4) }),
   f('banana', 'Banana', 89, 1.1, 23, 0.3, { piece: { label: 'banana', size: 120 } }),
-  f('arancia', 'Arancia', 47, 0.9, 12, 0.1, { piece: { label: 'arancia', size: 180 } }),
-  f('pera', 'Pera', 57, 0.4, 15, 0.1, { piece: { label: 'pera', size: 170 } }),
-  f('kiwi', 'Kiwi', 61, 1.1, 15, 0.5, { piece: { label: 'kiwi', size: 75 } }),
-  f('fragole', 'Fragole', 32, 0.7, 7.7, 0.3),
-  f('frutti-bosco', 'Frutti di bosco', 50, 1, 10, 0.3),
-  f('uva', 'Uva', 69, 0.7, 18, 0.2),
+  f('arancia', 'Arancia', 47, 0.9, 12, 0.1, { piece: { label: 'arancia', size: 180 }, months: m(11, 4) }),
+  f('pera', 'Pera', 57, 0.4, 15, 0.1, { piece: { label: 'pera', size: 170 }, months: m(8, 3) }),
+  f('kiwi', 'Kiwi', 61, 1.1, 15, 0.5, { piece: { label: 'kiwi', size: 75 }, months: m(11, 4) }),
+  f('fragole', 'Fragole', 32, 0.7, 7.7, 0.3, { months: m(4, 6) }),
+  f('frutti-bosco', 'Frutti di bosco (anche surgelati)', 50, 1, 10, 0.3),
+  f('uva', 'Uva', 69, 0.7, 18, 0.2, { months: m(8, 10) }),
   f('ananas', 'Ananas', 50, 0.5, 13, 0.1),
+  f('mandarini', 'Mandarini', 53, 0.8, 13, 0.3, { piece: { label: 'mandarino', size: 70 }, months: m(11, 2) }),
+  f('cachi', 'Cachi', 70, 0.6, 18.6, 0.2, { piece: { label: 'caco', size: 200 }, months: m(10, 12) }),
+  f('pesche', 'Pesche', 39, 0.9, 10, 0.3, { piece: { label: 'pesca', size: 150 }, months: m(6, 9) }),
+  f('albicocche', 'Albicocche', 48, 1.4, 11, 0.4, { piece: { label: 'albicocca', size: 40 }, months: m(5, 7) }),
+  f('ciliegie', 'Ciliegie', 63, 1, 16, 0.2, { months: m(5, 7) }),
+  f('anguria', 'Anguria', 30, 0.6, 7.6, 0.2, { months: m(6, 8) }),
+  f('melone', 'Melone', 34, 0.8, 8.2, 0.2, { months: m(6, 9) }),
   // Vegetables
-  f('zucchine', 'Zucchine', 17, 1.2, 3.1, 0.3),
-  f('pomodori', 'Pomodori', 18, 0.9, 3.9, 0.2),
+  f('zucchine', 'Zucchine', 17, 1.2, 3.1, 0.3, { months: m(5, 9) }),
+  f('pomodori', 'Pomodori', 18, 0.9, 3.9, 0.2, { months: m(6, 9) }),
   f('passata', 'Passata di pomodoro', 32, 1.4, 6, 0.2),
   f('insalata', 'Insalata mista', 15, 1.4, 2.9, 0.2),
-  f('rucola', 'Rucola', 25, 2.6, 3.7, 0.7),
-  f('spinaci', 'Spinaci', 23, 2.9, 3.6, 0.4),
-  f('broccoli', 'Broccoli', 34, 2.8, 7, 0.4),
-  f('cavolfiore', 'Cavolfiore', 25, 1.9, 5, 0.3),
+  f('rucola', 'Rucola', 25, 2.6, 3.7, 0.7, { months: m(3, 11) }),
+  f('spinaci', 'Spinaci', 23, 2.9, 3.6, 0.4, { months: m(10, 5) }),
+  f('broccoli', 'Broccoli', 34, 2.8, 7, 0.4, { months: m(10, 3) }),
+  f('cavolfiore', 'Cavolfiore', 25, 1.9, 5, 0.3, { months: m(10, 4) }),
   f('carote', 'Carote', 41, 0.9, 10, 0.2),
-  f('peperoni', 'Peperoni', 26, 1, 6, 0.3),
-  f('melanzane', 'Melanzane', 25, 1, 6, 0.2),
+  f('peperoni', 'Peperoni', 26, 1, 6, 0.3, { months: m(6, 9) }),
+  f('melanzane', 'Melanzane', 25, 1, 6, 0.2, { months: m(6, 9) }),
   f('funghi', 'Funghi champignon', 22, 3.1, 3.3, 0.3),
-  f('fagiolini', 'Fagiolini', 31, 1.8, 7, 0.2),
-  f('asparagi', 'Asparagi', 20, 2.2, 3.9, 0.1),
-  f('cetrioli', 'Cetrioli', 15, 0.7, 3.6, 0.1),
+  f('fagiolini', 'Fagiolini', 31, 1.8, 7, 0.2, { months: m(6, 9) }),
+  f('asparagi', 'Asparagi', 20, 2.2, 3.9, 0.1, { months: m(4, 6) }),
+  f('cetrioli', 'Cetrioli', 15, 0.7, 3.6, 0.1, { months: m(6, 9) }),
   f('cipolla', 'Cipolla', 40, 1.1, 9, 0.1),
+  f('zucca', 'Zucca', 26, 1, 6.5, 0.1, { months: m(9, 1) }),
+  f('cavolo-nero', 'Cavolo nero', 35, 3, 5, 0.6, { months: m(10, 3) }),
+  f('verza', 'Verza', 25, 2.1, 5, 0.1, { months: m(10, 3) }),
+  f('finocchi', 'Finocchi', 20, 1.2, 3.5, 0.2, { months: m(10, 4) }),
+  f('carciofi', 'Carciofi', 47, 3.3, 10.5, 0.2, { months: m(11, 4) }),
+  f('radicchio', 'Radicchio', 23, 1.4, 4.5, 0.3, { months: m(10, 3) }),
+  f('porri', 'Porri', 40, 1.5, 8, 0.3, { months: m(10, 3) }),
   f('minestrone', 'Minestrone di verdure (surgelato)', 35, 2, 6, 0.3),
   // Extras
   f('miele', 'Miele', 304, 0.3, 82, 0, { piece: { label: 'cucchiaino', size: 10 } }),
@@ -133,6 +152,13 @@ export const FOODS: Food[] = [
 
 export const FOOD_BY_ID = new Map(FOODS.map((x) => [x.id, x]))
 
-// For the prompt: one compact line per food (id | name | per 100: kcal P C F | piece).
-export const foodsForCoach = () =>
-  FOODS.map((x) => `${x.id} | ${x.name} | ${x.kcal} kcal P${x.protein} C${x.carbs} F${x.fat} per 100${x.unit}${x.piece ? ` | 1 ${x.piece.label} = ${x.piece.size}${x.unit}` : ''}`).join('\n')
+const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
+export const monthName = (month: number) => MONTHS[month - 1]!
+export const seasonOf = (month: number) =>
+  month === 12 || month <= 2 ? 'inverno' : month <= 5 ? 'primavera' : month <= 8 ? 'estate' : 'autunno'
+export const currentMonth = () => new Date().getMonth() + 1
+export const inSeason = (food: Food, month: number) => !food.months || food.months.includes(month)
+
+// For the prompt: one compact line per food in season this month (id | name | per 100: kcal P C F | piece).
+export const foodsForCoach = (month = currentMonth()) =>
+  FOODS.filter((x) => inSeason(x, month)).map((x) => `${x.id} | ${x.name} | ${x.kcal} kcal P${x.protein} C${x.carbs} F${x.fat} per 100${x.unit}${x.piece ? ` | 1 ${x.piece.label} = ${x.piece.size}${x.unit}` : ''}`).join('\n')

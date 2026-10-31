@@ -3,7 +3,7 @@ import { db } from '../db/client'
 import { aiProposals, coachMessages, userProfile, type AiProposal } from '../db/schema'
 import { profileSnapshot, serverToday } from '../profile'
 import { exercisesForCoach, userContext } from './context'
-import { foodsForCoach } from './foods'
+import { currentMonth, foodsForCoach, monthName, seasonOf } from './foods'
 import { CoachError, chat, coachConfig, extractJson, type ChatMessage } from './llm'
 import { NUTRITION_SYSTEM, applyNutrition, nutritionOutput, validateNutrition, type NutritionDraft } from './nutrition'
 import { withKcal } from '../../shared/energy'
@@ -59,7 +59,8 @@ export function buildMessages(kind: ProposalKind, request: string | null, origin
         facts ? `REVIEW_FACTS (computed by the app, trust these numbers): ${JSON.stringify(facts)}` : null,
         kind === 'piano_alimentare' ? `Daily targets: ${JSON.stringify(targets)}` : null,
         JSON.stringify(data),
-        kind === 'piano_alimentare' ? `FOODS (id | name | nutrition per 100 | piece):\n${foodsForCoach()}` : null,
+        kind === 'piano_alimentare' ? `SEASON: it is ${monthName(currentMonth())}, ${seasonOf(currentMonth())} in Italy.` : null,
+        kind === 'piano_alimentare' ? `FOODS (id | name | nutrition per 100 | piece), fruit and vegetables in season only:\n${foodsForCoach()}` : null,
       ]
         .filter(Boolean)
         .join('\n\n'),

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { and, eq } from 'drizzle-orm'
 import { db } from '../db/client'
 import { mealOptionItems, mealOptions, planSchedule, plans, products } from '../db/schema'
-import { FOOD_BY_ID, type Food } from './foods'
+import { FOOD_BY_ID, currentMonth, inSeason, monthName, seasonOf, type Food } from './foods'
 import { MEAL_SLOTS, macrosFor, slotBudgets, sumMacros, type MealSlot } from '../../shared/nutrition'
 import type { EnergyResult } from '../../shared/energy'
 
@@ -50,6 +50,8 @@ export type NutritionDraft = {
     totals: ReturnType<typeof sumMacros>
   }[]
   schedule: { weekday: number; mealSlot: MealSlot; option: number }[]
+  // "autunno · novembre": the season the plan was made for.
+  season?: string
   missingProducts: { name: string; why: string }[]
 }
 
@@ -66,7 +68,8 @@ Hard rules:
 - Respect excludedFoods strictly and foodPreferences as much as possible.
 - The app computed the daily targets and per-meal kcal budgets: design every option close to its meal budget (the app will fine-tune quantities), with protein spread across meals so the day reaches the protein target.
 - The plan covers a whole WEEK (Monday-Sunday) with variety: give at least ${MIN_MAIN_OPTIONS} different options for each main meal you use (colazione, pranzo, cena; ideally one per weekday, up to 7) and 2-4 for snacks (spuntino, merenda). Each option is a complete realistic meal (not a single ingredient unless it makes sense, e.g. a snack). Reusing the same staples across options is fine (simpler shopping), but the meals must differ.
-- Think in DISHES, not lists of ingredients: every option is a recognizable meal with a dish-like Italian name (e.g. "Pasta al pomodoro e tonno", "Insalata di farro con ceci e feta", "Salmone con patate al forno", "Porridge con frutta"). Options of the same meal must be genuinely different dishes, with a different main protein and carb source.
+- Think in DISHES, not lists of ingredients: every option is a recognizable meal with a dish-like Italian name (e.g. "Pasta al pomodoro e tonno", "Insalata di farro con ceci e feta", "Salmone con patate al forno", "Porridge con frutta"). Options of the same meal must be genuinely different dishes, with a different main protein and carb source. The name mentions only ingredients the option actually contains (no "pomodorini" if there are no tomatoes in the items).
+- SEASON: follow the season given in the request (Italy). FOODS only lists fruit and vegetables in season this month: use those, and fit the dishes to the season — autumn/winter: warm dishes, soups and vellutate, legumes, oven-baked and stewed; spring/summer: fresh salads, cold pasta/rice/farro, grilled, raw vegetables, fresh fruit.
 - Protein: about 30-40 g in each main meal and 10-20 g in each snack, so the day reaches the protein target.
 - Variety across the day: the same product must NOT appear in two meals of the same day (small condiments under ${CONDIMENT_G} g, like oil or honey, are fine). Rotate protein sources across the week (eggs, poultry, fish, legumes, dairy, red meat… as the catalog allows): eggs at most once a day.
 - For every option write "prep": how to make it in 2-4 short steps in Italian (one sentence each, separated by newlines), using only its own ingredients and quantities plus calorie-free additions (salt, pepper, spices, herbs, lemon, vinegar). Mention cooking times when useful; don't repeat the quantities (the app fine-tunes portions). No extra oil, butter, sugar or honey beyond what the items list, not even "if you like".
@@ -90,13 +93,15 @@ function roundQty(q: number, p: Food) {
  * budget so kcal are right by construction. Returns the draft plus problems worth a retry and
  * warnings worth showing.
  */
-export function validateNutrition(out: NutritionOutput, targets: EnergyResult, excluded: string | null) {
+export function validateNutrition(out: NutritionOutput, targets: EnergyResult, excluded: string | null, month = currentMonth()) {
   const problems: string[] = []
   const warnings: string[] = []
   const ids = [...new Set(out.plan.options.flatMap((o) => o.items.map((i) => i.food)))]
   const catalog = FOOD_BY_ID
   const unknown = ids.filter((id) => !catalog.has(id))
   if (unknown.length) problems.push(`Unknown food id(s): ${unknown.join(', ')}. Use only ids from FOODS.`)
+  const offSeason = ids.filter((id) => catalog.has(id) && !inSeason(catalog.get(id)!, month)).map((id) => catalog.get(id)!.name)
+  if (offSeason.length) problems.push(`Out of season in ${monthName(month)}: ${offSeason.join(', ')}. Use fruit and vegetables in season (those listed in FOODS).`)
 
   const slots = MEAL_SLOTS.filter((s) => out.plan.slots.includes(s))
   const budgets = slotBudgets(targets.kcalTarget, slots)
@@ -203,6 +208,7 @@ export function validateNutrition(out: NutritionOutput, targets: EnergyResult, e
     budgets,
     options,
     schedule,
+    season: `${seasonOf(month)} · ${monthName(month)}`,
     missingProducts: out.missingProducts,
   }
   return { draft, problems, warnings }

@@ -5,6 +5,7 @@ import { db } from '@/server/db/client'
 import { aiProposals, bodyWeights, coachMessages, exercises, mealOptions, plans, products, trainingPrograms, userProfile } from '@/server/db/schema'
 import { extractJson } from '@/server/coach/llm'
 import { buildMessages, generate } from '@/server/coach/proposals'
+import { nutritionOutput, validateNutrition } from '@/server/coach/nutrition'
 
 process.env.REGOLO_API_KEY = 'test'
 
@@ -113,6 +114,20 @@ describe('coach', () => {
     const retryBody = JSON.parse((fetchSpy.mock.calls[1]![1] as RequestInit).body as string)
     fetchSpy.mockRestore()
     expect(retryBody.messages.at(-1).content).toContain('"Yogurt greco 0%" in spuntino and merenda')
+  })
+
+  test('nutrition: fruit and vegetables must be in season', () => {
+    const plan = (food: string) => ({
+      explanation: 'x',
+      plan: { name: 'P', slots: ['pranzo' as const], options: [meal('pranzo', 'Pasta e verdura', [['pasta', 80], ['pollo', 150], [food, 150]])], schedule: [] },
+      missingProducts: [],
+    })
+    const targets = { bmr: 1800, tdee: 2500, kcalTarget: 2200, protein: 150, carbs: 250, fat: 70 }
+    // Tomatoes in November: back to the model. Pumpkin in November: fine; tomatoes in July: fine.
+    expect(validateNutrition(nutritionOutput.parse(plan('pomodori')), targets, null, 11).problems.join()).toContain('Out of season in novembre: Pomodori')
+    expect(validateNutrition(nutritionOutput.parse(plan('zucca')), targets, null, 11).problems.join()).not.toContain('Out of season')
+    expect(validateNutrition(nutritionOutput.parse(plan('pomodori')), targets, null, 7).problems.join()).not.toContain('Out of season')
+    expect(validateNutrition(nutritionOutput.parse(plan('zucca')), targets, null, 11).draft.season).toBe('autunno · novembre')
   })
 
   test('nutrition: excluded foods are a problem for the model to fix', async () => {

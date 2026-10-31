@@ -160,7 +160,7 @@ function Summary({ p, open }: { p: Proposal; open: (s: { title: string; body: Re
         <p className="text-sm text-neutral-500">
           {t
             ? [t.goal, t.weeks && `${t.weeks} settimane`, `${t.days.length} giorni`].filter(Boolean).join(' · ')
-            : n && `${n.kcalTarget} kcal · P ${n.protein} · C ${n.carbs} · G ${n.fat} g`}
+            : n && [`${n.kcalTarget} kcal · P ${n.protein} · C ${n.carbs} · G ${n.fat} g`, n.season && `di stagione: ${n.season}`].filter(Boolean).join(' · ')}
         </p>
         {p.request && <p className="text-sm">“{p.request}”</p>}
       </div>
