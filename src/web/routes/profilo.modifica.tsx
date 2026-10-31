@@ -19,7 +19,12 @@ function EditProfile() {
       <Link to="/profilo" className="text-sm text-neutral-500">
         ← Profilo
       </Link>
-      <h1>Modifica profilo</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1>Modifica profilo</h1>
+        <Link to="/benvenuto" className="shrink-0 text-sm font-semibold text-accent-700">
+          Configurazione guidata
+        </Link>
+      </div>
       {data.adjustment.kcal !== 0 && <AdjustmentNotice kcal={data.adjustment.kcal} note={data.adjustment.note} />}
       <ProfileForm snap={data} save={save} onSaved={() => navigate({ to: '/profilo' })} />
     </section>
