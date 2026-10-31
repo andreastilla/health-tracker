@@ -6,6 +6,7 @@ import { Button, Loading, Metric, TextArea } from '@/web/components/ui'
 import { DEFAULT_HOLD_SEC, KIND_LABELS, pace } from '@/shared/training'
 import { formatDay } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
+import { go as goSound, isMuted, setMuted, tick, unlockAudio } from '@/web/lib/sound'
 import {
   targetLabel,
   useAddSet,
@@ -120,7 +121,8 @@ function Story({ view }: { view: SessionView }) {
   }, [jumpTo])
 
   return (
-    <div data-story className="mx-auto flex h-dvh max-w-xl flex-col bg-white pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    // Any tap unlocks audio, so the timers can beep later (browsers need a gesture first).
+    <div data-story onPointerDown={unlockAudio} className="mx-auto flex h-dvh max-w-xl flex-col bg-white pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <header className="space-y-3 px-4 pb-3">
         <div className="flex items-center gap-3">
           <Link to="/allenamento" aria-label="Chiudi" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-lg leading-none">
@@ -132,6 +134,7 @@ function Story({ view }: { view: SessionView }) {
           ) : (
             <Clock since={session.createdAt} />
           )}
+          {!finished && <SoundToggle />}
         </div>
         {/* One segment per exercise, filled by the sets done; the last one is the finish. */}
         <div className="flex gap-1">
@@ -193,6 +196,26 @@ function Story({ view }: { view: SessionView }) {
         </Sheet>
       )}
     </div>
+  )
+}
+
+function SoundToggle() {
+  const [muted, setState] = useState(isMuted)
+  return (
+    <button
+      type="button"
+      aria-label={muted ? 'Attiva i suoni' : 'Disattiva i suoni'}
+      className={muted ? 'flex size-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-500' : 'flex size-9 shrink-0 items-center justify-center rounded-full bg-neutral-100'}
+      onClick={() => {
+        setMuted(!muted)
+        setState(!muted)
+      }}
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M11 5 6 9H2v6h4l5 4z" />
+        {muted ? <path d="m22 9-6 6M16 9l6 6" /> : <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />}
+      </svg>
+    </button>
   )
 }
 
@@ -475,8 +498,14 @@ function RestTimer({ until, total, next, onDone }: { until: number; total: numbe
     return () => clearInterval(t)
   }, [])
   const left = Math.max(0, Math.ceil((end - now) / 1000))
+  const ending = left > 0 && left <= 3
+  // Last three seconds beep, the end beeps long.
+  useEffect(() => {
+    if (left > 0 && left <= 3) tick()
+  }, [left])
   useEffect(() => {
     if (left > 0) return
+    goSound()
     navigator.vibrate?.([200, 100, 200])
     const t = setTimeout(onDone, 1200)
     return () => clearTimeout(t)
@@ -489,7 +518,7 @@ function RestTimer({ until, total, next, onDone }: { until: number; total: numbe
           <p className="text-[11px] font-bold tracking-wider uppercase">{left > 0 ? 'Recupero' : 'Vai!'}</p>
           <p className="text-xs font-semibold opacity-70">Poi: {next}</p>
         </div>
-        <p className="font-display text-6xl leading-none font-extrabold tabular-nums">
+        <p key={ending ? left : 'run'} className={ending ? 'beat font-display text-6xl leading-none font-extrabold tabular-nums' : 'font-display text-6xl leading-none font-extrabold tabular-nums'}>
           {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
         </p>
       </div>
@@ -543,12 +572,23 @@ function Hold({
   useEffect(() => {
     if (phase !== 'count') return
     if (countLeft <= 0) {
+      goSound()
       navigator.vibrate?.(300)
       setPhase('hold')
-    } else navigator.vibrate?.(60)
+    } else {
+      tick()
+      navigator.vibrate?.(60)
+    }
   }, [phase, countLeft])
+  // The last three seconds before the target beep; reaching it beeps long.
+  const closing = phase === 'hold' && held < seconds && seconds - held <= 3
   useEffect(() => {
-    if (reached) navigator.vibrate?.([200, 100, 200])
+    if (closing) tick()
+  }, [closing, held])
+  useEffect(() => {
+    if (!reached) return
+    goSound()
+    navigator.vibrate?.([200, 100, 200])
   }, [reached])
 
   const start = () => {
@@ -566,7 +606,9 @@ function Hold({
     return (
       <div className="space-y-3 text-center">
         <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">In posizione</p>
-        <p className="font-display text-[8rem] leading-none font-extrabold text-accent-600 tabular-nums">{Math.max(1, countLeft)}</p>
+        <p key={countLeft} className="beat font-display text-[8rem] leading-none font-extrabold text-accent-600 tabular-nums">
+          {Math.max(1, countLeft)}
+        </p>
         <Button variant="secondary" className="w-full" onClick={() => setPhase('idle')}>
           Annulla
         </Button>
@@ -581,7 +623,9 @@ function Hold({
             {reached ? 'Obiettivo raggiunto ✓ · fermati quando vuoi' : `Tieni · ${set}`}
           </p>
           <p className="font-display leading-none font-extrabold tabular-nums">
-            <span className="text-[7rem]">{held}</span>
+            <span key={closing ? held : 'run'} className={closing ? 'beat inline-block text-[7rem] text-accent-600' : 'text-[7rem]'}>
+              {held}
+            </span>
             <span className="text-3xl text-neutral-400">/{seconds} s</span>
           </p>
         </div>

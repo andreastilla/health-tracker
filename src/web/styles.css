@@ -128,3 +128,13 @@
 @utility loading-in {
   animation: loading-in 0.3s ease-out 0.15s both;
 }
+
+/* Last seconds of a timer: each number lands with a small beat (re-keyed per second). */
+@keyframes beat {
+  from {
+    transform: scale(1.25);
+  }
+}
+@utility beat {
+  animation: beat 0.35s ease-out both;
+}
