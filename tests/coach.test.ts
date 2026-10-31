@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { eq } from 'drizzle-orm'
 import { app } from '@/server/app'
 import { db } from '@/server/db/client'
-import { aiProposals, bodyWeights, coachMessages, exercises, plans, products, trainingPrograms, userProfile } from '@/server/db/schema'
+import { aiProposals, bodyWeights, coachMessages, exercises, mealOptions, plans, products, trainingPrograms, userProfile } from '@/server/db/schema'
 import { extractJson } from '@/server/coach/llm'
 import { buildMessages, generate } from '@/server/coach/proposals'
 
@@ -156,7 +156,11 @@ describe('coach', () => {
   test('API: async proposal, approve creates and activates the plan', async () => {
     const good = {
       explanation: 'ok',
-      plan: { name: 'Dal coach', slots: ['pranzo', 'cena'], options: [meal('pranzo', 'A', [['pasta', 100], ['pollo', 200]]), meal('cena', 'B', [['pollo', 250], ['pasta', 120]])] },
+      plan: {
+        name: 'Dal coach',
+        slots: ['pranzo', 'cena'],
+        options: [{ ...meal('pranzo', 'A', [['pasta', 100], ['pollo', 200]]), prep: 'Cuoci la pasta.\nRosola il pollo.' }, meal('cena', 'B', [['pollo', 250], ['pasta', 120]])],
+      },
     }
     const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async () => reply(good))
     const res = await app.request('/api/coach/proposals', {
@@ -179,7 +183,9 @@ describe('coach', () => {
     const approved = (await (await app.request(`/api/coach/proposals/${id}/approve`, { method: 'POST' })).json()) as { appliedId: number }
     const plan = db.select().from(plans).where(eq(plans.id, approved.appliedId)).get()!
     expect(plan).toMatchObject({ name: 'Dal coach', isActive: true })
-    // Foods become products on approval: an existing product with the same name is reused…
+    // The preparation travels with the dish into the plan.
+    expect(db.select().from(mealOptions).where(eq(mealOptions.name, 'A')).get()!.prep).toBe('Cuoci la pasta.\nRosola il pollo.')
+        // Foods become products on approval: an existing product with the same name is reused…
     expect(db.select().from(products).where(eq(products.name, 'Petto di pollo')).all().map((x) => x.id)).toEqual([pollo])
     // …a new one gets the reference values.
     expect(db.select().from(products).where(eq(products.name, 'Pasta di semola')).get()).toMatchObject({ kcal: 353, protein: 12.5, baseUnit: 'g' })

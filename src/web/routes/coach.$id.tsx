@@ -1,6 +1,7 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Pager, Screen, type Page } from '@/web/components/Pager'
+import { Prep } from '@/web/components/Prep'
 import { Sheet } from '@/web/components/Sheet'
 import { Button, Loading, Segmented } from '@/web/components/ui'
 import { SLOT_LABELS, type MealSlot } from '@/shared/nutrition'
@@ -447,14 +448,14 @@ function DayMenu({ d, weekday }: { d: NutritionDraft; weekday: number }) {
           {open.today && (
             <div className="space-y-1.5">
               <p className="text-[11px] font-bold tracking-wider text-accent-600 uppercase">Previsto {WEEKDAYS[weekday - 1]!.toLowerCase()}</p>
-              <DishBody dish={open.today} />
+              <DishBody dish={open.today} withPrep />
             </div>
           )}
           {open.others.length > 0 && (
             <div className="space-y-3 border-t border-neutral-200 pt-3">
               <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">Altri piatti · stesse calorie, scambiabili qualsiasi giorno</p>
               {open.others.map((o) => (
-                <DishBody key={o.name} dish={o} />
+                <DishBody key={o.name} dish={o} withPrep />
               ))}
             </div>
           )}
@@ -465,7 +466,7 @@ function DayMenu({ d, weekday }: { d: NutritionDraft; weekday: number }) {
 }
 
 // A dish: name and kcal, then its ingredients with quantities.
-function DishBody({ dish }: { dish: Dish }) {
+function DishBody({ dish, withPrep }: { dish: Dish; withPrep?: boolean }) {
   return (
     <span className="block space-y-1.5">
       <span className="flex items-baseline justify-between gap-3">
@@ -482,6 +483,7 @@ function DishBody({ dish }: { dish: Dish }) {
           </span>
         ))}
       </span>
+      {withPrep && <Prep text={dish.prep} />}
     </span>
   )
 }

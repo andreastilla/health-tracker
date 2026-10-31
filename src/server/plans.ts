@@ -50,7 +50,7 @@ export function loadPlan(planId: number) {
     const own = items
       .filter((i) => i.mealOptionId === o.id)
       .map((i) => ({ ...i, macros: macrosFor(i.per100, i.quantity) }))
-    return { id: o.id, mealSlot: o.mealSlot, name: o.name, items: own, totals: sumMacros(own.map((i) => i.macros)) }
+    return { id: o.id, mealSlot: o.mealSlot, name: o.name, prep: o.prep, items: own, totals: sumMacros(own.map((i) => i.macros)) }
   })
 
   const schedule = db

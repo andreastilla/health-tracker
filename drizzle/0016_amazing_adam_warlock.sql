@@ -1,0 +1,1 @@
+ALTER TABLE `meal_options` ADD `prep` text;

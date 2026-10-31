@@ -103,6 +103,8 @@ export const mealOptions = sqliteTable(
       .references(() => plans.id, { onDelete: 'cascade' }),
     mealSlot: text('meal_slot', { enum: MEAL_SLOTS }).notNull(),
     name: text('name').notNull(),
+    // How to make it, in a few steps, from the coach: an indication, not a verified recipe.
+    prep: text('prep'),
     ...timestamps(),
   },
   (t) => [index('meal_options_plan_slot').on(t.planId, t.mealSlot)],

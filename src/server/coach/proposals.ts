@@ -84,7 +84,11 @@ export async function generate(
   let last: Outcome | null = null
   let reply = ''
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-    reply = await chat(convo, { model: opts.model, fetchFn: opts.fetchFn, thinking: true })
+    // Meal plans: no thinking. With the per-dish preparation the reasoning alone used up 8k+ tokens
+    // (empty replies); without it the plan comes in ~30 s and ~5k tokens, and the validation loop
+    // catches what is off. Programs keep thinking (shorter output, trickier constraints).
+    const meals = kind === 'piano_alimentare'
+    reply = await chat(convo, { model: opts.model, fetchFn: opts.fetchFn, thinking: !meals, maxTokens: meals ? 12000 : undefined })
     let problems: string[]
     try {
       const raw = extractJson(reply)

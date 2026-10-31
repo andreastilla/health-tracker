@@ -19,6 +19,7 @@ export const nutritionOutput = z.object({
         z.object({
           mealSlot: z.enum(MEAL_SLOTS),
           name: z.string().min(1),
+          prep: z.string().trim().max(600).nullish(),
           items: z.array(z.object({ food: z.string(), quantity: z.number().positive() })).min(1),
         }),
       )
@@ -43,6 +44,7 @@ export type NutritionDraft = {
   options: {
     mealSlot: MealSlot
     name: string
+    prep?: string | null
     // `food` = FOODS id (drafts made before 2026-10-31 carry a catalog `productId` instead).
     items: { food?: string; productId?: number; name: string; quantity: number; unit: string }[]
     totals: ReturnType<typeof sumMacros>
@@ -67,11 +69,12 @@ Hard rules:
 - Think in DISHES, not lists of ingredients: every option is a recognizable meal with a dish-like Italian name (e.g. "Pasta al pomodoro e tonno", "Insalata di farro con ceci e feta", "Salmone con patate al forno", "Porridge con frutta"). Options of the same meal must be genuinely different dishes, with a different main protein and carb source.
 - Protein: about 30-40 g in each main meal and 10-20 g in each snack, so the day reaches the protein target.
 - Variety across the day: the same product must NOT appear in two meals of the same day (small condiments under ${CONDIMENT_G} g, like oil or honey, are fine). Rotate protein sources across the week (eggs, poultry, fish, legumes, dairy, red meat… as the catalog allows): eggs at most once a day.
+- For every option write "prep": how to make it in 2-4 short steps in Italian (one sentence each, separated by newlines), using only its own ingredients and quantities plus calorie-free additions (salt, pepper, spices, herbs, lemon, vinegar). Mention cooking times when useful; don't repeat the quantities (the app fine-tunes portions). No extra oil, butter, sugar or honey beyond what the items list, not even "if you like".
 - Only combine foods that a person would really eat together (no chicken with chocolate sauce). Use the breadth of FOODS: vegetables at lunch and dinner, fruit, whole grains, fish 2-3 times a week, legumes 2-3 times a week.
 - "schedule" assigns an option index (0-based, into "options") to every weekday 1-7 (1 = Monday) and every used meal: 7 × meals cells. Never the same lunch or dinner on two consecutive days, and use every option at least once.
 - Write "explanation" in Italian, 4-8 short sentences: the logic of the plan, how it fits the goal and the person. No medical claims.
 Reply with ONE JSON object only, no prose, matching:
-{"explanation": string, "plan": {"name": string, "slots": ["colazione"|"spuntino"|"pranzo"|"merenda"|"cena", ...], "options": [{"mealSlot": slot, "name": string, "items": [{"food": string, "quantity": number}]}], "schedule": [{"weekday": 1-7, "mealSlot": slot, "option": number}]}}`
+{"explanation": string, "plan": {"name": string, "slots": ["colazione"|"spuntino"|"pranzo"|"merenda"|"cena", ...], "options": [{"mealSlot": slot, "name": string, "prep": string, "items": [{"food": string, "quantity": number}]}], "schedule": [{"weekday": 1-7, "mealSlot": slot, "option": number}]}}`
 
 // The foods that make a meal (condiments under CONDIMENT_G don't count as repeats).
 const foodsOf = (o: { items: { name: string; quantity: number }[] }) => o.items.filter((i) => i.quantity > CONDIMENT_G).map((i) => i.name)
@@ -130,7 +133,7 @@ export function validateNutrition(out: NutritionOutput, targets: EnergyResult, e
     const totals = sumMacros(scaled.map((i) => macrosFor(catalog.get(i.food)!, i.quantity)))
     if (Math.abs(totals.kcal - budget) > budget * 0.15)
       problems.push(`Option "${o.name}" has ${Math.round(raw)} kcal but the ${o.mealSlot} budget is ${budget}: redesign it closer to the budget.`)
-    options.push({ mealSlot: o.mealSlot, name: o.name, items: scaled, totals })
+    options.push({ mealSlot: o.mealSlot, name: o.name, prep: o.prep || null, items: scaled, totals })
   })
 
   // A week, not a day: main meals need several options to rotate.
@@ -243,7 +246,7 @@ export function applyNutrition(d: NutritionDraft) {
       .returning()
       .get()
     const optionIds = d.options.map((o) => {
-      const row = tx.insert(mealOptions).values({ userId: USER_ID, planId: plan.id, mealSlot: o.mealSlot, name: o.name }).returning().get()
+      const row = tx.insert(mealOptions).values({ userId: USER_ID, planId: plan.id, mealSlot: o.mealSlot, name: o.name, prep: o.prep ?? null }).returning().get()
       tx.insert(mealOptionItems)
         .values(
           o.items.map((i) => ({ userId: USER_ID, mealOptionId: row.id, productId: i.productId ?? productFor(tx, FOOD_BY_ID.get(i.food!)!), quantity: i.quantity })),

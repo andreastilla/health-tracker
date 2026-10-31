@@ -27,7 +27,7 @@ const mine = eq(plans.userId, USER_ID)
 
 const ownOption = (id: number) =>
   db
-    .select({ id: mealOptions.id, planId: mealOptions.planId, mealSlot: mealOptions.mealSlot, name: mealOptions.name })
+    .select({ id: mealOptions.id, planId: mealOptions.planId, mealSlot: mealOptions.mealSlot, name: mealOptions.name, prep: mealOptions.prep })
     .from(mealOptions)
     .where(and(eq(mealOptions.userId, USER_ID), eq(mealOptions.id, id)))
     .get()
@@ -161,7 +161,7 @@ export const planRoutes = new Hono()
       .all()
     const row = db
       .insert(mealOptions)
-      .values({ userId: USER_ID, planId: source.planId, mealSlot: source.mealSlot, name: `${source.name} (copia)` })
+      .values({ userId: USER_ID, planId: source.planId, mealSlot: source.mealSlot, name: `${source.name} (copia)`, prep: source.prep })
       .returning()
       .get()
     replaceItems(row.id, items)

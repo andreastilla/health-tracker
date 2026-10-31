@@ -5,6 +5,7 @@ import { Button, Field, Input, Loading, Macros } from '@/web/components/ui'
 import { SLOT_LABELS, sumMacros } from '@/shared/nutrition'
 import { useDeleteOption, useDuplicateOption, usePlan, useSaveOption, type PlanOption } from '@/web/lib/plans'
 import { ask } from '@/web/components/Confirm'
+import { Prep } from '@/web/components/Prep'
 
 export const Route = createFileRoute('/piano/$planId/opzioni/$optionId')({ component: OptionPage })
 
@@ -45,6 +46,8 @@ function OptionEditor({ option }: { option: PlanOption }) {
       </div>
 
       <ItemsEditor rows={rows} onChange={setRows} />
+
+      <Prep text={option.prep} />
 
       {save.error && <p className="text-sm text-red-600">{save.error.message}</p>}
       <Button
