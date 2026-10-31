@@ -20,69 +20,66 @@ function Settings() {
 
   return (
     <Screen title="Impostazioni">
-      <Group title="Aspetto">
-        <Segmented
-          value={theme}
-          options={[
-            { value: 'dark', label: 'Scuro' },
-            { value: 'light', label: 'Chiaro' },
-            { value: 'auto', label: 'Automatico' },
-          ]}
-          onChange={(v) => {
-            setTheme(v)
-            setThemeMode(v)
-          }}
-        />
-        <p className="text-xs text-neutral-500">Automatico segue il tema del telefono.</p>
-      </Group>
+      {/* Fits a phone screen; on very short ones the groups scroll above the bottom bar. */}
+      <div className="no-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto">
+        <Group title="Aspetto">
+          <Segmented
+            value={theme}
+            options={[
+              { value: 'dark', label: 'Scuro' },
+              { value: 'light', label: 'Chiaro' },
+              { value: 'auto', label: 'Sistema' },
+            ]}
+            onChange={(v) => {
+              setTheme(v)
+              setThemeMode(v)
+            }}
+          />
+        </Group>
 
-      <Group title="Allenamento">
-        <Toggle
-          label="Suoni dei timer"
-          hint="Bip negli ultimi secondi di recupero e tenute"
-          on={sound}
-          onChange={(v) => {
-            setSound(v)
-            setMuted(!v)
-          }}
-        />
-        <Toggle
-          label="Vibrazione"
-          hint="A fine recupero, nel 3-2-1, sullo slider della fatica"
-          on={haptics}
-          onChange={(v) => {
-            setHapticsState(v)
-            setHaptics(v)
-          }}
-        />
-      </Group>
+        <Group title="Allenamento">
+          <Toggle
+            label="Suoni dei timer"
+            hint="Ultimi secondi di recupero e tenute"
+            on={sound}
+            onChange={(v) => {
+              setSound(v)
+              setMuted(!v)
+            }}
+          />
+          <Toggle
+            label="Vibrazione"
+            hint="Fine recupero, 3-2-1, slider fatica"
+            on={haptics}
+            onChange={(v) => {
+              setHapticsState(v)
+              setHaptics(v)
+            }}
+          />
+        </Group>
 
-      <Group title="Profilo">
-        <Row to="/profilo/modifica" label="Dati, obiettivo e preferenze" />
-        <Row to="/benvenuto" label="Rifai la configurazione guidata" />
-      </Group>
-
-      <Group title="App">
-        <button
-          type="button"
-          disabled={updating}
-          onClick={() => {
-            setUpdating(true)
-            void forceUpdate()
-          }}
-          className="flex w-full items-center justify-between py-1 text-left text-sm"
-        >
-          <span>
-            <span className="block font-semibold">{updating ? 'Aggiorno…' : 'Aggiorna l’app'}</span>
-            <span className="block text-xs text-neutral-500">Scarica l’ultima versione se vedi ancora quella vecchia</span>
-          </span>
-          <span className="text-neutral-400">↻</span>
-        </button>
-        <p className="text-xs text-neutral-500">
-          Versione del {new Date(__BUILD_TIME__).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })} · Immagini esercizi: Everkinetic (CC
-          BY-SA) e free-exercise-db (pubblico dominio)
-        </p>
-      </Group>
+        <Group title="Altro">
+          <Row to="/profilo/modifica" label="Dati, obiettivo e preferenze" />
+          <Row to="/benvenuto" label="Rifai la configurazione guidata" />
+          <button
+            type="button"
+            disabled={updating}
+            onClick={() => {
+              setUpdating(true)
+              void forceUpdate()
+            }}
+            className="flex w-full items-center justify-between py-1.5 text-left text-sm"
+          >
+            <span>
+              <span className="block font-semibold">{updating ? 'Aggiorno…' : 'Aggiorna l’app'}</span>
+            </span>
+            <span className="text-neutral-400">↻</span>
+          </button>
+          <p className="text-[11px] text-neutral-500">
+            Versione del {new Date(__BUILD_TIME__).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}
+          </p>
+        </Group>
+      </div>
     </Screen>
   )
 }
@@ -101,7 +98,7 @@ async function forceUpdate() {
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="space-y-2.5 rounded-3xl bg-neutral-50 p-4">
+    <div className="space-y-1.5 rounded-3xl bg-neutral-50 px-4 py-3">
       <p className="text-[11px] font-bold tracking-wider text-accent-600 uppercase">{title}</p>
       {children}
     </div>
@@ -115,7 +112,7 @@ function Toggle({ label, hint, on, onChange }: { label: string; hint: string; on
       role="switch"
       aria-checked={on}
       onClick={() => onChange(!on)}
-      className="flex w-full items-center justify-between gap-3 py-1 text-left"
+      className="flex w-full items-center justify-between gap-3 py-0.5 text-left"
     >
       <span className="min-w-0">
         <span className="block text-sm font-semibold">{label}</span>
@@ -134,7 +131,7 @@ function Toggle({ label, hint, on, onChange }: { label: string; hint: string; on
 
 function Row({ to, label }: { to: '/profilo/modifica' | '/benvenuto'; label: string }) {
   return (
-    <Link to={to} className="flex items-center justify-between py-1 text-sm font-semibold">
+    <Link to={to} className="flex items-center justify-between py-1.5 text-sm font-semibold">
       {label}
       <span className="text-neutral-400">›</span>
     </Link>
