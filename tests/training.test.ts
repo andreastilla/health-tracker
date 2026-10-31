@@ -35,6 +35,15 @@ describe('training rules', () => {
     expect(progression('pesi', false, t, []).loadKg).toBeNull()
   })
 
+  test('held positions progress in seconds', () => {
+    const hold = { sets: 3, repsMin: 30, repsMax: 45, targetLoadKg: null }
+    expect(progression('corpo_libero', false, hold, [], true)).toMatchObject({ reps: 45, loadKg: null })
+    expect(progression('corpo_libero', false, { ...hold, repsMin: null, repsMax: null }, [], true).reps).toBe(30)
+    const all45 = [1, 2, 3].map(() => ({ reps: 45, loadKg: null }))
+    expect(progression('corpo_libero', false, hold, all45, true)).toMatchObject({ reps: 50 })
+    expect(progression('corpo_libero', false, hold, [{ reps: 45, loadKg: null }, { reps: 30, loadKg: null }], true).reps).toBe(45)
+  })
+
   test('estimates', () => {
     expect(oneRepMax(100, 5)).toBe(116.7)
     expect(pace(10, 55)).toBe('5:30/km')

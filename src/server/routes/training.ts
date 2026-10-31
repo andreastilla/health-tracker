@@ -50,7 +50,7 @@ const exerciseInput = z.object({
 
 const setInput = z.object({
   exerciseId: z.number().int().positive(),
-  reps: z.number().int().min(0).max(500).nullish(),
+  reps: z.number().int().min(0).max(600).nullish(),
   loadKg: optNum,
   durationMin: optNum,
   distanceKm: optNum,
@@ -140,6 +140,7 @@ function sessionView(id: number) {
               targetLoadKg: target?.targetLoadKg ?? null,
             },
             last?.sets ?? [],
+            exercise.timed,
           )
     return {
       ...item,

@@ -25,9 +25,11 @@ const roundTo = (n: number, step: number) => Math.round(n / step) * step
  * add load (+2.5 kg, or +5% rounded to 2.5 kg on compound lifts); otherwise keep the load and
  * chase reps. Bodyweight: more reps, then a harder variant.
  */
-export function progression(kind: ExerciseKind, compound: boolean, target: Target, last: DoneSet[]): Suggestion {
+export function progression(kind: ExerciseKind, compound: boolean, target: Target, last: DoneSet[], timed = false): Suggestion {
+  if (timed) return holdProgression(target, last)
   const top = target.repsMax ?? target.repsMin
   if (!last.length) {
+    if (kind === 'corpo_libero') return { loadKg: null, reps: top, note: 'Prima volta: fermati 1–2 ripetizioni prima di perdere la tecnica.' }
     return { loadKg: target.targetLoadKg, reps: top, note: 'Prima volta: scegli un carico con cui chiudi tutte le serie con 1–2 ripetizioni di margine.' }
   }
   const sets = target.sets ?? last.length
@@ -43,6 +45,18 @@ export function progression(kind: ExerciseKind, compound: boolean, target: Targe
     return { loadKg: lastLoad + step, reps: target.repsMin ?? top, note: `Tutte le serie a ${top}: +${step} kg.` }
   }
   return { loadKg: lastLoad, reps: top, note: `Stesso carico, punta a ${top} ripetizioni in tutte le serie.` }
+}
+
+// Held positions: `reps` are seconds. All sets at the top of the range → +5 s next time.
+export const DEFAULT_HOLD_SEC = 30
+
+function holdProgression(target: Target, last: DoneSet[]): Suggestion {
+  const top = target.repsMax ?? target.repsMin ?? DEFAULT_HOLD_SEC
+  if (!last.length) return { loadKg: null, reps: top, note: `Prima volta: tieni la posizione fino a ${top} s, fermati se perdi la forma.` }
+  const sets = target.sets ?? last.length
+  if (last.length >= sets && last.every((s) => (s.reps ?? 0) >= top))
+    return { loadKg: null, reps: top + 5, note: `Tutte le serie a ${top} s: oggi prova ${top + 5} s.` }
+  return { loadKg: null, reps: top, note: `Obiettivo: ${top} s in tutte le serie.` }
 }
 
 // Cardio: weekly volume grows at most 10%.

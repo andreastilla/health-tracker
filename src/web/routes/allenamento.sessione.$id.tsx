@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { ExercisePicker } from '@/web/components/ExercisePicker'
 import { Sheet } from '@/web/components/Sheet'
 import { Button, Metric, TextArea } from '@/web/components/ui'
-import { KIND_LABELS, pace } from '@/shared/training'
+import { DEFAULT_HOLD_SEC, KIND_LABELS, pace } from '@/shared/training'
 import { formatDay } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
 import {
@@ -40,17 +40,19 @@ function SessionPage() {
   useFullScreen()
 
   if (isLoading) return <Shell>Caricamento…</Shell>
-  if (error || !data) return <Shell>Sessione non trovata.</Shell>
+  if (error || !data) return <Shell back>Sessione non trovata.</Shell>
   return <Story view={data} />
 }
 
-function Shell({ children }: { children: ReactNode }) {
+function Shell({ back, children }: { back?: boolean; children: ReactNode }) {
   return (
-    <div className="flex h-dvh items-center justify-center bg-white text-sm text-neutral-500">
-      {children}{' '}
-      <Link to="/allenamento" className="ml-2 text-accent-700">
-        Torna a Oggi
-      </Link>
+    <div className="flex h-dvh items-center justify-center gap-2 bg-white text-sm text-neutral-500">
+      {children}
+      {back && (
+        <Link to="/allenamento" className="text-accent-700">
+          Torna a Oggi
+        </Link>
+      )}
     </div>
   )
 }
@@ -244,16 +246,22 @@ function ExerciseCard({
   const done = isDone(item)
   const prev = sets.at(-1)
   // Prefill: today's previous set, else the progression suggestion, else the target.
-  const [reps, setReps] = useState(String(prev?.reps ?? suggestion?.reps ?? target?.repsMax ?? target?.repsMin ?? ''))
+  // Held positions: `reps` is the seconds to hold, from the suggestion (not from the last hold).
+  const timed = exercise.timed && !isCardio
+  const [reps, setReps] = useState(
+    String(timed ? (suggestion?.reps ?? target?.repsMax ?? DEFAULT_HOLD_SEC) : (prev?.reps ?? suggestion?.reps ?? target?.repsMax ?? target?.repsMin ?? '')),
+  )
   const [load, setLoad] = useState(String(prev?.loadKg ?? suggestion?.loadKg ?? target?.targetLoadKg ?? ''))
   const [minutes, setMinutes] = useState(String(target?.durationMin ?? ''))
   const [km, setKm] = useState(String(target?.distanceKm ?? ''))
   const [hr, setHr] = useState('')
 
-  const log = () => {
+  const log = (heldSec?: number) => {
     const json = isCardio
       ? { exerciseId: exercise.id, durationMin: parseDecimal(minutes), distanceKm: parseDecimal(km), avgHr: parseDecimal(hr) }
-      : { exerciseId: exercise.id, reps: parseDecimal(reps), loadKg: parseDecimal(load) }
+      : timed
+        ? { exerciseId: exercise.id, reps: heldSec ?? null, loadKg: null }
+        : { exerciseId: exercise.id, reps: parseDecimal(reps), loadKg: parseDecimal(load) }
     add.mutate(json as Parameters<typeof add.mutate>[0], {
       onSuccess: () => {
         setMore(false)
@@ -297,7 +305,7 @@ function ExerciseCard({
             Ultima volta ({formatDay(last.date)}):{' '}
             {isCardio
               ? last.sets.map((s) => [s.distanceKm && `${s.distanceKm} km`, s.durationMin && `${s.durationMin}′`].filter(Boolean).join(' in ')).join(', ')
-              : last.sets.map((s) => `${s.reps ?? '?'}${s.loadKg ? `×${s.loadKg}` : ''}`).join(' · ')}
+              : last.sets.map((s) => `${s.reps ?? '?'}${timed ? ' s' : s.loadKg ? `×${s.loadKg}` : ''}`).join(' · ')}
           </p>
         )}
         {suggestion && !readOnly && !done && <p className="text-xs text-accent-700">{suggestion.note}</p>}
@@ -317,7 +325,17 @@ function ExerciseCard({
           <Completed sets={sets.length} planned={planned} readOnly={readOnly} />
         ) : null}
 
-        {showInputs && !isCardio && (
+        {showInputs && timed && (
+          <Hold
+            seconds={parseDecimal(reps) ?? DEFAULT_HOLD_SEC}
+            onSeconds={(s) => setReps(String(s))}
+            set={planned && !done ? `Serie ${n} di ${planned}` : `Serie ${n}`}
+            extra={done}
+            pending={add.isPending}
+            onStop={log}
+          />
+        )}
+        {showInputs && !isCardio && !timed && (
           // The one thing to do now, big: which set out of how many.
           <p className="text-center font-display leading-none font-extrabold uppercase">
             <span className="block text-[11px] font-sans font-bold tracking-wider text-neutral-500">{done ? 'Serie extra' : 'Adesso'}</span>
@@ -326,6 +344,7 @@ function ExerciseCard({
           </p>
         )}
         {showInputs &&
+          !timed &&
           (isCardio ? (
             <div className="grid grid-cols-3 gap-2">
               <NumberField label="Minuti" value={minutes} onChange={setMinutes} />
@@ -343,9 +362,11 @@ function ExerciseCard({
         {!readOnly && !rest && (
           <>
             {showInputs ? (
-              <Button className="w-full py-4 text-base" disabled={add.isPending} onClick={log}>
-                {setLabel} ✓
-              </Button>
+              !timed && (
+                <Button className="w-full py-4 text-base" disabled={add.isPending} onClick={() => log()}>
+                  {setLabel} ✓
+                </Button>
+              )
             ) : (
               <Button className="w-full py-4 text-base" onClick={onNext}>
                 {index + 1 < count ? 'Prossimo esercizio →' : 'Chiudi l’allenamento →'}
@@ -413,7 +434,9 @@ function SetTrack({ item, onDelete }: { item: SessionItem; onDelete?: (setId: nu
                 ? [s.durationMin && `${s.durationMin}′`, s.distanceKm && `${s.distanceKm} km`, s.distanceKm && s.durationMin && pace(s.distanceKm, s.durationMin), s.avgHr && `${s.avgHr} bpm`]
                     .filter(Boolean)
                     .join(' · ')
-                : s.reps == null
+                : exercise.timed
+                  ? `${s.reps ?? '?'} s`
+                  : s.reps == null
                   ? `Serie ${i + 1}${s.loadKg ? ` · ${s.loadKg} kg` : ''}`
                   : `${s.reps}${s.loadKg ? ` × ${s.loadKg} kg` : ' rip.'}`}
               {onDelete && <span className="ml-1.5 text-neutral-400">✕</span>}
@@ -476,6 +499,116 @@ function RestTimer({ until, total, next, onDone }: { until: number; total: numbe
           Salta
         </button>
       </div>
+    </div>
+  )
+}
+
+/*
+  Held positions (plank, wall sit): no reps to count. Pick the seconds, tap "Via", a 3-2-1
+  countdown, then the clock runs up past the target (vibrating when it's reached) until "Stop",
+  which logs the seconds actually held.
+*/
+function Hold({
+  seconds,
+  onSeconds,
+  set,
+  extra,
+  pending,
+  onStop,
+}: {
+  seconds: number
+  onSeconds: (s: number) => void
+  set: string
+  extra: boolean
+  pending: boolean
+  onStop: (held: number) => void
+}) {
+  const [phase, setPhase] = useState<'idle' | 'count' | 'hold'>('idle')
+  const [zero, setZero] = useState(0) // when the hold starts (end of the countdown)
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    if (phase === 'idle') return
+    const t = setInterval(() => setNow(Date.now()), 100)
+    return () => clearInterval(t)
+  }, [phase])
+  const countLeft = Math.ceil((zero - now) / 1000)
+  const held = Math.max(0, Math.floor((now - zero) / 1000))
+  const reached = phase === 'hold' && held >= seconds
+
+  useEffect(() => {
+    if (phase !== 'count') return
+    if (countLeft <= 0) {
+      navigator.vibrate?.(300)
+      setPhase('hold')
+    } else navigator.vibrate?.(60)
+  }, [phase, countLeft])
+  useEffect(() => {
+    if (reached) navigator.vibrate?.([200, 100, 200])
+  }, [reached])
+
+  const start = () => {
+    const t = Date.now()
+    setNow(t)
+    setZero(t + 3000)
+    setPhase('count')
+  }
+  const stop = () => {
+    setPhase('idle')
+    onStop(held)
+  }
+
+  if (phase === 'count')
+    return (
+      <div className="space-y-3 text-center">
+        <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">In posizione</p>
+        <p className="font-display text-[8rem] leading-none font-extrabold text-accent-600 tabular-nums">{Math.max(1, countLeft)}</p>
+        <Button variant="secondary" className="w-full" onClick={() => setPhase('idle')}>
+          Annulla
+        </Button>
+      </div>
+    )
+
+  if (phase === 'hold')
+    return (
+      <div className="space-y-3">
+        <div className="text-center">
+          <p className={reached ? 'text-[11px] font-bold tracking-wider text-accent-600 uppercase' : 'text-[11px] font-bold tracking-wider text-neutral-500 uppercase'}>
+            {reached ? 'Obiettivo raggiunto ✓ · fermati quando vuoi' : `Tieni · ${set}`}
+          </p>
+          <p className="font-display leading-none font-extrabold tabular-nums">
+            <span className="text-[7rem]">{held}</span>
+            <span className="text-3xl text-neutral-400">/{seconds} s</span>
+          </p>
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-neutral-200">
+          <div className="h-full bg-accent-600 transition-[width] duration-100" style={{ width: `${Math.min(1, held / Math.max(1, seconds)) * 100}%` }} />
+        </div>
+        <Button className="w-full py-4 text-base" disabled={pending} onClick={stop}>
+          Stop ✓
+        </Button>
+      </div>
+    )
+
+  return (
+    <div className="space-y-3">
+      <div className="text-center">
+        <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">{extra ? 'Serie extra' : set} · tieni per</p>
+        <div className="flex items-center justify-center gap-4">
+          <button type="button" aria-label="5 secondi in meno" className="flex size-11 items-center justify-center rounded-full bg-neutral-200 text-xl font-bold" onClick={() => onSeconds(Math.max(5, seconds - 5))}>
+            −
+          </button>
+          <p className="font-display leading-none font-extrabold tabular-nums">
+            <span className="text-7xl">{seconds}</span>
+            <span className="text-3xl text-neutral-400"> s</span>
+          </p>
+          <button type="button" aria-label="5 secondi in più" className="flex size-11 items-center justify-center rounded-full bg-neutral-200 text-xl font-bold" onClick={() => onSeconds(seconds + 5)}>
+            +
+          </button>
+        </div>
+      </div>
+      <Button className="w-full py-4 text-base" onClick={start}>
+        ▶ Via
+      </Button>
     </div>
   )
 }

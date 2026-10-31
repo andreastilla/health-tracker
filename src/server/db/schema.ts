@@ -248,6 +248,8 @@ export const exercises = sqliteTable(
     kind: text('kind', { enum: EXERCISE_KINDS }).notNull(),
     // Multi-joint lifts progress by +5% instead of a flat +2.5 kg.
     compound: integer('compound', { mode: 'boolean' }).notNull().default(false),
+    // Held positions (plank, wall sit): reps targets and logged reps are SECONDS held.
+    timed: integer('timed', { mode: 'boolean' }).notNull().default(false),
     // Movement pattern (squat, hinge, spinta_orizzontale, corsa…): exercises sharing it are alternatives.
     pattern: text('pattern'),
     muscles: text('muscles', { mode: 'json' }).$type<string[]>().notNull().default([]),

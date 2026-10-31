@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { InferRequestType, InferResponseType } from 'hono/client'
 import { api, unwrap } from './api'
 import { useProfile } from './profile'
-import { equipmentAt, resolveDay, type Place } from '@/shared/training'
+import { DEFAULT_HOLD_SEC, equipmentAt, resolveDay, type Place } from '@/shared/training'
 
 const t = api.training
 
@@ -96,13 +96,20 @@ type Prescribed = {
 }
 
 // Compact prescription used everywhere: "3×8–12 · 60 kg · 90″", "3 serie · 45″", cardio "fondo lento · 20′ · 5 km · Z2".
-export function targetLabel(e: Prescribed & { exercise: { kind: string } }) {
+export function targetLabel(e: Prescribed & { exercise: { kind: string; timed?: boolean } }) {
   if (e.exercise.kind === 'cardio')
     return [e.cardioType, e.durationMin && `${e.durationMin}′`, e.distanceKm && `${e.distanceKm} km`, e.targetPace, e.hrZone && `Z${e.hrZone}`]
       .filter(Boolean)
       .join(' · ')
-  const reps = e.repsMin && e.repsMax && e.repsMin !== e.repsMax ? `${e.repsMin}–${e.repsMax}` : (e.repsMax ?? e.repsMin ?? null)
-  return [reps ? `${e.sets ?? '?'}×${reps}` : `${e.sets ?? '?'} serie`, e.targetLoadKg && `${e.targetLoadKg} kg`, e.targetRpe && `RPE ${e.targetRpe}`, e.restSec && `${e.restSec}″`]
+  const timed = !!e.exercise.timed
+  const reps = e.repsMin && e.repsMax && e.repsMin !== e.repsMax ? `${e.repsMin}–${e.repsMax}` : (e.repsMax ?? e.repsMin ?? (timed ? DEFAULT_HOLD_SEC : null))
+  // Held positions: the range is seconds ("3×30–45 s · rec 45″"), so the rest gets its own word.
+  return [
+    reps ? `${e.sets ?? '?'}×${reps}${timed ? ' s' : ''}` : `${e.sets ?? '?'} serie`,
+    e.targetLoadKg && `${e.targetLoadKg} kg`,
+    e.targetRpe && `RPE ${e.targetRpe}`,
+    e.restSec && `${timed ? 'rec ' : ''}${e.restSec}″`,
+  ]
     .filter(Boolean)
     .join(' · ')
 }

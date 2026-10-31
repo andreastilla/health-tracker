@@ -1,7 +1,7 @@
 import { db } from './db/client'
 import { exercises } from './db/schema'
 
-type Seed = { name: string; pattern: string; kind: 'pesi' | 'corpo_libero' | 'cardio'; compound?: boolean; muscles: string[]; equipment?: string[] }
+type Seed = { name: string; pattern: string; kind: 'pesi' | 'corpo_libero' | 'cardio'; compound?: boolean; timed?: boolean; muscles: string[]; equipment?: string[] }
 
 // Starting catalog. Equipment names match the profile's list so the coach can filter by what is available.
 const SEED: Seed[] = [
@@ -44,8 +44,9 @@ const SEED: Seed[] = [
   { name: 'Affondi', pattern: 'affondo', kind: 'corpo_libero', compound: true, muscles: ['quadricipiti', 'glutei'] },
   { name: 'Squat bulgaro', pattern: 'affondo', kind: 'corpo_libero', compound: true, muscles: ['quadricipiti', 'glutei'] },
   { name: 'Ponte glutei', pattern: 'glutei', kind: 'corpo_libero', muscles: ['glutei', 'femorali'] },
-  { name: 'Plank', pattern: 'core', kind: 'corpo_libero', muscles: ['core'] },
-  { name: 'Plank laterale', pattern: 'core', kind: 'corpo_libero', muscles: ['core'] },
+  { name: 'Plank', pattern: 'core', kind: 'corpo_libero', timed: true, muscles: ['core'] },
+  { name: 'Plank laterale', pattern: 'core', kind: 'corpo_libero', timed: true, muscles: ['core'] },
+  { name: 'Hollow hold', pattern: 'core', kind: 'corpo_libero', timed: true, muscles: ['core'] },
   { name: 'Dead bug', pattern: 'core', kind: 'corpo_libero', muscles: ['core'] },
   { name: 'Mountain climber', pattern: 'core', kind: 'corpo_libero', muscles: ['core', 'spalle'] },
   { name: 'Burpees', pattern: 'condizionamento', kind: 'corpo_libero', compound: true, muscles: ['quadricipiti', 'petto', 'core'] },
@@ -74,6 +75,6 @@ export function seedExercises(userId = 1) {
   for (const e of SEED)
     db.insert(exercises)
       .values({ userId, equipment: [], compound: false, ...e })
-      .onConflictDoUpdate({ target: [exercises.userId, exercises.name], set: { pattern: e.pattern, equipment: e.equipment ?? [] } })
+      .onConflictDoUpdate({ target: [exercises.userId, exercises.name], set: { pattern: e.pattern, equipment: e.equipment ?? [], timed: e.timed ?? false } })
       .run()
 }

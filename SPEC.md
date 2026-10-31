@@ -263,6 +263,7 @@ Il server non apre una seconda sessione se quella di oggi è ancora aperta: "Ini
 - ripetizioni e kg con − / + (kg a passi di 2,5 per i pesi), precompilati da serie precedente → suggerimento → target; un pulsante "Serie 2 di 3 fatta ✓";
 - dopo ogni serie il recupero prende il posto degli input (conto alla rovescia, +15″, Salta, vibrazione);
 - raggiunte le serie previste niente recupero: "Esercizio completato — basta così" e il pulsante principale diventa "Prossimo esercizio →"; "+ Serie extra" resta possibile ma discreto. Il cardio si salva in un colpo (minuti, km, FC).
+- **Esercizi a tenuta** (`exercises.timed`: Plank, Plank laterale, Hollow hold): niente ripetizioni da contare. Si sceglie quanti secondi tenere (−/+ 5 s, precompilati dalla progressione), "▶ Via" fa partire un 3-2-1 e poi il cronometro, che vibra al raggiungimento dell'obiettivo e continua finché non si preme "Stop": si salvano i secondi tenuti davvero. Per questi esercizi `reps_min`/`reps_max` della scheda e `reps` della serie sono **secondi** (fino a 600); progressione: tutte le serie al massimo → +5 s. Etichetta "3×30–45 s · rec 45″".
 - card finale: esercizi fatti, serie, minuti; fatica 1–10 a pulsanti, minuti (vuoto = trascorsi), note, "Termina allenamento"; da qui "+ Esercizio fuori scheda" ed "Elimina". All'apertura si parte dal primo esercizio non ancora completato. Lo schermo resta acceso (Wake Lock) durante la sessione.
 
 Decisioni M7:

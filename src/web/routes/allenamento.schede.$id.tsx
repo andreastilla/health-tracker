@@ -25,7 +25,7 @@ function ExistingProgram({ id }: { id: number }) {
 // Numbers are edited as text and parsed on save.
 const NUMS = ['sets', 'repsMin', 'repsMax', 'targetLoadKg', 'targetRpe', 'restSec', 'durationMin', 'distanceKm', 'hrZone'] as const
 type NumKey = (typeof NUMS)[number]
-type ExRow = { key: number; exerciseId: number; name: string; kind: string; targetPace: string; cardioType: string; notes: string; levels: string } & Record<NumKey, string>
+type ExRow = { key: number; exerciseId: number; name: string; kind: string; timed: boolean; targetPace: string; cardioType: string; notes: string; levels: string } & Record<NumKey, string>
 type DayRow = { key: number; id?: number; name: string; weekday: string; exercises: ExRow[] }
 
 let nextKey = 0
@@ -42,6 +42,7 @@ const toDays = (full?: FullProgram): DayRow[] =>
       exerciseId: e.exerciseId,
       name: e.exercise.name,
       kind: e.exercise.kind,
+      timed: e.exercise.timed,
       targetPace: s(e.targetPace),
       cardioType: s(e.cardioType),
       notes: s(e.notes),
@@ -163,8 +164,8 @@ function ProgramEditor({ full }: { full?: FullProgram }) {
                 ) : (
                   <div className="grid grid-cols-5 gap-2">
                     {num('sets', 'Serie')}
-                    {num('repsMin', 'Rip. min')}
-                    {num('repsMax', 'Rip. max')}
+                    {num('repsMin', e.timed ? 'Sec. min' : 'Rip. min')}
+                    {num('repsMax', e.timed ? 'Sec. max' : 'Rip. max')}
                     {num('targetLoadKg', 'kg')}
                     {num('restSec', 'Rec. s')}
                   </div>
@@ -198,12 +199,13 @@ function ProgramEditor({ full }: { full?: FullProgram }) {
                     exerciseId: ex.id,
                     name: ex.name,
                     kind: ex.kind,
+                    timed: ex.timed,
                     targetPace: '',
                     cardioType: '',
                     notes: '',
                     levels: '1-3',
                     ...(Object.fromEntries(NUMS.map((k) => [k, ''])) as Record<NumKey, string>),
-                    ...(ex.kind === 'cardio' ? { durationMin: '30' } : { sets: '3', repsMin: '8', repsMax: '12', restSec: '90' }),
+                    ...(ex.kind === 'cardio' ? { durationMin: '30' } : ex.timed ? { sets: '3', repsMin: '30', repsMax: '45', restSec: '45' } : { sets: '3', repsMin: '8', repsMax: '12', restSec: '90' }),
                   },
                 ],
               })

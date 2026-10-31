@@ -14,8 +14,9 @@ const optNum = z.number().min(0).nullish()
 export const programExerciseInput = z.object({
   exerciseId: posInt,
   sets: z.number().int().min(1).max(20).nullish(),
-  repsMin: z.number().int().min(1).max(100).nullish(),
-  repsMax: z.number().int().min(1).max(100).nullish(),
+  // Seconds for held positions (exercises.timed), hence the high cap.
+  repsMin: z.number().int().min(1).max(600).nullish(),
+  repsMax: z.number().int().min(1).max(600).nullish(),
   targetLoadKg: optNum,
   targetRpe: z.number().min(1).max(10).nullish(),
   restSec: z.number().int().min(0).max(900).nullish(),
@@ -136,6 +137,7 @@ const exerciseFields = {
   name: exercises.name,
   kind: exercises.kind,
   compound: exercises.compound,
+  timed: exercises.timed,
   pattern: exercises.pattern,
   muscles: exercises.muscles,
   equipment: exercises.equipment,

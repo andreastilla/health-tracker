@@ -1,0 +1,1 @@
+ALTER TABLE `exercises` ADD `timed` integer DEFAULT false NOT NULL;
