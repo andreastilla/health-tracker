@@ -308,28 +308,30 @@ function ExerciseCard({
 
   return (
     <Card>
+      {/* Compact header: every line it saves goes to the photos. */}
       <div>
-        <p className="text-[11px] font-bold tracking-wider text-accent-600 uppercase">
-          Esercizio {index + 1}/{count} · {KIND_LABELS[exercise.kind]}
-        </p>
-        <p className="mt-1 font-display text-4xl leading-[0.95] font-extrabold uppercase">{exercise.name}</p>
-        {(original || (!readOnly && target && alternatives.length > 0)) && (
-          <p className="mt-1 flex items-center gap-2 text-xs">
-            {original && <span className="min-w-0 truncate text-accent-700">al posto di {original.name}</span>}
-            {!readOnly && target && alternatives.length > 0 && (
-              <button type="button" className="shrink-0 rounded-full bg-neutral-100 px-2.5 py-1 font-semibold text-neutral-600" onClick={() => setSwapping(true)}>
-                Cambia
-              </button>
-            )}
+        <div className="flex items-center justify-between gap-2">
+          <p className="truncate text-[11px] font-bold tracking-wider text-accent-600 uppercase">
+            Esercizio {index + 1}/{count} · {KIND_LABELS[exercise.kind]}
           </p>
-        )}
+          {!readOnly && target && alternatives.length > 0 && (
+            <button type="button" className="shrink-0 rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-600" onClick={() => setSwapping(true)}>
+              Cambia
+            </button>
+          )}
+        </div>
+        <p className="mt-0.5 line-clamp-2 font-display text-4xl leading-[0.95] font-extrabold uppercase">{exercise.name}</p>
+        {original && <p className="truncate text-xs text-accent-700">al posto di {original.name}</p>}
       </div>
 
       {missing && <p className="rounded-2xl bg-amber-500/10 px-3 py-2 text-xs text-amber-600">Qui manca l'attrezzatura e non c'è un'alternativa: fallo se puoi, oppure salta.</p>}
 
-      <div className="space-y-1 text-sm">
-        {target && <p className="font-semibold">{targetLabel({ ...target, exercise })}</p>}
-        {target?.notes && <p className="text-xs text-neutral-500">{target.notes}</p>}
+      <div className="space-y-0.5 text-sm">
+        <div className="flex items-center justify-between gap-3">
+          {target && <p className="min-w-0 truncate font-semibold">{targetLabel({ ...target, exercise })}</p>}
+          <SetDots item={item} />
+        </div>
+        {target?.notes && <p className="truncate text-xs text-neutral-500">{target.notes}</p>}
         {last && (
           <p className="truncate text-xs text-neutral-500">
             Ultima volta ({formatDay(last.date)}):{' '}
@@ -338,7 +340,7 @@ function ExerciseCard({
               : last.sets.map((s) => `${s.reps ?? '?'}${timed ? ' s' : s.loadKg ? `×${s.loadKg}` : ''}`).join(' · ')}
           </p>
         )}
-        {suggestion && !readOnly && !done && <p className="text-xs text-accent-700">{suggestion.note}</p>}
+        {suggestion && !readOnly && !done && <p className="line-clamp-2 text-xs text-accent-700">{suggestion.note}</p>}
         {isCardio && !readOnly && cardio.lastWeekKm > 0 && (
           <p className="text-xs text-neutral-500">
             Ultimi 7 giorni {cardio.lastWeekKm} km: resta sotto {cardio.weekCapKm} km questa settimana.
@@ -349,7 +351,7 @@ function ExerciseCard({
       <SetTrack item={item} onDelete={readOnly ? undefined : (setId, i) => ask(`Eliminare la serie ${i + 1}?`).then((ok) => void (ok && remove.mutate(setId)))} />
 
       {/* The movement in photos takes the free room between the info and the inputs. */}
-      {exercise.media ? <ExerciseMedia media={exercise.media} name={exercise.name} className="min-h-24 flex-1" /> : <div className="flex-1" />}
+      {exercise.media ? <ExerciseMedia media={exercise.media} name={exercise.name} className="min-h-32 flex-1" /> : <div className="flex-1" />}
 
       <div className="space-y-3">
         {rest ? (
@@ -367,14 +369,6 @@ function ExerciseCard({
             pending={add.isPending}
             onStop={log}
           />
-        )}
-        {showInputs && !isCardio && !timed && (
-          // The one thing to do now, big: which set out of how many.
-          <p className="text-center font-display leading-none font-extrabold uppercase">
-            <span className="block text-[11px] font-sans font-bold tracking-wider text-neutral-500 [@media(max-height:720px)]:hidden">{done ? 'Serie extra' : 'Adesso'}</span>
-            <span className="text-7xl tabular-nums [@media(max-height:720px)]:text-5xl">{n}</span>
-            {planned && !done && <span className="text-3xl text-neutral-400">/{planned}</span>}
-          </p>
         )}
         {showInputs &&
           !timed &&
@@ -425,58 +419,56 @@ function ExerciseCard({
   )
 }
 
-// Planned sets as dots (filled when done) plus extra ones; each logged set is listed and deletable.
+// Planned sets as dots (filled when done; extra sets in a lighter fill), next to the prescription.
+function SetDots({ item }: { item: SessionItem }) {
+  const planned = item.target?.sets ?? 0
+  const done = item.sets.length
+  if (!planned) return null
+  return (
+    <span className="flex shrink-0 items-center gap-1.5" aria-label={`${Math.min(done, planned)} serie su ${planned}`}>
+      {Array.from({ length: Math.max(planned, done) }, (_, i) => (
+        <span
+          key={i}
+          className={
+            i < done ? (i < planned ? 'size-3 rounded-full bg-accent-600' : 'size-3 rounded-full border-2 border-accent-600 bg-accent-600/40') : 'size-3 rounded-full border-2 border-neutral-300'
+          }
+        />
+      ))}
+      <span className="ml-0.5 text-xs font-semibold text-neutral-500 tabular-nums">
+        {Math.min(done, planned)}/{planned}
+        {done > planned ? ` +${done - planned}` : ''}
+      </span>
+    </span>
+  )
+}
+
+// Each logged set as a chip (tap to delete).
 function SetTrack({ item, onDelete }: { item: SessionItem; onDelete?: (setId: number, i: number) => void }) {
-  const { sets, target, exercise } = item
-  const planned = target?.sets ?? 0
-  const slots = Math.max(planned, sets.length)
-  if (!slots) return null
+  const { sets, exercise } = item
+  if (!sets.length) return null
   const isCardio = exercise.kind === 'cardio'
   return (
-    <div className="space-y-2">
-      {planned > 0 && (
-        <div className="flex items-center gap-1.5">
-          {Array.from({ length: slots }, (_, i) => (
-            <span
-              key={i}
-              className={
-                i < sets.length
-                  ? i < planned
-                    ? 'size-3 rounded-full bg-accent-600'
-                    : 'size-3 rounded-full border-2 border-accent-600 bg-accent-600/40'
-                  : 'size-3 rounded-full border-2 border-neutral-300'
-              }
-            />
-          ))}
-          <span className="ml-1 text-xs font-semibold text-neutral-500">
-            {Math.min(sets.length, planned)}/{planned} serie{sets.length > planned ? ` +${sets.length - planned}` : ''}
-          </span>
-        </div>
-      )}
-      {sets.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {sets.map((s, i) => (
-            <button
-              key={s.id}
-              type="button"
-              disabled={!onDelete}
-              onClick={() => onDelete?.(s.id, i)}
-              className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold tabular-nums"
-            >
-              {isCardio
-                ? [s.durationMin && `${s.durationMin}′`, s.distanceKm && `${s.distanceKm} km`, s.distanceKm && s.durationMin && pace(s.distanceKm, s.durationMin), s.avgHr && `${s.avgHr} bpm`]
-                    .filter(Boolean)
-                    .join(' · ')
-                : exercise.timed
-                  ? `${s.reps ?? '?'} s`
-                  : s.reps == null
-                  ? `Serie ${i + 1}${s.loadKg ? ` · ${s.loadKg} kg` : ''}`
-                  : `${s.reps}${s.loadKg ? ` × ${s.loadKg} kg` : ' rip.'}`}
-              {onDelete && <span className="ml-1.5 text-neutral-400">✕</span>}
-            </button>
-          ))}
-        </div>
-      )}
+    <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1">
+      {sets.map((s, i) => (
+        <button
+          key={s.id}
+          type="button"
+          disabled={!onDelete}
+          onClick={() => onDelete?.(s.id, i)}
+          className="shrink-0 rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold tabular-nums"
+        >
+          {isCardio
+            ? [s.durationMin && `${s.durationMin}′`, s.distanceKm && `${s.distanceKm} km`, s.distanceKm && s.durationMin && pace(s.distanceKm, s.durationMin), s.avgHr && `${s.avgHr} bpm`]
+                .filter(Boolean)
+                .join(' · ')
+            : exercise.timed
+              ? `${s.reps ?? '?'} s`
+              : s.reps == null
+                ? `Serie ${i + 1}${s.loadKg ? ` · ${s.loadKg} kg` : ''}`
+                : `${s.reps}${s.loadKg ? ` × ${s.loadKg} kg` : ' rip.'}`}
+          {onDelete && <span className="ml-1.5 text-neutral-400">✕</span>}
+        </button>
+      ))}
     </div>
   )
 }

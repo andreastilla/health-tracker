@@ -263,7 +263,7 @@ Il server non apre una seconda sessione se quella di oggi è ancora aperta: "Ini
 
 **Sessione in corso — a storie** (schermo intero, senza barre dell'app; ✕ esce e la sessione resta aperta). In alto un segmento per esercizio, riempito dalle serie fatte, più il segmento "Fine"; cronometro della sessione. Una card per esercizio, si scorre di lato o con i pulsanti:
 - nome, "al posto di …" e "Cambia" (alternative in un foglio), prescrizione, ultima volta, suggerimento di progressione;
-- pallini delle serie previste e le serie fatte (tocco = elimina); al centro, grande, la serie da fare ("2/3");
+- pallini delle serie previste accanto alla prescrizione, le serie fatte come pastiglie (tocco = elimina); la testata è compatta ("Cambia" sulla riga del titoletto) perché lo spazio libero va alle foto;
 - ripetizioni e kg con − / + (kg a passi di 2,5 per i pesi), precompilati da serie precedente → suggerimento → target; un pulsante "Serie 2 di 3 fatta ✓";
 - dopo ogni serie il recupero prende il posto degli input (conto alla rovescia, +15″, Salta, vibrazione);
 - raggiunte le serie previste niente recupero: "Esercizio completato — basta così" e il pulsante principale diventa "Prossimo esercizio →"; "+ Serie extra" resta possibile ma discreto. Il cardio si salva in un colpo (minuti, km, FC).
