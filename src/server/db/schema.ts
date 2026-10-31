@@ -235,3 +235,125 @@ export const userProfile = sqliteTable('user_profile', {
 })
 
 export type UserProfile = typeof userProfile.$inferSelect
+
+export const EXERCISE_KINDS = ['pesi', 'corpo_libero', 'cardio'] as const
+
+export const exercises = sqliteTable(
+  'exercises',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    name: text('name').notNull(),
+    kind: text('kind', { enum: EXERCISE_KINDS }).notNull(),
+    // Multi-joint lifts progress by +5% instead of a flat +2.5 kg.
+    compound: integer('compound', { mode: 'boolean' }).notNull().default(false),
+    muscles: text('muscles', { mode: 'json' }).$type<string[]>().notNull().default([]),
+    // Equipment needed (names match the profile's equipment list); empty = none.
+    equipment: text('equipment', { mode: 'json' }).$type<string[]>().notNull().default([]),
+    notes: text('notes'),
+    ...timestamps(),
+  },
+  (t) => [uniqueIndex('exercises_user_name').on(t.userId, t.name)],
+)
+
+export const trainingPrograms = sqliteTable('training_programs', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: userId(),
+  name: text('name').notNull(),
+  goal: text('goal'),
+  weeks: integer('weeks'),
+  notes: text('notes'),
+  source: text('source', { enum: ['manuale', 'ai'] }).notNull().default('manuale'),
+  isActive: integer('is_active', { mode: 'boolean' }).notNull().default(false),
+  ...timestamps(),
+})
+
+export const programDays = sqliteTable(
+  'program_days',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    programId: integer('program_id')
+      .notNull()
+      .references(() => trainingPrograms.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    // Suggested weekday (1 = Monday), not binding.
+    weekday: integer('weekday'),
+    position: integer('position').notNull().default(0),
+  },
+  (t) => [index('program_days_program').on(t.programId)],
+)
+
+export const programExercises = sqliteTable(
+  'program_exercises',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    dayId: integer('day_id')
+      .notNull()
+      .references(() => programDays.id, { onDelete: 'cascade' }),
+    exerciseId: integer('exercise_id')
+      .notNull()
+      .references(() => exercises.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull().default(0),
+    // Strength / bodyweight.
+    sets: integer('sets'),
+    repsMin: integer('reps_min'),
+    repsMax: integer('reps_max'),
+    targetLoadKg: real('target_load_kg'),
+    targetRpe: real('target_rpe'),
+    restSec: integer('rest_sec'),
+    // Cardio.
+    durationMin: real('duration_min'),
+    distanceKm: real('distance_km'),
+    targetPace: text('target_pace'),
+    hrZone: integer('hr_zone'),
+    cardioType: text('cardio_type'),
+    notes: text('notes'),
+  },
+  (t) => [index('program_exercises_day').on(t.dayId)],
+)
+
+export const workoutSessions = sqliteTable(
+  'workout_sessions',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    date: isoDate('date'),
+    programDayId: integer('program_day_id').references(() => programDays.id, { onDelete: 'set null' }),
+    // Day name snapshot: the program can change later.
+    label: text('label').notNull(),
+    durationMin: real('duration_min'),
+    rpe: real('rpe'),
+    notes: text('notes'),
+    // Estimated kcal above resting, set when the session is finished.
+    kcalEst: real('kcal_est'),
+    finishedAt: integer('finished_at', { mode: 'timestamp' }),
+    ...timestamps(),
+  },
+  (t) => [index('workout_sessions_user_date').on(t.userId, t.date)],
+)
+
+export const workoutSets = sqliteTable(
+  'workout_sets',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => workoutSessions.id, { onDelete: 'cascade' }),
+    exerciseId: integer('exercise_id')
+      .notNull()
+      .references(() => exercises.id, { onDelete: 'cascade' }),
+    reps: integer('reps'),
+    loadKg: real('load_kg'),
+    durationMin: real('duration_min'),
+    distanceKm: real('distance_km'),
+    avgHr: integer('avg_hr'),
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
+  },
+  (t) => [index('workout_sets_session').on(t.sessionId), index('workout_sets_exercise').on(t.exerciseId)],
+)
+
+export type Exercise = typeof exercises.$inferSelect
+export type WorkoutSet = typeof workoutSets.$inferSelect

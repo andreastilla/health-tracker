@@ -168,7 +168,7 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 | M4 ✅ | Oggi: diario, consumo opzioni, sgarri, riadattamento, scalo dello stock, pesata | Uso quotidiano |
 | M5 ✅ | Storico settimanale + grafico del peso | Vedo l'aderenza al piano |
 | M6 ✅ | Profilo, obiettivo e fabbisogno calcolato (§9.1) | L'app sa chi sono e cosa voglio |
-| M7 | Allenamento: esercizi, schede, registro sessioni, progressione (§9.2) | Mi alleno con l'app |
+| M7 ✅ | Allenamento: esercizi, schede, registro sessioni, progressione (§9.2) | Mi alleno con l'app |
 | M8 | Coach AI: generazione di piano alimentare e scheda come bozze da approvare (§9.3) | L'AI mi costruisce il piano |
 | M9 | Coach AI: revisione settimanale e chat con il contesto dei miei dati (§9.4) | Il piano si adatta a come va |
 
@@ -224,6 +224,14 @@ Flussi:
 - **Progressione** (calcolata dal codice): doppia progressione per i pesi (tutte le serie al massimo del range → carico +2,5 kg, o +5% sui multiarticolari, alla volta successiva); per il corpo libero più ripetizioni, poi una variante più difficile; per il cardio volume settimanale +10% al massimo.
 - Una sessione registrata rende automaticamente il giorno del diario un giorno di `allenamento`.
 - **Storico**: volume settimanale per gruppo muscolare, record personali, km a settimana e passo medio.
+
+Decisioni M7:
+- Giorno suggerito: quello assegnato al giorno della settimana; altrimenti il successivo all'ultimo giorno fatto (rotazione); altrimenti il primo.
+- Una sessione si crea quando la inizio e le serie si salvano una per una (niente perso se il telefono si blocca). La durata vuota = tempo trascorso dall'inizio.
+- Kcal della sessione stimate con i MET al netto del riposo (pesi 5, corpo libero 4, cardio 8; per la corsa dalla velocità, 6–14). Nei giorni con sessioni concluse la stima **sostituisce** il delta fisso del piano.
+- Eliminare l'unica sessione di un giorno lo riporta a giorno `normale`.
+- Recupero tra le serie: timer con vibrazione, default 90 s se la scheda non lo specifica.
+- Catalogo esercizi precaricato all'avvio (~50, nomi in italiano); l'attrezzatura usa gli stessi nomi del profilo.
 
 ### 9.3 Coach AI: generazione (M8)
 - Provider: **Regolo** (UE, zero data retention), stesso client OpenAI-compatibile della lettura etichette. Modello da scegliere con un benchmark su casi reali (qualità del piano, rispetto dei vincoli, tempi); per la pianificazione il ragionamento può restare attivo, perché non serve una risposta immediata.

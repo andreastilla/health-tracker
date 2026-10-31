@@ -5,8 +5,9 @@ import { and, asc, eq, gte, inArray, lte, sql } from 'drizzle-orm'
 import { db } from '../db/client'
 import { bodyWeights, diaryDays, diaryEntries, products } from '../db/schema'
 import { activePlan, loadPlan } from '../plans'
-import { USER_ID, consume, restore, type Tx } from '../stock'
-import { MEAL_SLOTS, dayTarget, macrosFor, weekdayOf, type DayType } from '../../shared/nutrition'
+import { USER_ID, consume, restore } from '../stock'
+import { targetFor, touchDay } from '../diary'
+import { MEAL_SLOTS, macrosFor, weekdayOf, type DayType } from '../../shared/nutrition'
 
 export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const dateParam = z.object({ date: isoDate })
@@ -31,25 +32,6 @@ const entriesInput = z.object({
 })
 
 const mineEntry = (id: number) => and(eq(diaryEntries.userId, USER_ID), eq(diaryEntries.id, id))
-
-// Create or refresh the day row, snapshotting the active plan's target for history.
-function touchDay(tx: Tx, date: string, dayType?: DayType) {
-  const existing = tx
-    .select()
-    .from(diaryDays)
-    .where(and(eq(diaryDays.userId, USER_ID), eq(diaryDays.date, date)))
-    .get()
-  const type = dayType ?? existing?.dayType ?? 'normale'
-  const plan = activePlan()
-  const kcalTarget = plan ? dayTarget(plan, type) : null
-  tx.insert(diaryDays)
-    .values({ userId: USER_ID, date, dayType: type, kcalTarget })
-    .onConflictDoUpdate({
-      target: [diaryDays.userId, diaryDays.date],
-      set: { dayType: type, kcalTarget, updatedAt: sql`(unixepoch())` },
-    })
-    .run()
-}
 
 const entriesOf = (date: string) =>
   db
@@ -99,7 +81,7 @@ export const diaryRoutes = new Hono()
       totals.map((t) => {
         const day = days.get(t.date)
         const dayType: DayType = day?.dayType ?? 'normale'
-        return { ...t, dayType, kcalTarget: day?.kcalTarget ?? (plan ? dayTarget(plan, dayType) : null) }
+        return { ...t, dayType, kcalTarget: day?.kcalTarget ?? (plan ? targetFor(plan, dayType, t.date) : null) }
       }),
     )
   })
@@ -129,7 +111,7 @@ export const diaryRoutes = new Hono()
       dayType,
       plan,
       target: active
-        ? { kcal: dayTarget(active, dayType), protein: active.proteinTarget, carbs: active.carbsTarget, fat: active.fatTarget }
+        ? { kcal: targetFor(active, dayType, date), protein: active.proteinTarget, carbs: active.carbsTarget, fat: active.fatTarget }
         : null,
       suggestions,
       entries: entriesOf(date),

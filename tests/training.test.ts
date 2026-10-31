@@ -1,0 +1,131 @@
+import { afterEach, describe, expect, test } from 'bun:test'
+import { app } from '@/server/app'
+import { db } from '@/server/db/client'
+import { bodyWeights, diaryDays, exercises, plans, trainingPrograms, workoutSessions } from '@/server/db/schema'
+import { oneRepMax, pace, progression, sessionKcal } from '@/shared/training'
+import { eq } from 'drizzle-orm'
+
+const req = (method: string, path: string, body?: unknown) =>
+  app.request(`/api${path}`, {
+    method,
+    headers: body ? { 'content-type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  })
+const json = async <T,>(r: Response | Promise<Response>) => (await (await r).json()) as T
+
+const exId = (name: string) => db.select().from(exercises).where(eq(exercises.name, name)).get()!.id
+
+afterEach(() => {
+  for (const t of [workoutSessions, trainingPrograms, diaryDays, bodyWeights, plans]) db.delete(t).run()
+})
+
+describe('training rules', () => {
+  const t = { sets: 3, repsMin: 6, repsMax: 10, targetLoadKg: null }
+  test('double progression', () => {
+    const all10 = [1, 2, 3].map(() => ({ reps: 10, loadKg: 60 }))
+    expect(progression('pesi', false, t, all10)).toMatchObject({ loadKg: 62.5, reps: 6 })
+    // Compound: +5% rounded to 2.5 kg, at least 2.5.
+    expect(progression('pesi', true, t, all10.map((s) => ({ ...s, loadKg: 100 })))).toMatchObject({ loadKg: 105 })
+    expect(progression('pesi', true, t, [{ reps: 10, loadKg: 60 }, { reps: 9, loadKg: 60 }, { reps: 8, loadKg: 60 }])).toMatchObject({
+      loadKg: 60,
+      reps: 10,
+    })
+    expect(progression('corpo_libero', true, t, all10.map((s) => ({ ...s, loadKg: null })))).toMatchObject({ loadKg: null, reps: 12 })
+    expect(progression('pesi', false, t, []).loadKg).toBeNull()
+  })
+
+  test('estimates', () => {
+    expect(oneRepMax(100, 5)).toBe(116.7)
+    expect(pace(10, 55)).toBe('5:30/km')
+    expect(sessionKcal('pesi', 60, 80)).toBe(320)
+    // 10 km/h → MET 16 clamped to 14.
+    expect(sessionKcal('cardio', 60, 80, 10)).toBe(1040)
+  })
+})
+
+describe('training API', () => {
+  test('seed catalog is there and searchable', async () => {
+    const list = await json<{ name: string }[]>(req('GET', '/training/exercises?q=squat'))
+    expect(list.map((e) => e.name)).toContain('Squat con bilanciere')
+    expect((await req('POST', '/training/exercises', { name: 'Squat con bilanciere', kind: 'pesi' })).status).toBe(409)
+  })
+
+  test('program CRUD keeps day ids on edit; rotation suggests the next day', async () => {
+    const squat = exId('Squat con bilanciere')
+    const bench = exId('Panca piana con bilanciere')
+    const prog = await json<{ id: number; isActive: boolean }>(
+      req('POST', '/training/programs', {
+        name: 'Full body',
+        days: [
+          { name: 'A', exercises: [{ exerciseId: squat, sets: 3, repsMin: 6, repsMax: 10 }] },
+          { name: 'B', exercises: [{ exerciseId: bench, sets: 3, repsMin: 6, repsMax: 10 }] },
+        ],
+      }),
+    )
+    expect(prog.isActive).toBe(true)
+    type Full = { days: { id: number; name: string; exercises: { exerciseId: number }[] }[] }
+    const full = await json<Full>(req('GET', `/training/programs/${prog.id}`))
+    const [a, b] = full.days
+
+    const edited = await json<Full>(
+      req('PUT', `/training/programs/${prog.id}`, {
+        name: 'Full body',
+        days: [
+          { id: a!.id, name: 'A2', exercises: [{ exerciseId: squat, sets: 4, repsMin: 5, repsMax: 8 }] },
+          { id: b!.id, name: 'B', exercises: [] },
+        ],
+      }),
+    )
+    expect(edited.days.map((d) => d.id)).toEqual([a!.id, b!.id])
+    expect(edited.days[0]!.name).toBe('A2')
+
+    // 2026-10-27 is a Tuesday; no weekdays set → first day, then rotation after a session on A.
+    type Today = { suggestedDayId: number }
+    expect((await json<Today>(req('GET', '/training/today/2026-10-27'))).suggestedDayId).toBe(a!.id)
+    await req('POST', '/training/sessions', { date: '2026-10-27', programDayId: a!.id })
+    expect((await json<Today>(req('GET', '/training/today/2026-10-29'))).suggestedDayId).toBe(b!.id)
+  })
+
+  test('session: sets, last time + suggestion, finish estimates kcal and marks a training day', async () => {
+    db.insert(bodyWeights).values({ date: '2026-10-20', weightKg: 80 }).run()
+    await req('POST', '/plans', { name: 'P', kcalTarget: 2000, trainingKcalDelta: 200 })
+    const squat = exId('Squat con bilanciere')
+    const prog = await json<{ id: number }>(
+      req('POST', '/training/programs', { name: 'P', days: [{ name: 'Gambe', exercises: [{ exerciseId: squat, sets: 2, repsMin: 5, repsMax: 8 }] }] }),
+    )
+    const dayId = (await json<{ days: { id: number }[] }>(req('GET', `/training/programs/${prog.id}`))).days[0]!.id
+
+    const s1 = await json<{ id: number }>(req('POST', '/training/sessions', { date: '2026-10-26', programDayId: dayId }))
+    for (const reps of [8, 8]) await req('POST', `/training/sessions/${s1.id}/sets`, { exerciseId: squat, reps, loadKg: 100 })
+
+    // Before finishing: training day with the plan's fixed delta.
+    type Day = { dayType: string; target: { kcal: number } }
+    expect(await json<Day>(req('GET', '/diary/day/2026-10-26'))).toMatchObject({ dayType: 'allenamento', target: { kcal: 2200 } })
+
+    const done = await json<{ kcalEst: number }>(req('POST', `/training/sessions/${s1.id}/finish`, { durationMin: 45, rpe: 8 }))
+    expect(done.kcalEst).toBe(240)
+    // The estimate replaces the fixed delta.
+    expect((await json<Day>(req('GET', '/diary/day/2026-10-26'))).target.kcal).toBe(2240)
+
+    const s2 = await json<{ id: number }>(req('POST', '/training/sessions', { date: '2026-10-29', programDayId: dayId }))
+    type View = { items: { exercise: { name: string }; last: { date: string } | null; suggestion: { loadKg: number } | null }[] }
+    const view = await json<View>(req('GET', `/training/sessions/${s2.id}`))
+    expect(view.items[0]).toMatchObject({ exercise: { name: 'Squat con bilanciere' }, last: { date: '2026-10-26' }, suggestion: { loadKg: 105 } })
+
+    const stats = await json<{ sessions: number; setsPerMuscle: Record<string, number>; tonnage: number; records: { e1rm: number }[] }>(
+      req('GET', '/training/stats?from=2026-10-26&to=2026-11-01'),
+    )
+    expect(stats).toMatchObject({ sessions: 1, tonnage: 1600, setsPerMuscle: { quadricipiti: 2, glutei: 2, core: 2 } })
+    expect(stats.records[0]!.e1rm).toBe(126.7)
+
+    // Deleting the only session of a day turns it back into a normal day.
+    await req('DELETE', `/training/sessions/${s2.id}`)
+    expect((await json<Day>(req('GET', '/diary/day/2026-10-29'))).dayType).toBe('normale')
+  })
+
+  test('validation', async () => {
+    expect((await req('POST', '/training/programs', { name: 'X', days: [] })).status).toBe(400)
+    expect((await req('POST', '/training/programs', { name: 'X', days: [{ name: 'A', exercises: [{ exerciseId: 999999 }] }] })).status).toBe(400)
+    expect((await req('POST', '/training/sessions', { date: '2026-10-26', programDayId: 999999 })).status).toBe(404)
+  })
+})

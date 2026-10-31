@@ -1,0 +1,103 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { InferRequestType, InferResponseType } from 'hono/client'
+import { api, unwrap } from './api'
+
+const t = api.training
+
+export type Exercise = InferResponseType<typeof t.exercises.$get, 200>[number]
+export type ProgramSummary = InferResponseType<typeof t.programs.$get, 200>[number]
+export type FullProgram = InferResponseType<(typeof t.programs)[':id']['$get'], 200>
+export type ProgramDay = FullProgram['days'][number]
+export type ProgramInput = InferRequestType<typeof t.programs.$post>['json']
+export type TrainingToday = InferResponseType<(typeof t.today)[':date']['$get'], 200>
+export type SessionView = InferResponseType<(typeof t.sessions)[':id']['$get'], 200>
+export type SessionItem = SessionView['items'][number]
+export type SetInput = InferRequestType<(typeof t.sessions)[':id']['sets']['$post']>['json']
+export type TrainingStats = InferResponseType<typeof t.stats.$get, 200>
+
+const id = (n: number) => ({ param: { id: String(n) } })
+
+export const useExercises = (q: string) =>
+  useQuery({
+    queryKey: ['training', 'exercises', q],
+    queryFn: async () => unwrap(await t.exercises.$get({ query: { q } })),
+    placeholderData: (prev) => prev,
+  })
+
+export const usePrograms = () => useQuery({ queryKey: ['training', 'programs'], queryFn: async () => unwrap(await t.programs.$get()) })
+
+export const useProgram = (programId: number) =>
+  useQuery({ queryKey: ['training', 'program', programId], queryFn: async () => unwrap(await t.programs[':id'].$get(id(programId))) })
+
+export const useTrainingToday = (date: string) =>
+  useQuery({ queryKey: ['training', 'today', date], queryFn: async () => unwrap(await t.today[':date'].$get({ param: { date } })) })
+
+export const useSession = (sessionId: number) =>
+  useQuery({ queryKey: ['training', 'session', sessionId], queryFn: async () => unwrap(await t.sessions[':id'].$get(id(sessionId))) })
+
+export const useTrainingStats = (from: string, to: string) =>
+  useQuery({
+    queryKey: ['training', 'stats', from, to],
+    queryFn: async () => unwrap(await t.stats.$get({ query: { from, to } })),
+    placeholderData: (prev) => prev,
+  })
+
+// Training changes move the diary (day type, target) too.
+function useTrainingMutation<V, R>(fn: (v: V) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => Promise.all(['training', 'day', 'history'].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
+  })
+}
+
+export const useCreateExercise = () =>
+  useTrainingMutation(async (json: InferRequestType<typeof t.exercises.$post>['json']) => unwrap(await t.exercises.$post({ json })))
+
+export const useSaveProgram = (programId?: number) =>
+  useTrainingMutation(async (json: ProgramInput) =>
+    programId ? unwrap(await t.programs[':id'].$put({ ...id(programId), json })) : unwrap(await t.programs.$post({ json })),
+  )
+
+export const useActivateProgram = () => useTrainingMutation(async (programId: number) => unwrap(await t.programs[':id'].activate.$post(id(programId))))
+
+export const useDeleteProgram = () => useTrainingMutation(async (programId: number) => unwrap(await t.programs[':id'].$delete(id(programId))))
+
+export const useStartSession = () =>
+  useTrainingMutation(async (json: InferRequestType<typeof t.sessions.$post>['json']) => unwrap(await t.sessions.$post({ json })))
+
+export const useAddSet = (sessionId: number) =>
+  useTrainingMutation(async (json: SetInput) => unwrap(await t.sessions[':id'].sets.$post({ ...id(sessionId), json })))
+
+export const useDeleteSet = () => useTrainingMutation(async (setId: number) => unwrap(await t.sets[':id'].$delete(id(setId))))
+
+export const useFinishSession = (sessionId: number) =>
+  useTrainingMutation(async (json: InferRequestType<(typeof t.sessions)[':id']['finish']['$post']>['json']) =>
+    unwrap(await t.sessions[':id'].finish.$post({ ...id(sessionId), json })),
+  )
+
+export const useDeleteSession = () => useTrainingMutation(async (sessionId: number) => unwrap(await t.sessions[':id'].$delete(id(sessionId))))
+
+// "3×6–10 @ 60 kg · rec 90 s" / "30 min · 5 km · 6:00/km · Z2"
+export function targetLabel(e: Partial<ProgramDay['exercises'][number]> & { exercise: { kind: string } }) {
+  if (e.exercise.kind === 'cardio') {
+    return [
+      e.cardioType,
+      e.durationMin && `${e.durationMin} min`,
+      e.distanceKm && `${e.distanceKm} km`,
+      e.targetPace,
+      e.hrZone && `Z${e.hrZone}`,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
+  const reps = e.repsMin && e.repsMax && e.repsMin !== e.repsMax ? `${e.repsMin}–${e.repsMax}` : (e.repsMax ?? e.repsMin ?? '?')
+  return [
+    `${e.sets ?? '?'}×${reps}`,
+    e.targetLoadKg ? `@ ${e.targetLoadKg} kg` : null,
+    e.targetRpe ? `RPE ${e.targetRpe}` : null,
+    e.restSec ? `rec ${e.restSec} s` : null,
+  ]
+    .filter(Boolean)
+    .join(' ')
+}

@@ -1,0 +1,212 @@
+import { z } from 'zod'
+import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm'
+import { db } from './db/client'
+import { exercises, programDays, programExercises, trainingPrograms, workoutSessions, workoutSets } from './db/schema'
+import type { Tx } from './stock'
+import { weekdayOf } from '../shared/nutrition'
+
+export const USER_ID = 1
+
+const posInt = z.number().int().positive()
+const optNum = z.number().min(0).nullish()
+
+export const programExerciseInput = z.object({
+  exerciseId: posInt,
+  sets: z.number().int().min(1).max(20).nullish(),
+  repsMin: z.number().int().min(1).max(100).nullish(),
+  repsMax: z.number().int().min(1).max(100).nullish(),
+  targetLoadKg: optNum,
+  targetRpe: z.number().min(1).max(10).nullish(),
+  restSec: z.number().int().min(0).max(900).nullish(),
+  durationMin: optNum,
+  distanceKm: optNum,
+  targetPace: z.string().trim().max(20).nullish(),
+  hrZone: z.number().int().min(1).max(5).nullish(),
+  cardioType: z.string().trim().max(60).nullish(),
+  notes: z.string().trim().max(500).nullish(),
+})
+
+export const programInput = z.object({
+  name: z.string().trim().min(1),
+  goal: z.string().trim().max(200).nullish(),
+  weeks: z.number().int().min(1).max(52).nullish(),
+  notes: z.string().trim().max(2000).nullish(),
+  days: z
+    .array(
+      z.object({
+        // Present when editing an existing day: keeps the link from past sessions.
+        id: posInt.nullish(),
+        name: z.string().trim().min(1),
+        weekday: z.number().int().min(1).max(7).nullish(),
+        exercises: z.array(programExerciseInput),
+      }),
+    )
+    .min(1),
+})
+
+export type ProgramInput = z.infer<typeof programInput>
+
+export const missingExercises = (ids: number[]) => {
+  const wanted = [...new Set(ids)]
+  if (!wanted.length) return false
+  const found = db
+    .select({ id: exercises.id })
+    .from(exercises)
+    .where(and(eq(exercises.userId, USER_ID), inArray(exercises.id, wanted)))
+    .all()
+  return found.length !== wanted.length
+}
+
+// Write days and their exercises. Days keep their id when given one; missing days are removed.
+export function writeDays(tx: Tx, programId: number, days: ProgramInput['days']) {
+  const existing = new Set(
+    tx
+      .select({ id: programDays.id })
+      .from(programDays)
+      .where(eq(programDays.programId, programId))
+      .all()
+      .map((d) => d.id),
+  )
+  const kept = days.flatMap((d) => (d.id && existing.has(d.id) ? [d.id] : []))
+  const gone = [...existing].filter((id) => !kept.includes(id))
+  if (gone.length) tx.delete(programDays).where(inArray(programDays.id, gone)).run()
+
+  days.forEach((d, position) => {
+    const values = { name: d.name, weekday: d.weekday ?? null, position }
+    let dayId: number
+    if (d.id && existing.has(d.id)) {
+      dayId = d.id
+      tx.update(programDays).set(values).where(eq(programDays.id, dayId)).run()
+      tx.delete(programExercises).where(eq(programExercises.dayId, dayId)).run()
+    } else {
+      dayId = tx.insert(programDays).values({ ...values, userId: USER_ID, programId }).returning().get().id
+    }
+    if (d.exercises.length)
+      tx.insert(programExercises)
+        .values(d.exercises.map((e, i) => ({ ...e, userId: USER_ID, dayId, position: i })))
+        .run()
+  })
+}
+
+export function createProgram(input: ProgramInput, source: 'manuale' | 'ai' = 'manuale', activate?: boolean) {
+  return db.transaction((tx) => {
+    const hasActive = tx
+      .select({ id: trainingPrograms.id })
+      .from(trainingPrograms)
+      .where(and(eq(trainingPrograms.userId, USER_ID), eq(trainingPrograms.isActive, true)))
+      .get()
+    const makeActive = activate ?? !hasActive
+    if (makeActive) tx.update(trainingPrograms).set({ isActive: false }).where(eq(trainingPrograms.userId, USER_ID)).run()
+    const { days, ...rest } = input
+    const row = tx
+      .insert(trainingPrograms)
+      .values({ ...rest, userId: USER_ID, source, isActive: makeActive })
+      .returning()
+      .get()
+    writeDays(tx, row.id, days)
+    return row
+  })
+}
+
+export const activeProgramId = () =>
+  db
+    .select({ id: trainingPrograms.id })
+    .from(trainingPrograms)
+    .where(and(eq(trainingPrograms.userId, USER_ID), eq(trainingPrograms.isActive, true)))
+    .get()?.id ?? null
+
+const exerciseFields = {
+  name: exercises.name,
+  kind: exercises.kind,
+  compound: exercises.compound,
+  muscles: exercises.muscles,
+  equipment: exercises.equipment,
+}
+
+// A program with ordered days and exercises (joined with the exercise catalog).
+export function loadProgram(programId: number) {
+  const program = db
+    .select()
+    .from(trainingPrograms)
+    .where(and(eq(trainingPrograms.userId, USER_ID), eq(trainingPrograms.id, programId)))
+    .get()
+  if (!program) return null
+  const days = db.select().from(programDays).where(eq(programDays.programId, programId)).orderBy(asc(programDays.position)).all()
+  const items = days.length
+    ? db
+        .select({ item: programExercises, exercise: exerciseFields })
+        .from(programExercises)
+        .innerJoin(exercises, eq(exercises.id, programExercises.exerciseId))
+        .where(
+          inArray(
+            programExercises.dayId,
+            days.map((d) => d.id),
+          ),
+        )
+        .orderBy(asc(programExercises.position))
+        .all()
+    : []
+  return {
+    program,
+    days: days.map((d) => ({
+      id: d.id,
+      name: d.name,
+      weekday: d.weekday,
+      exercises: items.filter((i) => i.item.dayId === d.id).map((i) => ({ ...i.item, exercise: i.exercise })),
+    })),
+  }
+}
+
+export type LoadedProgram = NonNullable<ReturnType<typeof loadProgram>>
+
+/**
+ * Which day of the program to do on `date`: the one planned for that weekday, otherwise
+ * the one after the last day trained (rotation), otherwise the first.
+ */
+export function suggestedDay(full: LoadedProgram, date: string) {
+  if (!full.days.length) return null
+  const byWeekday = full.days.find((d) => d.weekday === weekdayOf(date))
+  if (byWeekday) return byWeekday
+  const last = db
+    .select({ dayId: workoutSessions.programDayId })
+    .from(workoutSessions)
+    .where(
+      and(
+        eq(workoutSessions.userId, USER_ID),
+        inArray(
+          workoutSessions.programDayId,
+          full.days.map((d) => d.id),
+        ),
+        sql`${workoutSessions.date} < ${date}`,
+      ),
+    )
+    .orderBy(desc(workoutSessions.date), desc(workoutSessions.id))
+    .get()
+  const idx = last ? full.days.findIndex((d) => d.id === last.dayId) : -1
+  return full.days[(idx + 1) % full.days.length] ?? full.days[0]!
+}
+
+// Sets of the most recent other session that included this exercise.
+export function lastPerformance(exerciseId: number, excludeSessionId?: number) {
+  const session = db
+    .select({ id: workoutSessions.id, date: workoutSessions.date })
+    .from(workoutSets)
+    .innerJoin(workoutSessions, eq(workoutSessions.id, workoutSets.sessionId))
+    .where(
+      and(
+        eq(workoutSets.userId, USER_ID),
+        eq(workoutSets.exerciseId, exerciseId),
+        excludeSessionId ? ne(workoutSessions.id, excludeSessionId) : undefined,
+      ),
+    )
+    .orderBy(desc(workoutSessions.date), desc(workoutSessions.id))
+    .get()
+  if (!session) return null
+  const sets = db
+    .select()
+    .from(workoutSets)
+    .where(and(eq(workoutSets.sessionId, session.id), eq(workoutSets.exerciseId, exerciseId)))
+    .orderBy(asc(workoutSets.id))
+    .all()
+  return { date: session.date, sets }
+}

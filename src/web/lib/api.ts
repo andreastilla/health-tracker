@@ -8,6 +8,8 @@ const ERRORS: Record<string, string> = {
   label_reader_disabled: 'Lettura etichetta non configurata (manca REGOLO_API_KEY)',
   image_too_large: 'Immagine troppo grande',
   not_found: 'Non trovato',
+  exercise_exists: 'Esiste già un esercizio con questo nome',
+  exercise_not_found: 'Esercizio non trovato',
   profile_incomplete: 'Completa il profilo e registra almeno una pesata',
 }
 

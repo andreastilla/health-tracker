@@ -3,6 +3,7 @@ import { Link, Outlet, createRootRoute } from '@tanstack/react-router'
 const nav = [
   { to: '/', label: 'Oggi' },
   { to: '/piano', label: 'Piano' },
+  { to: '/allenamento', label: 'Allena' },
   { to: '/inventario', label: 'Frigo' },
   { to: '/storico', label: 'Storico' },
   { to: '/profilo', label: 'Profilo' },
@@ -15,7 +16,7 @@ export const Route = createRootRoute({
         <Outlet />
       </main>
       <nav className="fixed inset-x-0 bottom-0 border-t border-neutral-200 bg-white pb-[env(safe-area-inset-bottom)]">
-        <ul className="mx-auto grid max-w-xl grid-cols-5 text-center text-sm">
+        <ul className="mx-auto grid max-w-xl grid-cols-6 text-center text-[13px]">
           {nav.map((item) => (
             <li key={item.to}>
               <Link

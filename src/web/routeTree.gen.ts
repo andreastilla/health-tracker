@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProfiloRouteImport } from './routes/profilo'
 import { Route as ScannerRouteImport } from './routes/scanner'
 import { Route as StoricoRouteImport } from './routes/storico'
+import { Route as AllenamentoIndexRouteImport } from './routes/allenamento.index'
 import { Route as CatalogoIndexRouteImport } from './routes/catalogo.index'
 import { Route as CatalogoIdRouteImport } from './routes/catalogo.$id'
 import { Route as CatalogoNuovoRouteImport } from './routes/catalogo.nuovo'
@@ -20,6 +21,9 @@ import { Route as InventarioIndexRouteImport } from './routes/inventario.index'
 import { Route as InventarioProductIdRouteImport } from './routes/inventario.$productId'
 import { Route as PianoIndexRouteImport } from './routes/piano.index'
 import { Route as PianoSettimanaRouteImport } from './routes/piano.settimana'
+import { Route as AllenamentoSchedeIndexRouteImport } from './routes/allenamento.schede.index'
+import { Route as AllenamentoSchedeIdRouteImport } from './routes/allenamento.schede.$id'
+import { Route as AllenamentoSessioneIdRouteImport } from './routes/allenamento.sessione.$id'
 import { Route as PianoPlanIdOpzioniOptionIdRouteImport } from './routes/piano.$planId.opzioni.$optionId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -40,6 +44,11 @@ const ScannerRoute = ScannerRouteImport.update({
 const StoricoRoute = StoricoRouteImport.update({
   id: '/storico',
   path: '/storico',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AllenamentoIndexRoute = AllenamentoIndexRouteImport.update({
+  id: '/allenamento/',
+  path: '/allenamento/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CatalogoIndexRoute = CatalogoIndexRouteImport.update({
@@ -77,6 +86,21 @@ const PianoSettimanaRoute = PianoSettimanaRouteImport.update({
   path: '/piano/settimana',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AllenamentoSchedeIndexRoute = AllenamentoSchedeIndexRouteImport.update({
+  id: '/allenamento/schede/',
+  path: '/allenamento/schede/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AllenamentoSchedeIdRoute = AllenamentoSchedeIdRouteImport.update({
+  id: '/allenamento/schede/$id',
+  path: '/allenamento/schede/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AllenamentoSessioneIdRoute = AllenamentoSessioneIdRouteImport.update({
+  id: '/allenamento/sessione/$id',
+  path: '/allenamento/sessione/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PianoPlanIdOpzioniOptionIdRoute =
   PianoPlanIdOpzioniOptionIdRouteImport.update({
     id: '/piano/$planId/opzioni/$optionId',
@@ -93,9 +117,13 @@ export interface FileRoutesByFullPath {
   '/catalogo/nuovo': typeof CatalogoNuovoRoute
   '/inventario/$productId': typeof InventarioProductIdRoute
   '/piano/settimana': typeof PianoSettimanaRoute
+  '/allenamento/': typeof AllenamentoIndexRoute
   '/catalogo/': typeof CatalogoIndexRoute
   '/inventario/': typeof InventarioIndexRoute
   '/piano/': typeof PianoIndexRoute
+  '/allenamento/schede/$id': typeof AllenamentoSchedeIdRoute
+  '/allenamento/sessione/$id': typeof AllenamentoSessioneIdRoute
+  '/allenamento/schede/': typeof AllenamentoSchedeIndexRoute
   '/piano/$planId/opzioni/$optionId': typeof PianoPlanIdOpzioniOptionIdRoute
 }
 export interface FileRoutesByTo {
@@ -107,9 +135,13 @@ export interface FileRoutesByTo {
   '/catalogo/nuovo': typeof CatalogoNuovoRoute
   '/inventario/$productId': typeof InventarioProductIdRoute
   '/piano/settimana': typeof PianoSettimanaRoute
+  '/allenamento': typeof AllenamentoIndexRoute
   '/catalogo': typeof CatalogoIndexRoute
   '/inventario': typeof InventarioIndexRoute
   '/piano': typeof PianoIndexRoute
+  '/allenamento/schede/$id': typeof AllenamentoSchedeIdRoute
+  '/allenamento/sessione/$id': typeof AllenamentoSessioneIdRoute
+  '/allenamento/schede': typeof AllenamentoSchedeIndexRoute
   '/piano/$planId/opzioni/$optionId': typeof PianoPlanIdOpzioniOptionIdRoute
 }
 export interface FileRoutesById {
@@ -122,9 +154,13 @@ export interface FileRoutesById {
   '/catalogo/nuovo': typeof CatalogoNuovoRoute
   '/inventario/$productId': typeof InventarioProductIdRoute
   '/piano/settimana': typeof PianoSettimanaRoute
+  '/allenamento/': typeof AllenamentoIndexRoute
   '/catalogo/': typeof CatalogoIndexRoute
   '/inventario/': typeof InventarioIndexRoute
   '/piano/': typeof PianoIndexRoute
+  '/allenamento/schede/$id': typeof AllenamentoSchedeIdRoute
+  '/allenamento/sessione/$id': typeof AllenamentoSessioneIdRoute
+  '/allenamento/schede/': typeof AllenamentoSchedeIndexRoute
   '/piano/$planId/opzioni/$optionId': typeof PianoPlanIdOpzioniOptionIdRoute
 }
 export interface FileRouteTypes {
@@ -138,9 +174,13 @@ export interface FileRouteTypes {
     | '/catalogo/nuovo'
     | '/inventario/$productId'
     | '/piano/settimana'
+    | '/allenamento/'
     | '/catalogo/'
     | '/inventario/'
     | '/piano/'
+    | '/allenamento/schede/$id'
+    | '/allenamento/sessione/$id'
+    | '/allenamento/schede/'
     | '/piano/$planId/opzioni/$optionId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -152,9 +192,13 @@ export interface FileRouteTypes {
     | '/catalogo/nuovo'
     | '/inventario/$productId'
     | '/piano/settimana'
+    | '/allenamento'
     | '/catalogo'
     | '/inventario'
     | '/piano'
+    | '/allenamento/schede/$id'
+    | '/allenamento/sessione/$id'
+    | '/allenamento/schede'
     | '/piano/$planId/opzioni/$optionId'
   id:
     | '__root__'
@@ -166,9 +210,13 @@ export interface FileRouteTypes {
     | '/catalogo/nuovo'
     | '/inventario/$productId'
     | '/piano/settimana'
+    | '/allenamento/'
     | '/catalogo/'
     | '/inventario/'
     | '/piano/'
+    | '/allenamento/schede/$id'
+    | '/allenamento/sessione/$id'
+    | '/allenamento/schede/'
     | '/piano/$planId/opzioni/$optionId'
   fileRoutesById: FileRoutesById
 }
@@ -181,9 +229,13 @@ export interface RootRouteChildren {
   CatalogoNuovoRoute: typeof CatalogoNuovoRoute
   InventarioProductIdRoute: typeof InventarioProductIdRoute
   PianoSettimanaRoute: typeof PianoSettimanaRoute
+  AllenamentoIndexRoute: typeof AllenamentoIndexRoute
   CatalogoIndexRoute: typeof CatalogoIndexRoute
   InventarioIndexRoute: typeof InventarioIndexRoute
   PianoIndexRoute: typeof PianoIndexRoute
+  AllenamentoSchedeIdRoute: typeof AllenamentoSchedeIdRoute
+  AllenamentoSessioneIdRoute: typeof AllenamentoSessioneIdRoute
+  AllenamentoSchedeIndexRoute: typeof AllenamentoSchedeIndexRoute
   PianoPlanIdOpzioniOptionIdRoute: typeof PianoPlanIdOpzioniOptionIdRoute
 }
 
@@ -215,6 +267,13 @@ declare module '@tanstack/react-router' {
       path: '/storico'
       fullPath: '/storico'
       preLoaderRoute: typeof StoricoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/allenamento/': {
+      id: '/allenamento/'
+      path: '/allenamento'
+      fullPath: '/allenamento/'
+      preLoaderRoute: typeof AllenamentoIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/catalogo/': {
@@ -266,6 +325,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PianoSettimanaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/allenamento/schede/': {
+      id: '/allenamento/schede/'
+      path: '/allenamento/schede'
+      fullPath: '/allenamento/schede/'
+      preLoaderRoute: typeof AllenamentoSchedeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/allenamento/schede/$id': {
+      id: '/allenamento/schede/$id'
+      path: '/allenamento/schede/$id'
+      fullPath: '/allenamento/schede/$id'
+      preLoaderRoute: typeof AllenamentoSchedeIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/allenamento/sessione/$id': {
+      id: '/allenamento/sessione/$id'
+      path: '/allenamento/sessione/$id'
+      fullPath: '/allenamento/sessione/$id'
+      preLoaderRoute: typeof AllenamentoSessioneIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/piano/$planId/opzioni/$optionId': {
       id: '/piano/$planId/opzioni/$optionId'
       path: '/piano/$planId/opzioni/$optionId'
@@ -285,9 +365,13 @@ const rootRouteChildren: RootRouteChildren = {
   CatalogoNuovoRoute: CatalogoNuovoRoute,
   InventarioProductIdRoute: InventarioProductIdRoute,
   PianoSettimanaRoute: PianoSettimanaRoute,
+  AllenamentoIndexRoute: AllenamentoIndexRoute,
   CatalogoIndexRoute: CatalogoIndexRoute,
   InventarioIndexRoute: InventarioIndexRoute,
   PianoIndexRoute: PianoIndexRoute,
+  AllenamentoSchedeIdRoute: AllenamentoSchedeIdRoute,
+  AllenamentoSessioneIdRoute: AllenamentoSessioneIdRoute,
+  AllenamentoSchedeIndexRoute: AllenamentoSchedeIndexRoute,
   PianoPlanIdOpzioniOptionIdRoute: PianoPlanIdOpzioniOptionIdRoute,
 }
 export const routeTree = rootRouteImport
