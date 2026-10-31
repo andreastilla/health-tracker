@@ -29,8 +29,9 @@ export function EquipmentByPlaceInput({
 function PlaceEquipment({ place, value, onChange }: { place: 'casa' | 'aperto'; value: string[]; onChange: (v: string[]) => void }) {
   const [adding, setAdding] = useState(false)
   const [extra, setExtra] = useState('')
-  // Stable order (a tapped chip must not move); items added by hand go first.
-  const all = [...value.filter((v) => !EQUIPMENT.includes(v)), ...EQUIPMENT]
+  // Stable order (a tapped chip must not move); items added by hand go last, right before
+  // "+ Altro", so they appear where they were just added.
+  const all = [...EQUIPMENT, ...value.filter((v) => !EQUIPMENT.includes(v))]
   const options = all.map((e) => ({ value: e, label: e }))
   const add = () => {
     const v = extra.trim().toLowerCase()
@@ -41,8 +42,8 @@ function PlaceEquipment({ place, value, onChange }: { place: 'casa' | 'aperto'; 
   return (
     <Field label={`Attrezzatura · ${PLACE_LABELS[place]}`} hint={HINTS[place]}>
       <div className="space-y-2">
-        <Chips scroll options={options} value={value} onChange={onChange}>
-          <button type="button" className="rounded-full border border-dashed border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-500" onClick={() => setAdding(true)}>
+        <Chips size="sm" options={options} value={value} onChange={onChange}>
+          <button type="button" className="rounded-full border border-dashed border-neutral-300 px-2.5 py-1.5 text-xs font-medium text-neutral-500" onClick={() => setAdding(true)}>
             + Altro
           </button>
         </Chips>

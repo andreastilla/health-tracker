@@ -108,6 +108,7 @@ export function Chips({
   value,
   onChange,
   scroll,
+  size = 'md',
   children,
 }: {
   options: { value: string; label: string }[]
@@ -115,11 +116,13 @@ export function Chips({
   onChange: (v: string[]) => void
   // One row that scrolls sideways (bleeding to the screen edges) instead of wrapping.
   scroll?: boolean
+  // Small chips pack long lists (e.g. equipment) into fewer lines.
+  size?: 'sm' | 'md'
   // Extra items at the end of the row (e.g. "+ Altro").
   children?: ReactNode
 }) {
   return (
-    <div className={scroll ? 'no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 [&>*]:shrink-0 [&>*]:whitespace-nowrap' : 'flex flex-wrap gap-2'}>
+    <div className={scroll ? 'no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 [&>*]:shrink-0 [&>*]:whitespace-nowrap' : size === 'sm' ? 'flex flex-wrap gap-1.5' : 'flex flex-wrap gap-2'}>
       {options.map((o) => {
         const on = value.includes(o.value)
         return (
@@ -128,7 +131,8 @@ export function Chips({
             type="button"
             onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}
             className={cx(
-              'rounded-full border px-4 py-2 text-sm font-medium transition',
+              'rounded-full border font-medium transition',
+              size === 'sm' ? 'px-2.5 py-1.5 text-xs' : 'px-4 py-2 text-sm',
               on ? 'border-accent-600 bg-accent-600 text-white' : 'border-neutral-300 text-neutral-600',
             )}
           >
