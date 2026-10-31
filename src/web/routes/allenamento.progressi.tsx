@@ -20,7 +20,7 @@ function Progress() {
 
   return (
     <section className="space-y-4">
-      <h1>Progressi</h1>
+      <h1>Statistiche</h1>
       <WeekPicker monday={monday} onChange={setMonday} />
       {!data ? (
         <p className="text-sm text-neutral-500">Caricamento…</p>

@@ -147,7 +147,7 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
     } catch {
       // Not remembered: it will be offered again next time, which is harmless.
     }
-    navigate({ to: '/' })
+    navigate({ to: '/progressi' })
   }
 
   const isGym = s.trainingPlaces.includes('palestra')
@@ -372,7 +372,7 @@ function Done({ snap }: { snap: ProfileSnapshot }) {
         variant="secondary"
         className="w-full"
         disabled={apply.isPending}
-        onClick={() => apply.mutate(undefined, { onSuccess: () => navigate({ to: '/' }) })}
+        onClick={() => apply.mutate(undefined, { onSuccess: () => navigate({ to: '/progressi' }) })}
       >
         Solo i target, vado all'app
       </Button>

@@ -7,6 +7,7 @@ import { diaryRoutes, weightRoutes } from './routes/diary'
 import { profileRoutes } from './routes/profile'
 import { trainingRoutes } from './routes/training'
 import { coachRoutes } from './routes/coach'
+import { progressRoutes } from './routes/progress'
 import { seedExercises } from './exercise-seed'
 
 seedExercises()
@@ -24,6 +25,7 @@ const api = new Hono()
   .route('/profile', profileRoutes)
   .route('/training', trainingRoutes)
   .route('/coach', coachRoutes)
+  .route('/progress', progressRoutes)
 
 export const app = new Hono().route('/api', api)
 

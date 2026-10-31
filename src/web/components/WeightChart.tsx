@@ -12,7 +12,7 @@ const label = (date: string) => short.format(new Date(`${date}T12:00:00Z`))
 
 // Weigh-ins as dots, 7-day moving average as the line that matters. Tap a point for its values.
 // `weights` may start before `from`: those only feed the average at the left edge.
-export function WeightChart({ weights: all, from, to }: { weights: WeighIn[]; from: string; to: string }) {
+export function WeightChart({ weights: all, from, to, target = null }: { weights: WeighIn[]; from: string; to: string; target?: number | null }) {
   const [active, setActive] = useState<number | null>(null)
   const avgAll = movingAverage(all.map((w) => ({ date: w.date, value: w.weightKg })))
   const shown = all.flatMap((w, i) => (w.date >= from ? [i] : []))
@@ -21,8 +21,10 @@ export function WeightChart({ weights: all, from, to }: { weights: WeighIn[]; fr
   if (weights.length === 0) return <p className="text-sm text-neutral-500">Nessuna pesata in questo periodo.</p>
 
   const values = weights.map((w) => w.weightKg)
-  const lo = Math.floor(Math.min(...values) - 0.5)
-  const hi = Math.ceil(Math.max(...values) + 0.5)
+  // The goal stays in view only when it is close enough not to flatten the curve.
+  const showTarget = target !== null && Math.abs(target - values.at(-1)!) <= 8
+  const lo = Math.floor(Math.min(...values, ...(showTarget ? [target!] : [])) - 0.5)
+  const hi = Math.ceil(Math.max(...values, ...(showTarget ? [target!] : [])) + 0.5)
   const x0 = day(from)
   const span = Math.max(1, day(to) - x0)
   const x = (date: string) => PAD.left + ((day(date) - x0) / span) * (W - PAD.left - PAD.right)
@@ -57,6 +59,14 @@ export function WeightChart({ weights: all, from, to }: { weights: WeighIn[]; fr
           <text x={W - PAD.right} y={H - 4} textAnchor="end" className="fill-neutral-400 text-[9px]">
             {label(to)}
           </text>
+          {showTarget && (
+            <g>
+              <line x1={PAD.left} x2={W - PAD.right} y1={y(target!)} y2={y(target!)} strokeDasharray="4 4" className="stroke-accent-600" />
+              <text x={W - PAD.right} y={y(target!) - 4} textAnchor="end" className="fill-accent-600 text-[9px] font-semibold">
+                obiettivo {kg(target!)}
+              </text>
+            </g>
+          )}
           {sel && <line x1={x(sel.w.date)} x2={x(sel.w.date)} y1={PAD.top} y2={H - PAD.bottom} className="stroke-neutral-300" />}
           {weights.map((w) => (
             <circle key={w.date} cx={x(w.date)} cy={y(w.weightKg)} r={3} className="fill-neutral-400 stroke-white" strokeWidth={1.5} />

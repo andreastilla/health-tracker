@@ -1,12 +1,10 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import { WeightChart } from '@/web/components/WeightChart'
 import { WeekPicker, shortDate as fmt } from '@/web/components/WeekPicker'
-import { Segmented } from '@/web/components/ui'
 import { addDays, mondayOf } from '@/shared/nutrition'
 import { onTarget } from '@/shared/stats'
 import { todayISO } from '@/web/lib/diary'
-import { useHistory, useWeights } from '@/web/lib/history'
+import { useHistory } from '@/web/lib/history'
 import { WEEKDAYS } from '@/web/lib/plans'
 
 export const Route = createFileRoute('/storico')({ component: History })
@@ -16,7 +14,6 @@ function History() {
     <section className="space-y-6">
       <h1>Storico</h1>
       <Week />
-      <Weight />
     </section>
   )
 }
@@ -56,7 +53,7 @@ function Week() {
           return (
             <li key={date}>
               <Link
-                to="/"
+                to="/alimentazione"
                 search={date === todayISO() ? {} : { d: date }}
                 className="flex items-center gap-2 text-sm"
                 title={d ? `${Math.round(d.kcal)} kcal${d.kcalTarget ? ` su ${Math.round(d.kcalTarget)}` : ''}` : 'Niente registrato'}
@@ -89,36 +86,6 @@ function Week() {
         })}
       </ul>
       <p className="text-xs text-neutral-400">La tacca scura è il target del giorno. In ambra i giorni chiusi fuori del ±10%.</p>
-    </div>
-  )
-}
-
-const PERIODS = [
-  { value: '30', label: '30 g' },
-  { value: '90', label: '90 g' },
-  { value: '365', label: '1 anno' },
-] as const
-
-function Weight() {
-  const [period, setPeriod] = useState<(typeof PERIODS)[number]['value']>('90')
-  const to = todayISO()
-  const from = addDays(to, -(Number(period) - 1))
-  // Six extra days so the moving average is complete from the first visible day.
-  const { data, isLoading } = useWeights(addDays(from, -6), to)
-  const last = data?.at(-1)
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-lg font-semibold">Peso</h2>
-        {last && (
-          <span className="text-sm text-neutral-500">
-            ultimo <b className="text-neutral-800">{last.weightKg.toLocaleString('it-IT')} kg</b> · {fmt(last.date)}
-          </span>
-        )}
-      </div>
-      <Segmented value={period} options={[...PERIODS]} onChange={setPeriod} />
-      {isLoading ? <p className="text-sm text-neutral-500">Caricamento…</p> : <WeightChart weights={data ?? []} from={from} to={to} />}
     </div>
   )
 }

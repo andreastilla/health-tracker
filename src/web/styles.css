@@ -11,7 +11,7 @@
     200 = lines, 300 = input borders, 400 = faint text, 500 = muted text, 900 = main text.
   - red/amber: vivid for text and icons, deep tints for 50 backgrounds.
   - accent: one vivid color per area (data-section on the root): orange for Alimentazione,
-    volt for Allenamento. 50–200 are dark tints, 400–600 the color, 700–900 text on dark.
+    volt for Allenamento, electric blue for Progressi. 50–200 are dark tints, 400–600 the color, 700–900 text on dark.
 */
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
@@ -67,6 +67,19 @@
   --color-accent-700: #d8ff3d;
   --color-accent-800: #e6ff85;
   --color-accent-900: #f1ffbf;
+}
+
+/* Progressi: electric blue. */
+[data-section='progressi'] {
+  --color-accent-50: #071d26;
+  --color-accent-100: #0a2a37;
+  --color-accent-200: #0f4a60;
+  --color-accent-400: #6fe0ff;
+  --color-accent-500: #4dd8ff;
+  --color-accent-600: #33cfff;
+  --color-accent-700: #6fe0ff;
+  --color-accent-800: #a5ecff;
+  --color-accent-900: #d2f6ff;
 }
 
 @layer base {

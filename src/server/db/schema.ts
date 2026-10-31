@@ -413,3 +413,24 @@ export const coachMessages = sqliteTable(
   },
   (t) => [index('coach_messages_user').on(t.userId, t.id)],
 )
+
+// Body measurements, at most one set per day (a second entry overwrites). All optional: log what you measure.
+export const bodyMeasurements = sqliteTable(
+  'body_measurements',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    date: isoDate('date'),
+    waistCm: real('waist_cm'),
+    hipsCm: real('hips_cm'),
+    chestCm: real('chest_cm'),
+    armCm: real('arm_cm'),
+    thighCm: real('thigh_cm'),
+    bodyFatPct: real('body_fat_pct'),
+    note: text('note'),
+    ...timestamps(),
+  },
+  (t) => [uniqueIndex('body_measurements_user_date').on(t.userId, t.date)],
+)
+
+export type BodyMeasurement = typeof bodyMeasurements.$inferSelect

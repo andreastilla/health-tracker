@@ -78,3 +78,18 @@ export const IconUser = (p: P) => (
     <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
   </Svg>
 )
+
+export const IconRuler = (p: P) => (
+  <Svg {...p}>
+    <path d="M3 17 17 3l4 4L7 21z" />
+    <path d="M7 13l2 2M10 10l2 2M13 7l2 2" />
+  </Svg>
+)
+
+export const IconTarget = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <circle cx="12" cy="12" r="4.5" />
+    <circle cx="12" cy="12" r="1" fill="currentColor" />
+  </Svg>
+)

@@ -25,7 +25,7 @@ function useDiaryMutation<V, R>(fn: (v: V) => Promise<R>) {
   return useMutation({
     mutationFn: fn,
     onSuccess: () =>
-      Promise.all(['day', 'stock', 'history', 'weights'].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
+      Promise.all(['day', 'stock', 'history', 'weights', 'progress', 'profile'].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
   })
 }
 

@@ -158,11 +158,17 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 6. **Storico**: calendario/settimana con kcal reali vs target, grafico del peso (media mobile a 7 giorni)
 
 ### Struttura (dal 2026-10-31)
-L'app è divisa in due aree, scelte con il selettore in alto, ognuna con il suo colore e la sua barra in basso:
-- **Alimentazione** (arancio): Oggi · Piano · Frigo (con Catalogo e Spesa) · Storico (kcal e peso).
-- **Allenamento** (volt): Oggi · Schede · Progressi.
-- Stile scuro e sportivo: sfondo nero, titoli e numeri grandi in carattere condensato maiuscolo (Barlow Condensed, testo in Inter, entrambi locali), bottoni a pillola, anello dei progressi nella giornata.
-- **Coach** e **Profilo** sono icone in alto, comuni alle due aree.
+L'app è divisa in tre aree, con tre schede a tutta larghezza in alto (sinistra → destra) e una barra in basso propria per ciascuna:
+- **Alimentazione** (arancio): Oggi · Piano · Frigo (con Catalogo e Spesa) · Storico (kcal).
+- **Progressi** (azzurro), al centro: Andamento · Misure · Coach · Profilo.
+- **Allenamento** (volt): Oggi · Schede · Statistiche.
+- L'app riapre l'ultima area usata (`/` reindirizza); la prima volta parte da Progressi.
+- Stile scuro e sportivo: sfondo nero, titoli e numeri grandi in carattere condensato maiuscolo (Barlow Condensed, testo in Inter, entrambi locali), bottoni a pillola, anelli di avanzamento.
+
+### Progressi
+- **Andamento**: obiettivo con anello di avanzamento (partenza = prima pesata, adesso = media 7 giorni, obiettivo = peso obiettivo del profilo); tendenza reale = pendenza ai minimi quadrati delle pesate delle ultime 4 settimane (serve almeno una settimana di dati) contro il ritmo previsto dai target; stima delle settimane all'obiettivo solo se la tendenza va nella direzione giusta; grafico del peso con la linea dell'obiettivo (se entro 8 kg); misure con la variazione dall'inizio; costanza (giorni in target e allenamenti fatti nelle ultime 4 settimane); forza (massimale stimato migliore delle ultime 4 settimane contro le 8 precedenti).
+- **Misure** (`body_measurements`, una serie al giorno, tutte facoltative): vita, fianchi, petto, braccio, coscia, % grasso. Per la ricomposizione dicono più del peso.
+- Foto del fisico: non ancora (archiviazione e privacy da decidere).
 
 ## 7. Milestone
 

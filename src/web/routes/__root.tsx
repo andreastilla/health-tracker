@@ -1,59 +1,45 @@
 import { Link, Outlet, createRootRoute, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, type ComponentType } from 'react'
 import { ONBOARDING_SKIPPED, useProfile } from '@/web/lib/profile'
-import { IconChart, IconDumbbell, IconFridge, IconList, IconMeal, IconPlan, IconSparkle, IconToday, IconTrend, IconUser } from '@/web/components/icons'
+import { SECTION_HOME, rememberSection, sectionOf, type Section } from '@/web/lib/section'
+import { IconChart, IconFridge, IconList, IconPlan, IconRuler, IconSparkle, IconTarget, IconToday, IconTrend, IconUser } from '@/web/components/icons'
 
-type Section = 'alimentazione' | 'allenamento'
+type NavItem = { to: string; label: string; Icon: ComponentType<{ className?: string }>; exact?: boolean }
 
-const NAV: Record<Section, { to: string; label: string; Icon: ComponentType<{ className?: string }>; exact?: boolean }[]> = {
+const NAV: Record<Section, NavItem[]> = {
   alimentazione: [
-    { to: '/', label: 'Oggi', Icon: IconToday, exact: true },
+    { to: '/alimentazione', label: 'Oggi', Icon: IconToday, exact: true },
     { to: '/piano', label: 'Piano', Icon: IconPlan },
     { to: '/inventario', label: 'Frigo', Icon: IconFridge },
     { to: '/storico', label: 'Storico', Icon: IconChart },
   ],
+  progressi: [
+    { to: '/progressi', label: 'Andamento', Icon: IconTarget, exact: true },
+    { to: '/progressi/misure', label: 'Misure', Icon: IconRuler },
+    { to: '/coach', label: 'Coach', Icon: IconSparkle },
+    { to: '/profilo', label: 'Profilo', Icon: IconUser },
+  ],
   allenamento: [
     { to: '/allenamento', label: 'Oggi', Icon: IconToday, exact: true },
     { to: '/allenamento/schede', label: 'Schede', Icon: IconList },
-    { to: '/allenamento/progressi', label: 'Progressi', Icon: IconTrend },
+    { to: '/allenamento/progressi', label: 'Statistiche', Icon: IconTrend },
   ],
 }
 
-const SECTIONS: { value: Section; label: string; home: string; Icon: ComponentType<{ className?: string }> }[] = [
-  { value: 'alimentazione', label: 'Alimentazione', home: '/', Icon: IconMeal },
-  { value: 'allenamento', label: 'Allenamento', home: '/allenamento', Icon: IconDumbbell },
+// Left to right: what you eat, where you are heading, how you train.
+const SECTIONS: { value: Section; label: string }[] = [
+  { value: 'alimentazione', label: 'Alimentazione' },
+  { value: 'progressi', label: 'Progressi' },
+  { value: 'allenamento', label: 'Allenamento' },
 ]
-
-// Coach and profile belong to both areas: they keep the area you came from.
-const SHARED = ['/coach', '/profilo']
-const KEY = 'section'
-let lastSection: Section = (() => {
-  try {
-    return localStorage.getItem(KEY) === 'allenamento' ? 'allenamento' : 'alimentazione'
-  } catch {
-    return 'alimentazione'
-  }
-})()
-
-function sectionOf(path: string): Section {
-  if (SHARED.some((p) => path === p || path.startsWith(`${p}/`))) return lastSection
-  const s: Section = path === '/allenamento' || path.startsWith('/allenamento/') ? 'allenamento' : 'alimentazione'
-  if (s !== lastSection) {
-    lastSection = s
-    try {
-      localStorage.setItem(KEY, s)
-    } catch {
-      // Private mode: the area just is not remembered.
-    }
-  }
-  return s
-}
 
 function Layout() {
   const path = useRouterState({ select: (s) => s.location.pathname })
   const navigate = useNavigate()
   const section = sectionOf(path)
   const profile = useProfile()
+
+  useEffect(() => rememberSection(section), [section])
 
   // First run: no profile yet → guided setup, unless the user chose to skip it.
   useEffect(() => {
@@ -66,49 +52,28 @@ function Layout() {
     }
     if (!skipped) navigate({ to: '/benvenuto' })
   }, [profile.data, path, navigate])
-  const isShared = (p: string) => path === p || path.startsWith(`${p}/`)
 
   return (
     <div data-section={section} className="mx-auto flex min-h-dvh max-w-xl flex-col bg-white text-neutral-900">
-      <header className="sticky top-0 z-20 flex items-center gap-2 bg-white/85 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-md">
-        <div className="flex flex-1 rounded-full bg-neutral-100 p-1">
-          {SECTIONS.map(({ value, label, home, Icon }) => (
+      <header className="sticky top-0 z-20 bg-white/85 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-md">
+        <div className="flex rounded-full bg-neutral-100 p-1">
+          {SECTIONS.map(({ value, label }) => (
             <button
               key={value}
               type="button"
+              // Each tab wears its own area's color.
               data-section={value}
-              onClick={() => navigate({ to: home })}
+              onClick={() => navigate({ to: SECTION_HOME[value] })}
               className={
-                value === section && !SHARED.some(isShared)
-                  ? 'flex flex-1 items-center justify-center gap-1.5 rounded-full bg-accent-600 py-2 text-[11px] font-bold tracking-wide text-white uppercase'
-                  : value === section
-                    ? 'flex flex-1 items-center justify-center gap-1.5 rounded-full bg-neutral-200 py-2 text-[11px] font-bold tracking-wide text-accent-700 uppercase'
-                    : 'flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-[11px] font-semibold tracking-wide text-neutral-500 uppercase'
+                value === section
+                  ? 'flex-1 rounded-full bg-accent-600 py-2.5 text-[11px] font-bold tracking-wide text-white uppercase'
+                  : 'flex-1 rounded-full py-2.5 text-[11px] font-semibold tracking-wide text-neutral-500 uppercase'
               }
             >
-              <Icon className="hidden size-4 sm:block" />
               {label}
             </button>
           ))}
         </div>
-        <Link
-          to="/coach"
-          aria-label="Coach"
-          className="rounded-full p-2"
-          activeProps={{ className: 'bg-accent-50 text-accent-700' }}
-          inactiveProps={{ className: 'text-neutral-500' }}
-        >
-          <IconSparkle />
-        </Link>
-        <Link
-          to="/profilo"
-          aria-label="Profilo"
-          className="rounded-full p-2"
-          activeProps={{ className: 'bg-accent-50 text-accent-700' }}
-          inactiveProps={{ className: 'text-neutral-500' }}
-        >
-          <IconUser />
-        </Link>
       </header>
 
       <main className="flex-1 p-4 pb-28">

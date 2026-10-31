@@ -42,7 +42,7 @@ function Targets({ snap }: { snap: ProfileSnapshot }) {
     return (
       <p className="rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">
         Manca il peso: registralo in{' '}
-        <Link to="/" className="font-medium text-accent-700">
+        <Link to="/alimentazione" className="font-medium text-accent-700">
           Oggi
         </Link>{' '}
         per calcolare i target.

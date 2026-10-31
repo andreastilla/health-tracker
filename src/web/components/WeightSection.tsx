@@ -1,0 +1,38 @@
+import { useState } from 'react'
+import { WeightChart } from './WeightChart'
+import { shortDate as fmt } from './WeekPicker'
+import { Segmented } from './ui'
+import { addDays } from '@/shared/nutrition'
+import { todayISO } from '@/web/lib/diary'
+import { useWeights } from '@/web/lib/history'
+
+const PERIODS = [
+  { value: '30', label: '30 g' },
+  { value: '90', label: '90 g' },
+  { value: '365', label: '1 anno' },
+] as const
+
+// Weight trend with a period picker (7-day average line + weigh-ins).
+export function WeightSection({ target }: { target?: number | null }) {
+  const [period, setPeriod] = useState<(typeof PERIODS)[number]['value']>('90')
+  const to = todayISO()
+  const from = addDays(to, -(Number(period) - 1))
+  // Six extra days so the moving average is complete from the first visible day.
+  const { data, isLoading } = useWeights(addDays(from, -6), to)
+  const last = data?.at(-1)
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-lg font-semibold">Peso</h2>
+        {last && (
+          <span className="text-sm text-neutral-500">
+            ultimo <b className="text-neutral-800">{last.weightKg.toLocaleString('it-IT')} kg</b> · {fmt(last.date)}
+          </span>
+        )}
+      </div>
+      <Segmented value={period} options={[...PERIODS]} onChange={setPeriod} />
+      {isLoading ? <p className="text-sm text-neutral-500">Caricamento…</p> : <WeightChart weights={data ?? []} from={from} to={to} target={target ?? null} />}
+    </div>
+  )
+}
