@@ -2,7 +2,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { MealCard } from '@/web/components/MealCard'
 import { Button, Input, Loading, Metric, Ring } from '@/web/components/ui'
-import { MEAL_SLOTS, addDays, rankOptions, sumMacros, weekdayOf } from '@/shared/nutrition'
+import { MEAL_SLOTS, addDays, rankOptions, sumMacros, weekdayOf, type MealSlot } from '@/shared/nutrition'
 import { useCoachStatus } from '@/web/lib/coach'
 import { formatDay, todayISO, useDay, useSaveWeight, useSetDayType, type DayView } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
@@ -71,6 +71,9 @@ function Day({ day }: { day: DayView }) {
         )
       : new Map()
 
+  // Today only: the meal of the current hour starts open, the others folded.
+  const likely = day.date === todayISO() ? slotAt(new Date().getHours()) : null
+
   return (
     <>
       {target ? (
@@ -132,6 +135,7 @@ function Day({ day }: { day: DayView }) {
           options={slots.find((s) => s.slot === slot)?.options ?? []}
           suggestedId={day.suggestions[slot]}
           fits={fits.get(slot)}
+          defaultOpen={slot === likely}
         />
       ))}
     </>
@@ -199,4 +203,13 @@ function MiniBar({ label, value, target }: { label: string; value: number; targe
       </div>
     </div>
   )
+}
+
+// The meal you are most likely logging at this hour.
+function slotAt(hour: number): MealSlot {
+  if (hour >= 5 && hour < 10) return 'colazione'
+  if (hour >= 10 && hour < 12) return 'spuntino'
+  if (hour >= 12 && hour < 15) return 'pranzo'
+  if (hour >= 15 && hour < 18) return 'merenda'
+  return 'cena'
 }

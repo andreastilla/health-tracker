@@ -28,10 +28,13 @@ export function QuantityInput({
     onChange(n === null ? null : Math.round(n * u.size * 10) / 10)
   }
 
+  // Switching unit keeps the amount and rewrites it in the new unit (180 g → 1 mela), never
+  // reinterprets the number (180 g → 180 mele).
   const pick = (k: QtyUnit['key']) => {
     const next = units.find((u) => u.key === k)!
     setUnitKey(k)
-    emit(text, next)
+    const n = parseDecimal(text)
+    if (n !== null) setText(String(Math.round(((n * unit.size) / next.size) * 100) / 100).replace('.', ','))
   }
 
   if (compact)

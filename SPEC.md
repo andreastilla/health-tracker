@@ -125,6 +125,7 @@ Suggerimento settimanale: `plan_id`, `weekday` (1–7), `meal_slot`, `meal_optio
 ### 5.3 Giornata ("Oggi") — la schermata principale
 - In alto, in una card compatta (i pasti sono il contenuto principale): anello piccolo con le kcal rimanenti, kcal consumate / target, tre barre sottili dei macro, toggle normale/allenamento.
 - Pesata del giorno: input rapido in alto, se oggi non c'è ancora.
+- I pasti sono card a fisarmonica: chiuse mostrano una riga (cosa hai mangiato con le kcal, o il suggerimento). Oggi si apre da sola quella dell'orario (colazione 5–10, spuntino 10–12, pranzo 12–15, merenda 15–18, cena dopo le 18); negli altri giorni sono tutte chiuse.
 - Per ogni slot: in evidenza l'opzione suggerita da `plan_schedule`, le altre si aprono a tendina. Un tap su "Mangiato" e l'opzione si espande in `diary_entries`.
   - Prima di confermare si possono modificare le quantità o togliere/aggiungere prodotti (es. 100 g invece di 80 g).
 - **Fuori piano / sgarro**: si aggiunge un prodotto del catalogo oppure un *quick entry* (nome + kcal, macro facoltativi), che non tocca lo stock.

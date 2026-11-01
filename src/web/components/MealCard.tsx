@@ -17,10 +17,13 @@ type Props = {
   suggestedId: number | null
   // Present only while the slot is still open (nothing eaten yet).
   fits: OptionFit[] | undefined
+  // Starts expanded (the meal most likely now); the others start as a one-line header.
+  defaultOpen: boolean
 }
 
 // One meal of the day: what was eaten, the plan's options ranked by fit, and off-plan additions.
-export function MealCard({ date, slot, entries, options, suggestedId, fits }: Props) {
+export function MealCard({ date, slot, entries, options, suggestedId, fits, defaultOpen }: Props) {
+  const [open, setOpen] = useState(defaultOpen)
   const [eating, setEating] = useState<PlanOption | null>(null)
   const [offPlan, setOffPlan] = useState(false)
   const [showOthers, setShowOthers] = useState(false)
@@ -35,11 +38,29 @@ export function MealCard({ date, slot, entries, options, suggestedId, fits }: Pr
   const others = ordered.filter((o) => o.id !== featured?.id)
 
   return (
-    <div className="space-y-2 rounded-2xl bg-neutral-50 p-3.5">
-      <div className="flex items-baseline justify-between">
-        <h2 className="font-display text-xl leading-none font-extrabold uppercase">{SLOT_LABELS[slot]}</h2>
-        {entries.length > 0 && <span className="text-sm font-medium">{Math.round(eaten.kcal)} kcal</span>}
-      </div>
+    <div className="rounded-2xl bg-neutral-50">
+      <button type="button" aria-expanded={open} className="flex w-full items-center gap-3 p-3.5 text-left" onClick={() => setOpen((v) => !v)}>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-xl leading-none font-extrabold uppercase">{SLOT_LABELS[slot]}</span>
+          {!open && (
+            <span className="mt-1 block truncate text-xs text-neutral-500">
+              {entries.length > 0 ? entries.map((e) => e.label).join(', ') : featured ? `Suggerita: ${featured.name}` : 'Niente in piano'}
+            </span>
+          )}
+        </span>
+        {entries.length > 0 ? (
+          <span className="shrink-0 text-sm font-semibold">
+            <span className="text-accent-700">✓</span> {Math.round(eaten.kcal)} kcal
+          </span>
+        ) : (
+          featured && !open && <span className="shrink-0 text-xs text-neutral-500">{Math.round(featured.totals.kcal)} kcal</span>
+        )}
+        <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={open ? 'size-5 shrink-0 rotate-180 text-neutral-400 transition' : 'size-5 shrink-0 text-neutral-400 transition'}>
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      {open && (
+      <div className="space-y-2 px-3.5 pb-3.5">
 
       {entries.length > 0 && (
         <ul className="divide-y divide-neutral-200">
@@ -78,6 +99,8 @@ export function MealCard({ date, slot, entries, options, suggestedId, fits }: Pr
             </div>
           )}
         </>
+      )}
+      </div>
       )}
     </div>
   )
@@ -156,7 +179,7 @@ function EatOption({ date, slot, option, onClose }: { date: string; slot: MealSl
             )
           }
         >
-          <span className="whitespace-nowrap">Conferma · {Math.round(totals.kcal)} kcal</span>
+          Conferma
         </Button>
       </div>
     </div>
