@@ -154,6 +154,8 @@ export const diaryEntries = sqliteTable(
     protein: real('protein').notNull().default(0),
     carbs: real('carbs').notNull().default(0),
     fat: real('fat').notNull().default(0),
+    // Values guessed by the AI from a description ("Descrivi"), not measured.
+    estimated: integer('estimated', { mode: 'boolean' }).notNull().default(false),
     ...timestamps(),
   },
   (t) => [index('diary_entries_user_date').on(t.userId, t.date)],
@@ -403,3 +405,16 @@ export const bodyMeasurements = sqliteTable(
 )
 
 export type BodyMeasurement = typeof bodyMeasurements.$inferSelect
+
+// One row per paid AI call that is not a coach message or proposal (meal estimates), so the
+// daily cap survives restarts.
+export const aiCalls = sqliteTable(
+  'ai_calls',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    kind: text('kind', { enum: ['stima_pasto'] }).notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
+  },
+  (t) => [index('ai_calls_user_created').on(t.userId, t.createdAt)],
+)

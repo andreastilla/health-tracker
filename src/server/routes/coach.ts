@@ -5,10 +5,11 @@ import { and, desc, eq, sql } from 'drizzle-orm'
 import { db } from '../db/client'
 import { aiProposals, coachMessages } from '../db/schema'
 import { profileSnapshot } from '../profile'
-import { coachConfig, isCoachEnabled } from '../coach/llm'
+import { CoachError, coachConfig, isCoachEnabled } from '../coach/llm'
+import { estimateMeal } from '../coach/estimate'
 import { approve, getProposal, retryProposal, startProposal } from '../coach/proposals'
 import { reviewFacts } from '../coach/review'
-import { COACH_LIMITS, chatToday, coachBusy, expireStale, proposalBlock, proposalsToday } from '../coach/limits'
+import { COACH_LIMITS, chatToday, coachBusy, estimatesToday, expireStale, proposalBlock, proposalsToday } from '../coach/limits'
 import { listMessages, runAction, sendMessage } from '../coach/chat'
 
 const USER_ID = 1
@@ -29,6 +30,17 @@ const listFields = {
 }
 
 export const coachRoutes = new Hono()
+  // Estimate a described meal ("Descrivi" in Fuori piano). Counts against the chat's daily cap.
+  .post('/estimate', zValidator('json', z.object({ text: z.string().trim().min(3).max(1000) })), async (c) => {
+    if (!isCoachEnabled()) return c.json({ error: 'coach_disabled' }, 503)
+    if (chatToday() + estimatesToday() >= COACH_LIMITS.chatPerDay) return c.json({ error: 'coach_chat_limit' }, 429)
+    try {
+      return c.json(await estimateMeal(c.req.valid('json').text), 200)
+    } catch (e) {
+      if (e instanceof CoachError) return c.json({ error: e.message }, 502)
+      throw e
+    }
+  })
   .get('/status', (c) => {
     const { profile, targets } = profileSnapshot()
     const lastReview = db
@@ -106,7 +118,7 @@ export const coachRoutes = new Hono()
   .get('/chat', (c) => c.json(listMessages()))
   .post('/chat', zValidator('json', z.object({ message: z.string().trim().min(1).max(2000) })), async (c) => {
     if (!isCoachEnabled()) return c.json({ error: 'coach_disabled' }, 503)
-    if (chatToday() >= COACH_LIMITS.chatPerDay) return c.json({ error: 'coach_chat_limit' }, 429)
+    if (chatToday() + estimatesToday() >= COACH_LIMITS.chatPerDay) return c.json({ error: 'coach_chat_limit' }, 429)
     try {
       return c.json(await sendMessage(c.req.valid('json').message), 200)
     } catch (e) {

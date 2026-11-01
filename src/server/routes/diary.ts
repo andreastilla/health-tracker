@@ -21,6 +21,8 @@ const quickInput = z.object({
   protein: nonNeg.default(0),
   carbs: nonNeg.default(0),
   fat: nonNeg.default(0),
+  // Values from "Descrivi" (AI estimate).
+  estimated: z.boolean().default(false),
 })
 const productInput = z.object({ kind: z.literal('product'), productId: z.number().int().positive(), quantity: z.number().positive() })
 
@@ -189,7 +191,7 @@ export const diaryRoutes = new Hono()
   .put(
     '/entries/:id',
     zValidator('param', idParam),
-    zValidator('json', z.union([z.object({ quantity: z.number().positive() }), quickInput.omit({ kind: true })])),
+    zValidator('json', z.union([z.object({ quantity: z.number().positive() }), quickInput.omit({ kind: true, estimated: true })])),
     (c) => {
       const { id } = c.req.valid('param')
       const input = c.req.valid('json')

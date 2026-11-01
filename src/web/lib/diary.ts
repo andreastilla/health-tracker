@@ -52,3 +52,8 @@ export const useSkipMeal = (date: string) =>
   useDiaryMutation(async (json: { mealSlot: DiaryEntry['mealSlot']; skipped: boolean }) =>
     unwrap(await api.diary.day[':date'].skip.$put({ param: { date }, json })),
   )
+
+export type MealEstimate = InferResponseType<typeof api.coach.estimate.$post, 200>
+
+// "Descrivi": the AI's dish-by-dish estimate of a described meal (nothing is saved here).
+export const estimateMeal = async (text: string): Promise<MealEstimate> => unwrap(await api.coach.estimate.$post({ json: { text } }))

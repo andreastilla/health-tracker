@@ -3,6 +3,7 @@ import { SLOT_LABELS, sumMacros, type MealSlot, type OptionFit } from '@/shared/
 import { useAddEntries, useDeleteEntry, useSkipMeal, useUpdateEntry, type DiaryEntry } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
 import type { PlanOption } from '@/web/lib/plans'
+import { DescribeMeal } from './DescribeMeal'
 import { ItemsEditor, rowFromProduct, rowMacros, rowsFromItems, rowsValid, type ItemRow } from './ItemsEditor'
 import { ProductPicker } from './ProductPicker'
 import { QuantityInput } from './QuantityInput'
@@ -235,7 +236,7 @@ function EatOption({ date, slot, option, scale, onClose }: { date: string; slot:
 
 // Off-plan: an everyday food or a quick entry (name + kcal).
 function OffPlan({ date, slot, onClose }: { date: string; slot: MealSlot; onClose: () => void }) {
-  const [mode, setMode] = useState<'product' | 'quick'>('product')
+  const [mode, setMode] = useState<'product' | 'describe' | 'quick'>('product')
   const [row, setRow] = useState<ItemRow | null>(null)
   const [quick, setQuick] = useState({ label: '', kcal: '', protein: '', carbs: '', fat: '' })
   const add = useAddEntries(date)
@@ -272,11 +273,15 @@ function OffPlan({ date, slot, onClose }: { date: string; slot: MealSlot; onClos
         value={mode}
         options={[
           { value: 'product', label: 'Alimento' },
+          { value: 'describe', label: 'Descrivi' },
           { value: 'quick', label: 'Veloce' },
         ]}
         onChange={setMode}
       />
-      {mode === 'product' ? (
+      {/* A restaurant meal or anything without a label: the AI estimates it dish by dish. */}
+      {mode === 'describe' ? (
+        <DescribeMeal date={date} slot={slot} onClose={onClose} />
+      ) : mode === 'product' ? (
         row ? (
           <div className="space-y-2">
             <p className="truncate text-sm font-medium">{row.name}</p>
@@ -316,7 +321,8 @@ function OffPlan({ date, slot, onClose }: { date: string; slot: MealSlot; onClos
           </div>
         </form>
       )}
-      {add.error && <p className="text-sm text-red-600">{add.error.message}</p>}
+      {mode !== 'describe' && add.error && <p className="text-sm text-red-600">{add.error.message}</p>}
+      {mode !== 'describe' && (
       <div className="flex gap-2">
         <Button variant="secondary" onClick={onClose}>
           Annulla
@@ -337,6 +343,7 @@ function OffPlan({ date, slot, onClose }: { date: string; slot: MealSlot; onClos
           </Button>
         )}
       </div>
+      )}
     </div>
   )
 }
@@ -350,6 +357,7 @@ function EntryRow({ entry }: { entry: DiaryEntry }) {
       <div className="flex items-start justify-between gap-2">
         <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setEditing((v) => !v)}>
           <p className="truncate text-sm">
+            {entry.estimated && <span className="mr-1.5 rounded-full bg-neutral-200 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-600 uppercase">stima</span>}
             {entry.label}
             {entry.kind === 'product' && entry.quantity !== null && (
               <span className="text-neutral-500">

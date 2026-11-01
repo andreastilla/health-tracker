@@ -1,6 +1,6 @@
 import { and, eq, lt, sql } from 'drizzle-orm'
 import { db } from '../db/client'
-import { aiProposals, coachMessages } from '../db/schema'
+import { aiCalls, aiProposals, coachMessages } from '../db/schema'
 
 const USER_ID = 1
 
@@ -40,6 +40,14 @@ export const chatToday = () =>
     .from(coachMessages)
     // Only typed messages cost a model call; quick actions are counted as proposals.
     .where(and(eq(coachMessages.userId, USER_ID), eq(coachMessages.role, 'user'), eq(coachMessages.kind, 'text'), sql`date(${coachMessages.createdAt}, 'unixepoch') = ${today}`))
+    .get()?.n ?? 0
+
+// Meal estimates ("Descrivi") share the chat's daily cap: both are short calls.
+export const estimatesToday = () =>
+  db
+    .select({ n: sql<number>`count(*)` })
+    .from(aiCalls)
+    .where(and(eq(aiCalls.userId, USER_ID), eq(aiCalls.kind, 'stima_pasto'), sql`date(${aiCalls.createdAt}, 'unixepoch') = ${today}`))
     .get()?.n ?? 0
 
 // Why a request for `count` new proposals must be refused, or null when it can go ahead.

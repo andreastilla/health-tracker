@@ -26,6 +26,13 @@ function weekWindow(end: string) {
     .where(and(eq(diaryEntries.userId, USER_ID), gte(diaryEntries.date, start), lte(diaryEntries.date, end)))
     .groupBy(diaryEntries.date)
     .all()
+  // Meals logged from a description ("Descrivi"): their values are AI estimates.
+  const estimatedMeals =
+    db
+      .select({ n: sql<number>`count(distinct ${diaryEntries.date} || ${diaryEntries.mealSlot})` })
+      .from(diaryEntries)
+      .where(and(eq(diaryEntries.userId, USER_ID), eq(diaryEntries.estimated, true), gte(diaryEntries.date, start), lte(diaryEntries.date, end)))
+      .get()?.n ?? 0
   // Deliberately skipped meals ("Salto"), and how the days with a skip went against their target.
   const skipDays = db
     .select({ date: diaryDays.date, skipped: diaryDays.skippedSlots, target: diaryDays.kcalTarget })
@@ -59,6 +66,7 @@ function weekWindow(end: string) {
     loggedDays: days.length,
     avgKcal: r1(avg(days.map((d) => d.kcal))),
     avgProtein: r1(avg(days.map((d) => d.protein))),
+    estimatedMeals,
     skippedMeals,
     daysWithSkip: skipDays.length,
     skipDaysAvgKcal: r1(avg(logged.map((d) => d.kcal))),
@@ -124,6 +132,8 @@ export function reviewFacts(today = serverToday()) {
   }
   if (targets && last.avgProtein !== null && last.avgProtein < targets.protein * 0.85)
     notes.push(`Proteine medie ${last.avgProtein} g contro ${targets.protein} g di target.`)
+  if (last.estimatedMeals > 0)
+    notes.push(`${last.estimatedMeals} ${last.estimatedMeals === 1 ? 'pasto stimato' : 'pasti stimati'} dall'AI (ristorante o simili): le kcal di quei pasti sono approssimate.`)
   if (last.daysWithSkip > 0) {
     const which = Object.entries(last.skippedMeals)
       .map(([slot, n]) => `${slot} ×${n}`)
