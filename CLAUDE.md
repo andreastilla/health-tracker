@@ -5,7 +5,7 @@ Single-user self-hosted health app. Spec and milestones: `SPEC.md` (Italian) —
 ## Layout
 - `src/server/` — Hono API under `/api`; `app.ts` exports `AppType` for the typed client. `index.ts` also serves `dist/` in production.
 - `src/server/db/` — Drizzle schema + `bun:sqlite` client. Migrations in `drizzle/`, applied at boot.
-- `src/server/routes/` — one Hono router per resource, mounted in `app.ts`. `openfoodfacts.ts` = barcode lookup + mapping.
+- `src/server/routes/` — one Hono router per resource, mounted in `app.ts`. `foods.ts` = search the reference foods and turn one into a product (`food-products.ts`).
 - `src/server/coach/` — AI coach (Regolo). Meal plans are built from `coach/foods.ts` (reference supermarket foods with nutrition per 100 g), not from the user's catalog; foods become products only when a plan is approved.
 - `src/server/plans.ts` loads a plan with per-option macros; `shared/shopping.ts` turns its weekly schedule into the shopping list (aisles from `coach/foods.ts`). There is no pantry/stock tracking (removed 2026-11-01): eating only writes the diary.
 - `src/shared/` — pure helpers used by both server and web (meal slots, macro math, date arithmetic, re-planning `rankOptions`, moving average). No DB/DOM imports.
@@ -17,9 +17,7 @@ Single-user self-hosted health app. Spec and milestones: `SPEC.md` (Italian) —
 - Every table carries `user_id` (future multi-user), even though there's one user today.
 - Nutrition values are stored per 100 g/ml; diary entries snapshot kcal/macros at insert time.
 - One daily target: `profileSnapshot()` (`server/profile.ts`) = computed from profile + weight, plus the coach's `kcalAdjustment`. Plans carry no targets; never add a second source.
-- Tests in `tests/`, run against an in-memory SQLite (`tests/setup.ts` sets `DB_PATH=:memory:`); mock `fetch` for Open Food Facts.
-- `label-reader.ts`: nutrition-label OCR via Regolo (`REGOLO_*` in `.env`). Keep `enable_thinking: false` — same accuracy, ~15x faster. Re-benchmark on real label photos before switching model.
-- OFF quirk: always request `quantity` in `fields`, otherwise `product_quantity` can be dropped when `nutriments` is requested.
+- Tests in `tests/`, run against an in-memory SQLite (`tests/setup.ts` sets `DB_PATH=:memory:`)
 - The PWA service worker caches the built app: when checking a fresh build in a browser, hard-reload or use a new profile.
 - UI text in Italian, code and comments in English.
 - Dark theme by default, light theme optional (Impostazioni → Tema; `html[data-theme='light']`, set before first paint by the script in `index.html`, palette in `styles.css`). Use the palette roles, never fixed colors: on a `bg-neutral-900` chip write `text-neutral-50`; `text-white` only on an accent; real white/black over photos or video with `text-[#fff]`. Sporty look (big condensed display type, pill buttons). `styles.css` redefines the stock palettes on purpose: `bg-white` is the black page surface, `text-white` is ink on an accent, `neutral-*` runs from the background (50 = card, 200 = lines) up to the text (900); red/amber are the vivid dark-mode variants. Three areas (`lib/section.ts`): Alimentazione (orange), Progressi (blue, also hosts Profilo) and Allenamento (volt), picked by `data-section` on the root layout — use `accent-*`, never a fixed hue. `/` redirects to the last area used. Page titles are plain `<h1>` (display style comes from the base layer); big numbers use `Metric`/`font-display`. Loading states use `<Loading />` (centered accent spinner; `size="sm"` inside a page), never a "Caricamento…" text. Confirmations use `ask()` (`components/Confirm.tsx`, an in-app bottom sheet), never the browser's `confirm()`; when deleting what the current screen shows, navigate away first and then `mutate` (waiting for the mutation means waiting for the invalidated detail query to 404 through its retries — seconds; a per-call `onSuccess` may never fire once the page unmounts).

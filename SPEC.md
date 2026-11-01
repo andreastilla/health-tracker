@@ -7,7 +7,7 @@
 Web app personale, self-hosted su un server di casa raggiungibile via Tailscale, per:
 
 1. definire un **piano alimentare settimanale** con più opzioni intercambiabili per ogni pasto, costruito sul target calorico del profilo;
-2. mantenere un **catalogo prodotti** con valori nutrizionali, anche importati da barcode;
+2. usare **alimenti comuni da supermercato** con valori nutrizionali di riferimento (niente catalogo da gestire);
 3. fare la **lista della spesa** dalla settimana del piano;
 4. registrare **cosa si è mangiato davvero** e riadattare il resto della giornata dopo uno sgarro.
 
@@ -17,7 +17,7 @@ Utente unico. Lo schema prevede comunque `user_id` sulle tabelle, così la futur
 
 - Scadenze dei prodotti (si traccia solo la quantità)
 - Lista della spesa generata dal piano
-- Inserimento pasti tramite AI (testo o foto del piatto). Eccezione già fatta: lettura dell'etichetta nutrizionale, §5.6
+- Inserimento pasti tramite AI (testo o foto del piatto).
 - Ricette composte
 - App mobile nativa (si usa la PWA dal browser)
 - Altri moduli: abitudini, salute (l'allenamento entra nella fase 2, §9)
@@ -30,7 +30,7 @@ Tutto TypeScript, runtime **Bun**:
 - **DB**: SQLite tramite `bun:sqlite` + Drizzle ORM (schema e migrazioni in TS). File su bind mount, il backup è una copia del file.
 - **Web**: React + Vite, TanStack Router e Query, Tailwind con componenti propri leggeri (`src/web/components/ui.tsx`).
 - **Tipi condivisi** tra server e client (Hono RPC client), quindi niente contratti duplicati.
-- **Deploy**: Docker Compose sul server di casa, esposto con `tailscale serve` (l'HTTPS serve per fotocamera/barcode e PWA).
+- **Deploy**: Docker Compose sul server di casa, esposto con `tailscale serve` (l'HTTPS serve per la PWA).
 - PWA installabile sulla home del telefono.
 
 ## 3. Concetti
@@ -97,16 +97,12 @@ Suggerimento settimanale: `plan_id`, `weekday` (1–7), `meal_slot`, `meal_optio
 
 ## 5. Flussi principali
 
-### 5.1 Prodotti nel catalogo (con barcode)
-1. Catalogo → "Scansiona" → fotocamera → scansione barcode (o inserimento a mano).
-2. Barcode già nel catalogo → si apre il prodotto.
-3. Barcode nuovo → lookup su Open Food Facts → anteprima dei dati → conferma e salvataggio nel catalogo.
-4. Non trovato su OFF → form manuale precompilato con il barcode.
-5. Prodotti senza barcode → "+ Nuovo" nel catalogo.
+### 5.1 Alimenti e prodotti (dal 2026-11-01, niente catalogo)
+Non c'è più un catalogo da gestire: niente pagina Catalogo, scanner di barcode, Open Food Facts né lettura dell'etichetta (rimossi perché non servivano). Gli alimenti si scelgono dalla tabella di riferimento `server/coach/foods.ts` (~110 alimenti da supermercato con valori per 100 g); la prima volta che un alimento entra in un piano o in un pasto diventa un `product` (riusato poi per nome), perché piano e diario sono fatti di prodotti. Ricerca: `GET /api/foods?q=` (senza maiuscole e accenti); `POST /api/foods/:id/product` restituisce il prodotto. I 13 prodotti di prova importati da Open Food Facts sono stati cancellati.
 
 ### 5.2 Costruzione del piano
 1. Il target calorico e i macro arrivano dal profilo (§9.1): il piano non li imposta.
-2. Per ogni slot crea N opzioni, aggiungendo prodotti del catalogo con le quantità.
+2. Per ogni slot crea N opzioni, aggiungendo alimenti con le quantità.
 3. Ogni opzione mostra kcal e macro. La vista del piano mostra il **range giornaliero** possibile (combinazione minima e massima delle opzioni) rispetto al target.
 4. Si possono duplicare opzioni.
 5. Griglia settimanale (giorni × pasti) per assegnare l'opzione suggerita a ogni cella. Il totale kcal di ogni giorno si confronta con il target.
@@ -118,24 +114,17 @@ Suggerimento settimanale: `plan_id`, `weekday` (1–7), `meal_slot`, `meal_optio
 - I pasti sono card a fisarmonica: chiuse mostrano una riga (cosa hai mangiato con le kcal, o il suggerimento). Oggi si apre da sola quella dell'orario (colazione 5–10, spuntino 10–12, pranzo 12–15, merenda 15–18, cena dopo le 18); negli altri giorni sono tutte chiuse.
 - Per ogni slot: in evidenza l'opzione suggerita da `plan_schedule`, le altre si aprono a tendina. Un tap su "Mangiato" e l'opzione si espande in `diary_entries`.
   - Prima di confermare si possono modificare le quantità o togliere/aggiungere prodotti (es. 100 g invece di 80 g).
-- **Fuori piano / sgarro**: si aggiunge un prodotto del catalogo oppure un *quick entry* (nome + kcal, macro facoltativi).
+- **Fuori piano / sgarro**: si aggiunge un alimento (ricerca tra gli alimenti da supermercato) oppure un *quick entry* (nome + kcal, macro facoltativi).
 - **Pasto saltato**: ogni pasto ancora vuoto ha "Salto" (`diary_days.skipped_slots`; registrare qualcosa in quel pasto lo toglie). Le kcal del pasto saltato vanno ai pasti rimasti: le porzioni del piano crescono in proporzione (kcal rimaste / kcal dei piatti suggeriti rimasti), al massimo +40% per pasto, e "Mangiato" parte dalle quantità già aumentate (arrotondate a 5 g). Il coach vede i pasti saltati: nella revisione settimanale quanti e quali, e se nei giorni con un salto le kcal sono state recuperate (entro il 10% del target) oppure no; non critica mai il salto in sé, giudica il totale della giornata e, se manca, suggerisce pasti rimasti più abbondanti partendo dalle proteine.
 - **Riadattamento**: dopo ogni inserimento le kcal rimanenti si ricalcolano. Per gli slot non ancora consumati, le opzioni sono ordinate per quanto si adattano al rimanente, e quelle che sforano sono evidenziate.
 - Le entry si possono modificare o cancellare.
-
-### 5.6 Lettura etichetta nutrizionale (AI)
-Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: nel form prodotto si scatta una foto all'etichetta, e kcal, macro, fibre, zuccheri e sale per 100 g/ml vengono compilati in automatico. L'utente controlla e salva.
-- Provider: **Regolo** (UE, zero data retention), API compatibile con OpenAI, come in wealth-tracker.
-- Modello: `qwen3.5-122b` con ragionamento disattivato. Benchmark del 2026-10-29 su etichette reali (italiana pulita, francese sfocata, portoghese ruotata, più una foto senza tabella): 20/20 campi corretti in ~1 s, stabile su 3 run. Con il ragionamento attivo stessa accuratezza ma ~17 s. Gli altri modelli Regolo non erano accessibili con la chiave attuale.
-- Il server non salva nulla: restituisce solo i valori. Se l'etichetta non è leggibile risponde `found: false`, senza inventare numeri.
 
 ## 6. Schermate
 
 1. **Oggi**: diario + piano del giorno (home)
 2. **Piano**: target, slot, opzioni
 3. **Spesa**: lista della spesa della settimana del piano
-4. **Catalogo** (dal fondo della pagina Piano): prodotti, ricerca, modifica, scansione barcode
-5. **Storico**: calendario/settimana con kcal reali vs target, grafico del peso (media mobile a 7 giorni)
+4. **Storico**: calendario/settimana con kcal reali vs target, grafico del peso (media mobile a 7 giorni)
 
 ### Struttura (dal 2026-10-31)
 L'app è divisa in tre aree, con tre schede a tutta larghezza in alto (sinistra → destra) e una barra in basso propria per ciascuna:
@@ -162,7 +151,7 @@ Ingranaggio accanto alle linguette delle aree (raggiungibile da tutte, non cambi
 | # | Contenuto | Risultato |
 | --- | --- | --- |
 | M0 ✅ | Scaffold progetto, Docker, Tailscale, PWA shell | App vuota raggiungibile dal telefono |
-| M1 ✅ | Catalogo + integrazione Open Food Facts + scanner | Scansiono un prodotto e lo salvo |
+| M1 ✅ | Catalogo + integrazione Open Food Facts + scanner (rimossi il 2026-11-01) | Scansiono un prodotto e lo salvo |
 | M2 ✅ | Stock + flusso spesa + movimenti (rimosso il 2026-11-01) | Il frigo è in app |
 | M3 ✅ | Piano: target, opzioni, griglia settimanale dei suggerimenti | La dieta è in app |
 | M4 ✅ | Oggi: diario, consumo opzioni, sgarri, riadattamento, pesata | Uso quotidiano |
@@ -179,7 +168,6 @@ Ingranaggio accanto alle linguette delle aree (raggiungibile da tutte, non cambi
 - Peso corporeo nell'MVP. La tabella `body_weights` appartiene al core, perché la useranno anche gli altri moduli.
 - Stack TS + Bun. In futuro anche `wealth-tracker` migrerà a TS.
 - Le quantità si inseriscono in confezioni, pezzi o g/ml.
-- Eliminare un prodotto dal catalogo lo toglie dalle opzioni del piano.
 - Riadattamento: le kcal rimanenti si dividono tra gli slot ancora vuoti in proporzione alla media delle loro opzioni; le opzioni si ordinano per distanza da quella quota. Un'opzione "sfora" se, anche scegliendo l'opzione più leggera in tutti gli altri slot ancora vuoti, si supera il target. In evidenza resta l'opzione suggerita dalla griglia (o, se manca, la più adatta).
 - Modificare la quantità di un'entry di prodotto riscala lo snapshot in proporzione.
 - Storico: un giorno è "in target" se le kcal stanno entro ±10% del target; il giorno in corso non conta nell'aderenza. La media mobile del peso è su 7 giorni di calendario (non 7 pesate), quindi i buchi pesano meno.

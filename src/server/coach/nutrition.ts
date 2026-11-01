@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm'
 import { db } from '../db/client'
 import { mealOptionItems, mealOptions, planSchedule, plans, products } from '../db/schema'
 import { FOOD_BY_ID, currentMonth, inSeason, monthName, seasonOf, type Food } from './foods'
+import { productFor } from '../food-products'
 import { MEAL_SLOTS, macrosFor, slotBudgets, sumMacros, type MealSlot } from '../../shared/nutrition'
 import type { EnergyResult } from '../../shared/energy'
 
@@ -212,33 +213,6 @@ export function validateNutrition(out: NutritionOutput, targets: EnergyResult, e
     missingProducts: out.missingProducts,
   }
   return { draft, problems, warnings }
-}
-
-// The product for a FOODS entry: the one made by an earlier plan (same name), or a new one with the
-// reference values. Plans are made of products, so the diary and the shopping work as usual.
-function productFor(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], food: Food) {
-  const found = tx
-    .select({ id: products.id })
-    .from(products)
-    .where(and(eq(products.userId, USER_ID), eq(products.name, food.name)))
-    .get()
-  if (found) return found.id
-  return tx
-    .insert(products)
-    .values({
-      userId: USER_ID,
-      name: food.name,
-      source: 'manual',
-      baseUnit: food.unit,
-      kcal: food.kcal,
-      protein: food.protein,
-      carbs: food.carbs,
-      fat: food.fat,
-      pieceLabel: food.piece?.label ?? null,
-      pieceSize: food.piece?.size ?? null,
-    })
-    .returning({ id: products.id })
-    .get().id
 }
 
 // Approve: the draft becomes the active plan (the previous one is kept, inactive). Targets are not

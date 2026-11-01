@@ -204,7 +204,7 @@ function Summary({ p, open }: { p: Proposal; open: (s: { title: string; body: Re
           className="shrink-0 block w-full rounded-2xl bg-neutral-50 p-4 text-left text-sm"
           onClick={() =>
             open({
-              title: 'Da aggiungere al catalogo',
+              title: 'Alimenti che il coach non ha trovato',
               body: (
                 <ul className="space-y-2">
                   {n.missingProducts.map((m) => (
@@ -218,7 +218,7 @@ function Summary({ p, open }: { p: Proposal; open: (s: { title: string; body: Re
             })
           }
         >
-          <OpenHead title={`${n.missingProducts.length} prodotti da aggiungere al catalogo`} />
+          <OpenHead title={`${n.missingProducts.length} alimenti non trovati`} />
           <p className="line-clamp-1 text-xs text-neutral-500">{n.missingProducts.map((m) => m.name).join(', ')}</p>
         </button>
       )}

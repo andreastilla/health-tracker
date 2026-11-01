@@ -233,7 +233,7 @@ function EatOption({ date, slot, option, scale, onClose }: { date: string; slot:
   )
 }
 
-// Off-plan: a catalog product or a quick entry (name + kcal).
+// Off-plan: an everyday food or a quick entry (name + kcal).
 function OffPlan({ date, slot, onClose }: { date: string; slot: MealSlot; onClose: () => void }) {
   const [mode, setMode] = useState<'product' | 'quick'>('product')
   const [row, setRow] = useState<ItemRow | null>(null)
@@ -271,7 +271,7 @@ function OffPlan({ date, slot, onClose }: { date: string; slot: MealSlot; onClos
       <Segmented
         value={mode}
         options={[
-          { value: 'product', label: 'Dal catalogo' },
+          { value: 'product', label: 'Alimento' },
           { value: 'quick', label: 'Veloce' },
         ]}
         onChange={setMode}
@@ -293,7 +293,7 @@ function OffPlan({ date, slot, onClose }: { date: string; slot: MealSlot; onClos
             </div>
           </div>
         ) : (
-          <ProductPicker onPick={(p) => setRow(rowFromProduct(p))} placeholder="Cerca nel catalogo" />
+          <ProductPicker onPick={(p) => setRow(rowFromProduct(p))} placeholder="Cerca un alimento (pane, pollo, yogurt…)" />
         )
       ) : (
         <form id={`quick-${slot}`} onSubmit={submitQuick} className="space-y-2">

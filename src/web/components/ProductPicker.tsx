@@ -1,34 +1,40 @@
 import { useState } from 'react'
-import { useProducts, type Product } from '@/web/lib/products'
+import { productForFood, useFoods, type Product } from '@/web/lib/products'
 import { Input } from './ui'
 
-// Catalog search that hands back the tapped product.
-export function ProductPicker({ onPick, placeholder = 'Aggiungi prodotto dal catalogo' }: { onPick: (p: Product) => void; placeholder?: string }) {
+// Search among everyday supermarket foods; hands back the product behind the tapped one.
+export function ProductPicker({ onPick, placeholder = 'Aggiungi un alimento' }: { onPick: (p: Product) => void; placeholder?: string }) {
   const [q, setQ] = useState('')
-  const { data } = useProducts(q.trim())
+  const [busy, setBusy] = useState(false)
+  const { data } = useFoods(q.trim())
   const hits = q.trim() ? (data ?? []).slice(0, 8) : []
+
+  const pick = async (id: string) => {
+    setBusy(true)
+    try {
+      onPick(await productForFood(id))
+      setQ('')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <div className="space-y-1">
       <Input type="search" placeholder={placeholder} value={q} onChange={(e) => setQ(e.target.value)} />
       {q.trim() && (
         <ul className="divide-y divide-neutral-200 rounded-xl bg-neutral-100">
-          {hits.map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                className="w-full px-3 py-2.5 text-left"
-                onClick={() => {
-                  onPick(p)
-                  setQ('')
-                }}
-              >
-                {p.name}
-                {p.brand && <span className="text-neutral-500"> · {p.brand}</span>}
+          {hits.map((f) => (
+            <li key={f.id}>
+              <button type="button" disabled={busy} className="flex w-full items-baseline justify-between gap-3 px-3 py-2.5 text-left" onClick={() => void pick(f.id)}>
+                <span className="min-w-0 truncate">{f.name}</span>
+                <span className="shrink-0 text-xs text-neutral-500">
+                  {f.kcal} kcal/100 {f.unit}
+                </span>
               </button>
             </li>
           ))}
-          {hits.length === 0 && <li className="px-3 py-2.5 text-sm text-neutral-500">Nessun prodotto: crealo dal Catalogo.</li>}
+          {hits.length === 0 && <li className="px-3 py-2.5 text-sm text-neutral-500">Nessun alimento: usa "Veloce" con nome e kcal.</li>}
         </ul>
       )}
     </div>

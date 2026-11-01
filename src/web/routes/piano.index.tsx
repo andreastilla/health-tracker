@@ -99,17 +99,11 @@ function ActivePlan({ full, onNew }: { full: FullPlan; onNew: () => void }) {
         </Link>
       </div>
 
-
       {slots.map((s) => (
         <SlotOptions key={s.slot} planId={plan.id} slot={s.slot} options={s.options} />
       ))}
 
       <OtherPlans activeId={plan.id} onNew={onNew} />
-
-      {/* The products behind the options and "Fuori piano": add by barcode or by hand. */}
-      <Link to="/catalogo" className="block text-center text-sm font-medium text-accent-700">
-        Catalogo prodotti →
-      </Link>
     </section>
   )
 }
