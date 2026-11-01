@@ -4,6 +4,7 @@ import { Pager, Screen, type Page } from '@/web/components/Pager'
 import { Prep } from '@/web/components/Prep'
 import { Sheet } from '@/web/components/Sheet'
 import { Button, Loading, Segmented } from '@/web/components/ui'
+import { WAITS, Waiting } from '@/web/components/Waiting'
 import { SLOT_LABELS, type MealSlot } from '@/shared/nutrition'
 import { LEVELS, PLACE_LABELS, inLevel, type Level, type Place } from '@/shared/training'
 import { STATUS_LABELS, useApprove, useDiscard, useProposal, useRetry, type NutritionDraft, type Proposal, type TrainingDraft } from '@/web/lib/coach'
@@ -43,9 +44,10 @@ function ProposalPage() {
     return (
       <Screen title={title} action={back}>
         {data.status === 'in_corso' ? (
-          <p className="animate-pulse rounded-3xl bg-accent-50 p-5 text-sm text-accent-800">
-            Il coach sta preparando la proposta: 1–2 minuti. Puoi lasciare la pagina.
-          </p>
+          <div className="space-y-3">
+            <Waiting {...WAITS[data.kind]} startedAt={data.createdAt} />
+            <p className="text-center text-xs text-neutral-500">Puoi lasciare la pagina: la bozza ti aspetta in chat.</p>
+          </div>
         ) : (
           <Failed p={data} />
         )}

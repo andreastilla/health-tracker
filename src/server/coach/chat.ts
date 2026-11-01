@@ -43,7 +43,7 @@ export const listMessages = () =>
   db
     .select({
       message: coachMessages,
-      proposal: { id: aiProposals.id, kind: aiProposals.kind, status: aiProposals.status, error: aiProposals.error, origin: aiProposals.origin },
+      proposal: { id: aiProposals.id, kind: aiProposals.kind, status: aiProposals.status, error: aiProposals.error, origin: aiProposals.origin, createdAt: aiProposals.createdAt },
     })
     .from(coachMessages)
     .leftJoin(aiProposals, eq(aiProposals.id, coachMessages.proposalId))

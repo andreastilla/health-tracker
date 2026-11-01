@@ -220,3 +220,15 @@
 @utility beat {
   animation: beat 0.35s ease-out both;
 }
+
+/* Text that changes in place (waiting steps, "Lo sapevi?"). */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

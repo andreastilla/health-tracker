@@ -3,7 +3,8 @@ import { useState } from 'react'
 import type { MealSlot } from '@/shared/nutrition'
 import { estimateMeal, useAddEntries, type MealEstimate } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
-import { Button, Input, Loading, TextArea } from './ui'
+import { Button, Input, TextArea } from './ui'
+import { WAITS, Waiting } from './Waiting'
 
 type Line = MealEstimate['items'][number] & { key: number }
 
@@ -45,7 +46,7 @@ export function DescribeMeal({ date, slot, onClose }: { date: string; slot: Meal
           onChange={(e) => setText(e.target.value)}
         />
         <p className="text-xs text-neutral-500">L'AI stima porzioni da ristorante, olio compreso: poi controlli ogni piatto.</p>
-        {estimate.isPending && <Loading size="sm" />}
+        {estimate.isPending && <Waiting {...WAITS.stima} compact />}
         {estimate.error && <p className="text-sm text-red-600">{estimate.error.message}</p>}
         <div className="flex gap-2">
           <Button variant="secondary" onClick={onClose}>

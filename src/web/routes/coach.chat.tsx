@@ -3,6 +3,7 @@ import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { IconArrowUp, IconBack, IconCompose, IconHistory, IconPlus } from '@/web/components/icons'
 import { Sheet } from '@/web/components/Sheet'
+import { WAITS, Waiting } from '@/web/components/Waiting'
 import {
   KIND_LABELS,
   STATUS_LABELS,
@@ -151,10 +152,8 @@ function ChatPage() {
                 <li className="flex justify-end">
                   <div className="max-w-[85%] rounded-3xl bg-neutral-100 px-4 py-2.5 text-[15px] whitespace-pre-line opacity-70">{send.variables}</div>
                 </li>
-                <li className="flex gap-1 py-1" aria-label="Il coach sta scrivendo">
-                  {[0, 150, 300].map((d) => (
-                    <span key={d} className="size-2 animate-bounce rounded-full bg-neutral-400" style={{ animationDelay: `${d}ms` }} />
-                  ))}
+                <li>
+                  <Waiting {...WAITS.chat} compact />
                 </li>
               </>
             )}
@@ -164,7 +163,7 @@ function ChatPage() {
 
       <div className="px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {error && <p className="px-2 pb-2 text-sm text-red-600">{error.message}</p>}
-        {busy && <p className="px-2 pb-2 text-xs text-neutral-500">Il coach sta preparando una bozza (1–2 minuti)…</p>}
+        {busy && <p className="px-2 pb-2 text-xs text-neutral-500">Il coach sta preparando una bozza (2–3 minuti): nel frattempo puoi scrivergli.</p>}
         <form onSubmit={submit} className="flex items-end gap-2 rounded-[1.75rem] border border-neutral-200 bg-neutral-50 p-1.5">
           <button
             type="button"
@@ -309,6 +308,11 @@ function ProposalCard({ p }: { p: NonNullable<ChatMessage['proposal']> }) {
           {p.status === 'in_corso' ? 'In preparazione…' : p.status === 'bozza' ? 'Da approvare →' : STATUS_LABELS[p.status]}
         </span>
       </Link>
+      {p.status === 'in_corso' && (
+        <div className="mt-2">
+          <Waiting {...WAITS[p.kind]} startedAt={p.createdAt} compact />
+        </div>
+      )}
       {p.status === 'errore' && <RetryLine id={p.id} error={p.error} />}
     </li>
   )
