@@ -27,6 +27,7 @@ import { Route as InventarioIndexRouteImport } from './routes/inventario.index'
 import { Route as InventarioProductIdRouteImport } from './routes/inventario.$productId'
 import { Route as PianoIndexRouteImport } from './routes/piano.index'
 import { Route as PianoSettimanaRouteImport } from './routes/piano.settimana'
+import { Route as PianoSpesaRouteImport } from './routes/piano.spesa'
 import { Route as ProfiloIndexRouteImport } from './routes/profilo.index'
 import { Route as ProfiloModificaRouteImport } from './routes/profilo.modifica'
 import { Route as ProgressiIndexRouteImport } from './routes/progressi.index'
@@ -128,6 +129,11 @@ const PianoSettimanaRoute = PianoSettimanaRouteImport.update({
   path: '/piano/settimana',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PianoSpesaRoute = PianoSpesaRouteImport.update({
+  id: '/piano/spesa',
+  path: '/piano/spesa',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfiloIndexRoute = ProfiloIndexRouteImport.update({
   id: '/profilo/',
   path: '/profilo/',
@@ -194,6 +200,7 @@ export interface FileRoutesByFullPath {
   '/coach/chat': typeof CoachChatRoute
   '/inventario/$productId': typeof InventarioProductIdRoute
   '/piano/settimana': typeof PianoSettimanaRoute
+  '/piano/spesa': typeof PianoSpesaRoute
   '/profilo/modifica': typeof ProfiloModificaRoute
   '/allenamento/': typeof AllenamentoIndexRoute
   '/catalogo/': typeof CatalogoIndexRoute
@@ -224,6 +231,7 @@ export interface FileRoutesByTo {
   '/coach/chat': typeof CoachChatRoute
   '/inventario/$productId': typeof InventarioProductIdRoute
   '/piano/settimana': typeof PianoSettimanaRoute
+  '/piano/spesa': typeof PianoSpesaRoute
   '/profilo/modifica': typeof ProfiloModificaRoute
   '/allenamento': typeof AllenamentoIndexRoute
   '/catalogo': typeof CatalogoIndexRoute
@@ -255,6 +263,7 @@ export interface FileRoutesById {
   '/coach/chat': typeof CoachChatRoute
   '/inventario/$productId': typeof InventarioProductIdRoute
   '/piano/settimana': typeof PianoSettimanaRoute
+  '/piano/spesa': typeof PianoSpesaRoute
   '/profilo/modifica': typeof ProfiloModificaRoute
   '/allenamento/': typeof AllenamentoIndexRoute
   '/catalogo/': typeof CatalogoIndexRoute
@@ -287,6 +296,7 @@ export interface FileRouteTypes {
     | '/coach/chat'
     | '/inventario/$productId'
     | '/piano/settimana'
+    | '/piano/spesa'
     | '/profilo/modifica'
     | '/allenamento/'
     | '/catalogo/'
@@ -317,6 +327,7 @@ export interface FileRouteTypes {
     | '/coach/chat'
     | '/inventario/$productId'
     | '/piano/settimana'
+    | '/piano/spesa'
     | '/profilo/modifica'
     | '/allenamento'
     | '/catalogo'
@@ -347,6 +358,7 @@ export interface FileRouteTypes {
     | '/coach/chat'
     | '/inventario/$productId'
     | '/piano/settimana'
+    | '/piano/spesa'
     | '/profilo/modifica'
     | '/allenamento/'
     | '/catalogo/'
@@ -378,6 +390,7 @@ export interface RootRouteChildren {
   CoachChatRoute: typeof CoachChatRoute
   InventarioProductIdRoute: typeof InventarioProductIdRoute
   PianoSettimanaRoute: typeof PianoSettimanaRoute
+  PianoSpesaRoute: typeof PianoSpesaRoute
   ProfiloModificaRoute: typeof ProfiloModificaRoute
   AllenamentoIndexRoute: typeof AllenamentoIndexRoute
   CatalogoIndexRoute: typeof CatalogoIndexRoute
@@ -523,6 +536,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PianoSettimanaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/piano/spesa': {
+      id: '/piano/spesa'
+      path: '/piano/spesa'
+      fullPath: '/piano/spesa'
+      preLoaderRoute: typeof PianoSpesaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profilo/': {
       id: '/profilo/'
       path: '/profilo'
@@ -610,6 +630,7 @@ const rootRouteChildren: RootRouteChildren = {
   CoachChatRoute: CoachChatRoute,
   InventarioProductIdRoute: InventarioProductIdRoute,
   PianoSettimanaRoute: PianoSettimanaRoute,
+  PianoSpesaRoute: PianoSpesaRoute,
   ProfiloModificaRoute: ProfiloModificaRoute,
   AllenamentoIndexRoute: AllenamentoIndexRoute,
   CatalogoIndexRoute: CatalogoIndexRoute,

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { app } from '@/server/app'
 import { db } from '@/server/db/client'
-import { plans, products } from '@/server/db/schema'
+import { plans, products, stockItems } from '@/server/db/schema'
+import { shopAmount } from '@/shared/shopping'
 
 const req = (method: string, path: string, body?: unknown) =>
   app.request(`/api/plans${path}`, {
@@ -20,6 +21,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  db.delete(stockItems).run()
   db.delete(plans).run()
   db.delete(products).run()
 })
@@ -91,5 +93,35 @@ describe('plans API', () => {
       (await req('POST', `/${plan.id}/options`, { mealSlot: 'cena', name: 'x', items: [{ productId: 999999, quantity: 1 }] })).status,
     ).toBe(400)
     expect(await json(req('GET', '/active'))).not.toBeNull()
+  })
+
+  test('shopping list sums the scheduled meals of the chosen days and subtracts stock', async () => {
+    const plan = await json<{ id: number }>(req('POST', '', { name: 'Spesa' }))
+    const items = [
+      { productId: pasta, quantity: 80 },
+      { productId: tonno, quantity: 50 },
+    ]
+    const o = await json<{ id: number }>(req('POST', `/${plan.id}/options`, { mealSlot: 'pranzo', name: 'Pasta e tonno', items }))
+    for (const weekday of [1, 2, 3]) await req('PUT', `/${plan.id}/schedule`, { weekday, mealSlot: 'pranzo', mealOptionId: o.id })
+    db.insert(stockItems).values({ productId: tonno, location: 'dispensa', quantity: 60 }).run()
+
+    type List = { meals: number; aisles: { name: string; lines: { name: string; need: number; have: number; toBuy: number }[] }[] }
+    const week = await json<List>(req('GET', `/${plan.id}/shopping`))
+    expect(week.meals).toBe(3)
+    const lines = week.aisles.flatMap((a) => a.lines)
+    expect(lines.find((l) => l.name === 'Pasta')).toMatchObject({ need: 240, have: 0, toBuy: 240 })
+    expect(lines.find((l) => l.name === 'Tonno')).toMatchObject({ need: 150, have: 60, toBuy: 90 })
+
+    const tail = await json<List>(req('GET', `/${plan.id}/shopping?days=3,4,5,6,7`))
+    expect(tail.meals).toBe(1)
+    expect(tail.aisles.flatMap((a) => a.lines).find((l) => l.name === 'Tonno')?.toBuy).toBe(0)
+  })
+
+  test('shopping amounts: pieces for counted foods, rounded weights otherwise', () => {
+    expect(shopAmount(330, { baseUnit: 'g', pieceLabel: 'uovo', pieceSize: 55 })).toBe('6 uova')
+    expect(shopAmount(180, { baseUnit: 'g', pieceLabel: 'mela', pieceSize: 180 })).toBe('1 mela')
+    expect(shopAmount(173, { baseUnit: 'g', pieceLabel: null, pieceSize: null })).toBe('180 g')
+    expect(shopAmount(1210, { baseUnit: 'g', pieceLabel: 'fetta', pieceSize: 40 })).toBe('1,25 kg')
+    expect(shopAmount(1400, { baseUnit: 'ml', pieceLabel: null, pieceSize: null })).toBe('1,4 l')
   })
 })

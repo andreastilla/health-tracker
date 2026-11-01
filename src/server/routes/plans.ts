@@ -3,7 +3,9 @@ import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
 import { db } from '../db/client'
-import { mealOptionItems, mealOptions, planSchedule, plans, products } from '../db/schema'
+import { mealOptionItems, mealOptions, planSchedule, plans, products, stockItems } from '../db/schema'
+import { AISLES, FOOD_BY_NAME } from '../coach/foods'
+import { shoppingList } from '../../shared/shopping'
 import { USER_ID, loadPlan } from '../plans'
 import { MEAL_SLOTS } from '../../shared/nutrition'
 
@@ -73,6 +75,42 @@ export const planRoutes = new Hono()
     const full = loadPlan(c.req.valid('param').id)
     return full ? c.json(full, 200) : c.json({ error: 'not_found' }, 404)
   })
+  // Shopping list for the chosen weekdays of the schedule (default: the whole week), minus stock.
+  .get(
+    '/:id/shopping',
+    zValidator('param', idParam),
+    zValidator('query', z.object({ days: z.string().regex(/^[1-7](,[1-7])*$/).optional() })),
+    (c) => {
+      const full = loadPlan(c.req.valid('param').id)
+      if (!full) return c.json({ error: 'not_found' }, 404)
+      const days = c.req.valid('query').days?.split(',').map(Number) ?? [1, 2, 3, 4, 5, 6, 7]
+      const stock = new Map(
+        db
+          .select({ productId: stockItems.productId, quantity: sql<number>`sum(${stockItems.quantity})` })
+          .from(stockItems)
+          .where(eq(stockItems.userId, USER_ID))
+          .groupBy(stockItems.productId)
+          .all()
+          .map((r) => [r.productId, r.quantity]),
+      )
+      const lines = shoppingList(
+        full.slots.flatMap((s) => s.options),
+        full.schedule,
+        days,
+        stock,
+        (name) => FOOD_BY_NAME.get(name)?.aisle ?? 'Altro',
+      )
+      const aisles = [...new Set<string>([...AISLES, ...lines.map((l) => l.aisle)])]
+      return c.json(
+        {
+          days,
+          meals: full.schedule.filter((cell) => days.includes(cell.weekday)).length,
+          aisles: aisles.map((name) => ({ name, lines: lines.filter((l) => l.aisle === name) })).filter((a) => a.lines.length),
+        },
+        200,
+      )
+    },
+  )
   // The first plan becomes active automatically.
   .post('/', zValidator('json', planInput), (c) => {
     const hasActive = db.select({ id: plans.id }).from(plans).where(and(mine, eq(plans.isActive, true))).get()

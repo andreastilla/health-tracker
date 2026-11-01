@@ -120,9 +120,10 @@ Suggerimento settimanale: `plan_id`, `weekday` (1–7), `meal_slot`, `meal_optio
 3. Ogni opzione mostra kcal e macro. La vista del piano mostra il **range giornaliero** possibile (combinazione minima e massima delle opzioni) rispetto al target.
 4. Si possono duplicare opzioni.
 5. Griglia settimanale (giorni × pasti) per assegnare l'opzione suggerita a ogni cella. Il totale kcal di ogni giorno si confronta con il target.
+6. **Lista della spesa** (Piano → Lista della spesa): somma gli ingredienti dei pasti della griglia settimanale (tutta la settimana oppure da oggi a domenica), toglie quello che c'è già in Frigo/Dispensa/Freezer e raggruppa per reparto del supermercato (Frutta, Verdura, Pane e cereali, Legumi, Carne e pesce, Latticini e uova, Olio e frutta secca, Altro). Quantità arrotondate per eccesso: a pezzi per ciò che si compra a pezzi ("6 uova", "4 mele"), altrimenti in g/kg. Si spunta mentre si compra (spunte salvate sul telefono) e si condivide come testo.
 
 ### 5.3 Giornata ("Oggi") — la schermata principale
-- In alto: target del giorno (con il toggle normale/allenamento), kcal consumate, kcal rimanenti, barre dei macro.
+- In alto, in una card compatta (i pasti sono il contenuto principale): anello piccolo con le kcal rimanenti, kcal consumate / target, tre barre sottili dei macro, toggle normale/allenamento.
 - Pesata del giorno: input rapido in alto, se oggi non c'è ancora.
 - Per ogni slot: in evidenza l'opzione suggerita da `plan_schedule`, le altre si aprono a tendina. Un tap su "Mangiato" e l'opzione si espande in `diary_entries`.
   - Prima di confermare si possono modificare le quantità o togliere/aggiungere prodotti (es. 100 g invece di 80 g).

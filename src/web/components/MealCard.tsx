@@ -23,6 +23,7 @@ type Props = {
 export function MealCard({ date, slot, entries, options, suggestedId, fits }: Props) {
   const [eating, setEating] = useState<PlanOption | null>(null)
   const [offPlan, setOffPlan] = useState(false)
+  const [showOthers, setShowOthers] = useState(false)
   const eaten = sumMacros(entries)
 
   // Open slot: suggested option first, then the others by fit. Closed slot: plan order.
@@ -34,9 +35,9 @@ export function MealCard({ date, slot, entries, options, suggestedId, fits }: Pr
   const others = ordered.filter((o) => o.id !== featured?.id)
 
   return (
-    <div className="space-y-2 rounded-2xl bg-neutral-50 p-4">
+    <div className="space-y-2 rounded-2xl bg-neutral-50 p-3.5">
       <div className="flex items-baseline justify-between">
-        <h2 className="font-display text-2xl leading-none font-extrabold uppercase">{SLOT_LABELS[slot]}</h2>
+        <h2 className="font-display text-xl leading-none font-extrabold uppercase">{SLOT_LABELS[slot]}</h2>
         {entries.length > 0 && <span className="text-sm font-medium">{Math.round(eaten.kcal)} kcal</span>}
       </div>
 
@@ -57,21 +58,25 @@ export function MealCard({ date, slot, entries, options, suggestedId, fits }: Pr
           {featured && (
             <OptionLine option={featured} fit={fitOf(featured.id)} suggested={featured.id === suggestedId} onEat={() => setEating(featured)} highlight />
           )}
-          {others.length > 0 && (
-            <details className="text-sm">
-              <summary className="cursor-pointer py-1 text-neutral-500">
-                {featured ? 'Altre opzioni' : 'Opzioni del piano'} ({others.length})
-              </summary>
-              <div className="space-y-2 pt-1">
-                {others.map((o) => (
-                  <OptionLine key={o.id} option={o} fit={fitOf(o.id)} suggested={o.id === suggestedId} onEat={() => setEating(o)} />
-                ))}
-              </div>
-            </details>
+          <div className="flex items-center justify-between text-sm">
+            {others.length > 0 ? (
+              <button type="button" className="py-1 text-neutral-500" onClick={() => setShowOthers((v) => !v)}>
+                {showOthers ? '▾' : '▸'} {featured ? 'Altre opzioni' : 'Opzioni del piano'} ({others.length})
+              </button>
+            ) : (
+              <span />
+            )}
+            <button type="button" className="py-1 font-medium text-accent-700" onClick={() => setOffPlan(true)}>
+              + Fuori piano
+            </button>
+          </div>
+          {showOthers && (
+            <div className="space-y-2">
+              {others.map((o) => (
+                <OptionLine key={o.id} option={o} fit={fitOf(o.id)} suggested={o.id === suggestedId} onEat={() => setEating(o)} />
+              ))}
+            </div>
           )}
-          <button type="button" className="text-sm font-medium text-accent-700" onClick={() => setOffPlan(true)}>
-            + Fuori piano
-          </button>
         </>
       )}
     </div>
@@ -112,7 +117,7 @@ function OptionLine({
         <Macros {...option.totals} />
         <p className="truncate text-xs text-neutral-400">{option.items.map((i) => i.name).join(', ') || 'vuota'}</p>
       </div>
-      <Button className="shrink-0 px-3 py-2" disabled={!option.items.length} onClick={onEat}>
+      <Button className="shrink-0 px-3.5! py-2! text-xs!" disabled={!option.items.length} onClick={onEat}>
         Mangiato
       </Button>
     </div>

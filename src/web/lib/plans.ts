@@ -58,3 +58,13 @@ export const useSetCell = (planId: number) =>
   usePlanMutation(async (json: InferRequestType<(typeof api.plans)[':id']['schedule']['$put']>['json']) =>
     unwrap(await api.plans[':id'].schedule.$put({ ...id(planId), json })),
   )
+
+export type ShoppingList = InferResponseType<(typeof api.plans)[':id']['shopping']['$get'], 200>
+export type ShoppingLine = ShoppingList['aisles'][number]['lines'][number]
+
+// Shopping list of the plan for the given weekdays (1 = Monday), stock already subtracted.
+export const useShopping = (planId: number, days: number[]) =>
+  useQuery({
+    queryKey: ['plans', planId, 'shopping', days.join(',')],
+    queryFn: async () => unwrap(await api.plans[':id'].shopping.$get({ ...id(planId), query: { days: days.join(',') } })),
+  })

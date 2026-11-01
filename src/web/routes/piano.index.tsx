@@ -99,6 +99,14 @@ function ActivePlan({ full, onNew }: { full: FullPlan; onNew: () => void }) {
         </Link>
       </div>
 
+      <Link to="/piano/spesa" className="flex items-center justify-between rounded-2xl bg-accent-600 px-5 py-4 text-white">
+        <span>
+          <span className="block font-display text-2xl leading-none font-extrabold uppercase">Lista della spesa</span>
+          <span className="text-sm opacity-80">Cosa comprare per la settimana del piano</span>
+        </span>
+        <span className="text-2xl">→</span>
+      </Link>
+
       {slots.map((s) => (
         <SlotOptions key={s.slot} planId={plan.id} slot={s.slot} options={s.options} />
       ))}
