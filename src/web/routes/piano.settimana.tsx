@@ -52,10 +52,10 @@ function WeekGrid({ full }: { full: FullPlan }) {
               </span>
             </div>
             {MEAL_SLOTS.map((slot) => (
-              <label key={slot} className="flex items-center gap-2 text-sm">
+              <label key={slot} className="flex min-w-0 items-center gap-2 text-sm">
                 <span className="w-20 shrink-0 text-neutral-500">{SLOT_LABELS[slot]}</span>
                 <select
-                  className="min-w-0 flex-1 rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-900 px-2 py-1.5"
+                  className="w-0 min-w-0 flex-1 truncate rounded-xl border border-neutral-200 bg-neutral-50 px-2 py-1.5 text-neutral-900"
                   value={cell(weekday, slot) ?? ''}
                   onChange={(e) => setCell.mutate({ weekday, mealSlot: slot, mealOptionId: e.target.value ? Number(e.target.value) : null })}
                 >

@@ -78,7 +78,7 @@ function Layout() {
     )
 
   return (
-    <div data-section={section} className="mx-auto flex min-h-dvh max-w-xl flex-col bg-white text-neutral-900">
+    <div data-section={section} className="mx-auto flex min-h-dvh max-w-xl flex-col overflow-x-clip bg-white text-neutral-900">
       <header className="sticky top-0 z-20 bg-white/85 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-md">
         <div className="flex items-center gap-2">
           <div className="flex flex-1 rounded-full bg-neutral-100 p-1">
