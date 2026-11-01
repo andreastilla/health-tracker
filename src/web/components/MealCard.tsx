@@ -289,11 +289,6 @@ function EntryRow({ entry }: { entry: DiaryEntry }) {
             )}
           </p>
           <Macros {...entry} />
-          {entry.stockShortfall > 0 && (
-            <p className="text-xs text-amber-600">
-              Stock non allineato: mancavano {Math.round(entry.stockShortfall)} {entry.product?.baseUnit ?? ''}
-            </p>
-          )}
         </button>
         <button
           type="button"
