@@ -9,11 +9,14 @@ export function QuantityInput({
   initial,
   onChange,
   autoFocus,
+  compact,
 }: {
   product: Measured
   initial?: { amount: number; unit: QtyUnit['key'] }
   onChange: (base: number | null) => void
   autoFocus?: boolean
+  // One short row (small field + unit chips) for lists of items.
+  compact?: boolean
 }) {
   const units = unitsFor(product)
   const [unitKey, setUnitKey] = useState(initial?.unit ?? units[0].key)
@@ -24,6 +27,45 @@ export function QuantityInput({
     const n = parseDecimal(t)
     onChange(n === null ? null : Math.round(n * u.size * 10) / 10)
   }
+
+  const pick = (k: QtyUnit['key']) => {
+    const next = units.find((u) => u.key === k)!
+    setUnitKey(k)
+    emit(text, next)
+  }
+
+  if (compact)
+    return (
+      <div className="flex shrink-0 items-center gap-1.5">
+        <Input
+          inputMode="decimal"
+          aria-label="Quantità"
+          className="w-[4.5rem]! px-2.5! py-1.5! text-right"
+          value={text}
+          autoFocus={autoFocus}
+          onChange={(e) => {
+            setText(e.target.value)
+            emit(e.target.value, unit)
+          }}
+        />
+        {units.length > 1 ? (
+          <div className="flex rounded-full bg-neutral-100 p-0.5 text-xs">
+            {units.map((u) => (
+              <button
+                key={u.key}
+                type="button"
+                onClick={() => pick(u.key)}
+                className={u.key === unit.key ? 'rounded-full bg-neutral-900 px-2 py-1 font-semibold text-neutral-50' : 'rounded-full px-2 py-1 font-semibold text-neutral-500'}
+              >
+                {u.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <span className="text-sm text-neutral-500">{unit.label}</span>
+        )}
+      </div>
+    )
 
   return (
     <div className="space-y-2">
@@ -40,11 +82,7 @@ export function QuantityInput({
         <Segmented
           value={unit.key}
           options={units.map((u) => ({ value: u.key, label: u.key === 'base' ? u.label : `${u.label} (${u.size} ${product.baseUnit})` }))}
-          onChange={(k) => {
-            const next = units.find((u) => u.key === k)!
-            setUnitKey(k)
-            emit(text, next)
-          }}
+          onChange={pick}
         />
       )}
     </div>

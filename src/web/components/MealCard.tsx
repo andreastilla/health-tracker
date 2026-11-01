@@ -132,7 +132,7 @@ function EatOption({ date, slot, option, onClose }: { date: string; slot: MealSl
 
   return (
     <div className="space-y-3 rounded-2xl bg-neutral-100 p-3">
-      <div className="flex items-baseline justify-between">
+      <div>
         <p className="font-medium">{option.name}</p>
         <Macros {...totals} />
       </div>
@@ -156,7 +156,7 @@ function EatOption({ date, slot, option, onClose }: { date: string; slot: MealSl
             )
           }
         >
-          Conferma · {Math.round(totals.kcal)} kcal
+          <span className="whitespace-nowrap">Conferma · {Math.round(totals.kcal)} kcal</span>
         </Button>
       </div>
     </div>
@@ -209,17 +209,18 @@ function OffPlan({ date, slot, onClose }: { date: string; slot: MealSlot; onClos
       {mode === 'product' ? (
         row ? (
           <div className="space-y-2">
-            <div className="flex items-baseline justify-between">
-              <p className="font-medium">{row.name}</p>
-              <Macros {...rowMacros(row)} />
-            </div>
-            <QuantityInput
-              key={row.key}
+            <p className="truncate text-sm font-medium">{row.name}</p>
+            <Macros {...rowMacros(row)} />
+            <div>
+              <QuantityInput
+                compact
+                key={row.key}
               product={row}
               initial={row.quantity ? { amount: row.quantity, unit: 'base' } : undefined}
-              onChange={(quantity) => setRow((r) => r && { ...r, quantity })}
-              autoFocus
-            />
+                onChange={(quantity) => setRow((r) => r && { ...r, quantity })}
+                autoFocus
+              />
+            </div>
           </div>
         ) : (
           <ProductPicker onPick={(p) => setRow(rowFromProduct(p))} placeholder="Cerca nel catalogo" />
@@ -349,6 +350,7 @@ function EditEntry({ entry, onClose }: { entry: DiaryEntry; onClose: () => void 
     <div className="mt-2 space-y-2 rounded-2xl bg-neutral-100 p-3">
       {entry.kind === 'product' ? (
         <QuantityInput
+          compact
           product={entry.product ?? { baseUnit: 'g', packageSize: null, pieceLabel: null, pieceSize: null }}
           initial={entry.quantity ? { amount: entry.quantity, unit: 'base' } : undefined}
           onChange={setQuantity}
