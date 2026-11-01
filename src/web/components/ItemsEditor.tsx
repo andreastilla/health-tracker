@@ -1,6 +1,6 @@
 import { macrosFor, type Macros as MacroValues } from '@/shared/nutrition'
 import type { Product } from '@/web/lib/products'
-import type { Measured } from '@/web/lib/stock'
+import type { Measured } from '@/web/lib/units'
 import { ProductPicker } from './ProductPicker'
 import { QuantityInput } from './QuantityInput'
 

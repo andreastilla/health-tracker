@@ -4,8 +4,7 @@ import { z } from 'zod'
 import { and, asc, eq, gte, inArray, lte, sql } from 'drizzle-orm'
 import { db } from '../db/client'
 import { bodyWeights, diaryDays, diaryEntries, products } from '../db/schema'
-import { activePlan, loadPlan } from '../plans'
-import { USER_ID, consume, restore } from '../stock'
+import { USER_ID, activePlan, loadPlan } from '../plans'
 import { profileSnapshot } from '../profile'
 import { targetFor, touchDay } from '../diary'
 import { MEAL_SLOTS, macrosFor, weekdayOf, type DayType } from '../../shared/nutrition'
@@ -129,7 +128,7 @@ export const diaryRoutes = new Hono()
     db.transaction((tx) => touchDay(tx, date, c.req.valid('json').dayType))
     return c.json({ ok: true })
   })
-  // Add one or more entries to a meal. Product entries snapshot macros and take from stock.
+  // Add one or more entries to a meal. Product entries snapshot macros.
   .post('/day/:date/entries', zValidator('param', dateParam), zValidator('json', entriesInput), (c) => {
     const { date } = c.req.valid('param')
     const { mealSlot, mealOptionId, items } = c.req.valid('json')
@@ -152,19 +151,16 @@ export const diaryRoutes = new Hono()
           return tx.insert(diaryEntries).values({ ...base, ...item }).returning().get()
         }
         const p = byId.get(item.productId)!
-        const row = tx
+        return tx
           .insert(diaryEntries)
           .values({ ...base, kind: 'product', productId: p.id, quantity: item.quantity, label: p.name, ...macrosFor(p, item.quantity) })
           .returning()
           .get()
-        const stockShortfall = consume(tx, p.id, item.quantity, row.id)
-        if (!stockShortfall) return row
-        return tx.update(diaryEntries).set({ stockShortfall }).where(eq(diaryEntries.id, row.id)).returning().get()
       })
     })
     return c.json(created, 201)
   })
-  // Product entries: change the quantity (macros scale from the snapshot, stock is re-taken).
+  // Product entries: change the quantity (macros scale from the snapshot).
   // Quick entries: change label and values.
   .put(
     '/entries/:id',
@@ -184,8 +180,6 @@ export const diaryRoutes = new Hono()
         if (!('quantity' in input) || !entry.quantity) return null
         const k = input.quantity / entry.quantity
         const r = (n: number) => Math.round(n * k * 10) / 10
-        restore(tx, id)
-        const stockShortfall = entry.productId ? consume(tx, entry.productId, input.quantity, id) : 0
         touchDay(tx, entry.date)
         return tx
           .update(diaryEntries)
@@ -195,7 +189,6 @@ export const diaryRoutes = new Hono()
             protein: r(entry.protein),
             carbs: r(entry.carbs),
             fat: r(entry.fat),
-            stockShortfall,
             updatedAt: sql`(unixepoch())`,
           })
           .where(eq(diaryEntries.id, id))
@@ -205,13 +198,11 @@ export const diaryRoutes = new Hono()
       return updated ? c.json(updated, 200) : c.json({ error: 'invalid_update' }, 400)
     },
   )
-  // Deleting puts back on the shelves what the entry had taken.
   .delete('/entries/:id', zValidator('param', idParam), (c) => {
     const { id } = c.req.valid('param')
     const entry = db.select().from(diaryEntries).where(mineEntry(id)).get()
     if (!entry) return c.json({ error: 'not_found' }, 404)
     db.transaction((tx) => {
-      restore(tx, id)
       tx.delete(diaryEntries).where(eq(diaryEntries.id, id)).run()
       touchDay(tx, entry.date)
     })

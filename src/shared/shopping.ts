@@ -1,4 +1,4 @@
-// Shopping list from a plan's weekly schedule: what the scheduled meals need, minus what is at home.
+// Shopping list from a plan's weekly schedule: everything the scheduled meals need.
 
 export type ShopProduct = {
   productId: number
@@ -10,10 +10,8 @@ export type ShopProduct = {
 
 export type ShopLine = ShopProduct & {
   aisle: string
-  // In base units: needed by the chosen days, at home now, still to buy (never negative).
+  // In base units, for the chosen days.
   need: number
-  have: number
-  toBuy: number
 }
 
 type Option = { id: number; items: (ShopProduct & { quantity: number })[] }
@@ -23,7 +21,6 @@ export function shoppingList(
   options: Option[],
   schedule: Cell[],
   weekdays: number[],
-  stock: Map<number, number>,
   aisleOf: (name: string) => string,
 ): ShopLine[] {
   const byId = new Map(options.map((o) => [o.id, o]))
@@ -39,15 +36,7 @@ export function shoppingList(
     }
   }
   return [...need.values()]
-    .map((l) => {
-      const have = Math.max(0, stock.get(l.productId) ?? 0)
-      return {
-        ...l,
-        aisle: aisleOf(l.name),
-        have,
-        toBuy: Math.max(0, l.need - have),
-      }
-    })
+    .map((l) => ({ ...l, aisle: aisleOf(l.name) }))
     .sort((a, b) => a.name.localeCompare(b.name, 'it'))
 }
 

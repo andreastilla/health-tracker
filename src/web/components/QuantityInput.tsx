@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { parseDecimal } from '@/web/lib/num'
-import { unitsFor, type Measured, type QtyUnit } from '@/web/lib/stock'
+import { unitsFor, type Measured, type QtyUnit } from '@/web/lib/units'
 import { Input, Segmented } from './ui'
 
 // Number + unit picker (conf. / pieces / g|ml). Reports the quantity in the product's base unit.

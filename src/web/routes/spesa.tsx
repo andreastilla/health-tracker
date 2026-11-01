@@ -6,7 +6,7 @@ import { todayISO } from '@/web/lib/diary'
 import { useActivePlan, useShopping, type ShoppingLine, type ShoppingList } from '@/web/lib/plans'
 import { Button, Kicker, Loading, Segmented } from '@/web/components/ui'
 
-export const Route = createFileRoute('/piano/spesa')({
+export const Route = createFileRoute('/spesa')({
   component: ShoppingPage,
 })
 
@@ -28,9 +28,6 @@ function Shopping({ planId }: { planId: number }) {
 
   return (
     <section className="space-y-4">
-      <Link to="/piano" className="text-sm text-neutral-500">
-        ← Piano
-      </Link>
       <h1>Spesa</h1>
       {today > 1 && (
         <Segmented
@@ -63,19 +60,17 @@ function Shopping({ planId }: { planId: number }) {
 }
 
 function List({ data, checked, toggle, reset }: { data: ShoppingList; checked: Set<number>; toggle: (id: number) => void; reset: () => void }) {
-  const toBuy = data.aisles.map((a) => ({ ...a, lines: a.lines.filter((l) => l.toBuy > 0) })).filter((a) => a.lines.length)
-  const atHome = data.aisles.flatMap((a) => a.lines).filter((l) => l.toBuy <= 0)
-  const count = toBuy.reduce((n, a) => n + a.lines.length, 0)
-  const done = toBuy.reduce((n, a) => n + a.lines.filter((l) => checked.has(l.productId)).length, 0)
+  const aisles = data.aisles
+  const count = aisles.reduce((n, a) => n + a.lines.length, 0)
+  const done = aisles.reduce((n, a) => n + a.lines.filter((l) => checked.has(l.productId)).length, 0)
 
   return (
     <>
       <p className="text-sm text-neutral-500">
-        {data.meals} pasti del piano · {count === 0 ? 'hai già tutto in casa' : `${count} prodotti da comprare`}, tolto quello che hai in Frigo. Quantità
-        arrotondate per eccesso.
+        {data.meals} pasti del piano · {count} prodotti. Quantità arrotondate per eccesso: spunta quello che hai già o che hai preso.
       </p>
 
-      {toBuy.map((aisle) => (
+      {aisles.map((aisle) => (
         <div key={aisle.name} className="space-y-1">
           <Kicker>{aisle.name}</Kicker>
           <ul className="divide-y divide-neutral-200 rounded-2xl bg-neutral-50 px-4">
@@ -86,23 +81,9 @@ function List({ data, checked, toggle, reset }: { data: ShoppingList; checked: S
         </div>
       ))}
 
-      {atHome.length > 0 && (
-        <details className="rounded-2xl bg-neutral-50 px-4 py-3 text-sm">
-          <summary className="cursor-pointer font-semibold text-neutral-600">Già in casa ({atHome.length})</summary>
-          <ul className="mt-2 space-y-1.5 text-neutral-500">
-            {atHome.map((l) => (
-              <li key={l.productId} className="flex justify-between gap-3">
-                <span className="truncate">{l.name}</span>
-                <span className="shrink-0">{shopAmount(l.need, l)} servono</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-
       {count > 0 && (
         <div className="flex gap-2">
-          <ShareButton aisles={toBuy} checked={checked} />
+          <ShareButton aisles={aisles} checked={checked} />
           {done > 0 && (
             <Button variant="secondary" onClick={reset}>
               Azzera spunte
@@ -128,15 +109,8 @@ function Row({ line, done, onToggle }: { line: ShoppingLine; done: boolean; onTo
         >
           {done && '✓'}
         </span>
-        <span className={done ? 'min-w-0 flex-1 text-neutral-400 line-through' : 'min-w-0 flex-1'}>
-          <span className="block truncate font-medium">{line.name}</span>
-          {line.have > 0 && (
-            <span className="block text-xs text-neutral-500">
-              in casa {shopAmount(line.have, line)} su {shopAmount(line.need, line)}
-            </span>
-          )}
-        </span>
-        <span className={done ? 'shrink-0 text-sm text-neutral-400 line-through' : 'shrink-0 text-sm font-semibold'}>{shopAmount(line.toBuy, line)}</span>
+        <span className={done ? 'min-w-0 flex-1 truncate font-medium text-neutral-400 line-through' : 'min-w-0 flex-1 truncate font-medium'}>{line.name}</span>
+        <span className={done ? 'shrink-0 text-sm text-neutral-400 line-through' : 'shrink-0 text-sm font-semibold'}>{shopAmount(line.need, line)}</span>
       </button>
     </li>
   )
@@ -148,7 +122,7 @@ function ShareButton({ aisles, checked }: { aisles: ShoppingList['aisles']; chec
   const text = aisles
     .map((a) => {
       const lines = a.lines.filter((l) => !checked.has(l.productId))
-      return lines.length ? `${a.name.toUpperCase()}\n${lines.map((l) => `- ${l.name}: ${shopAmount(l.toBuy, l)}`).join('\n')}` : ''
+      return lines.length ? `${a.name.toUpperCase()}\n${lines.map((l) => `- ${l.name}: ${shopAmount(l.need, l)}`).join('\n')}` : ''
     })
     .filter(Boolean)
     .join('\n\n')

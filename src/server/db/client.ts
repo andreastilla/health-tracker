@@ -13,6 +13,7 @@ export const sqlite = new Database(dbPath, { create: true })
 sqlite.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
 
 export const db = drizzle(sqlite, { schema })
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 // Migrations are generated with `bun run db:generate` and applied at boot.
 const migrationsFolder = new URL('../../../drizzle', import.meta.url).pathname

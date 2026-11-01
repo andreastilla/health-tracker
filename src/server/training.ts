@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm'
 import { db } from './db/client'
 import { exercises, programDays, programExercises, trainingPrograms, workoutSessions, workoutSets } from './db/schema'
-import type { Tx } from './stock'
+import type { Tx } from './db/client'
 import { weekdayOf } from '../shared/nutrition'
 import { inLevel, type Level } from '../shared/training'
 

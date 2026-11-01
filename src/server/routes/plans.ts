@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
 import { db } from '../db/client'
-import { mealOptionItems, mealOptions, planSchedule, plans, products, stockItems } from '../db/schema'
+import { mealOptionItems, mealOptions, planSchedule, plans, products } from '../db/schema'
 import { AISLES, FOOD_BY_NAME } from '../coach/foods'
 import { shoppingList } from '../../shared/shopping'
 import { USER_ID, loadPlan } from '../plans'
@@ -75,7 +75,7 @@ export const planRoutes = new Hono()
     const full = loadPlan(c.req.valid('param').id)
     return full ? c.json(full, 200) : c.json({ error: 'not_found' }, 404)
   })
-  // Shopping list for the chosen weekdays of the schedule (default: the whole week), minus stock.
+  // Shopping list for the chosen weekdays of the schedule (default: the whole week).
   .get(
     '/:id/shopping',
     zValidator('param', idParam),
@@ -84,20 +84,10 @@ export const planRoutes = new Hono()
       const full = loadPlan(c.req.valid('param').id)
       if (!full) return c.json({ error: 'not_found' }, 404)
       const days = c.req.valid('query').days?.split(',').map(Number) ?? [1, 2, 3, 4, 5, 6, 7]
-      const stock = new Map(
-        db
-          .select({ productId: stockItems.productId, quantity: sql<number>`sum(${stockItems.quantity})` })
-          .from(stockItems)
-          .where(eq(stockItems.userId, USER_ID))
-          .groupBy(stockItems.productId)
-          .all()
-          .map((r) => [r.productId, r.quantity]),
-      )
       const lines = shoppingList(
         full.slots.flatMap((s) => s.options),
         full.schedule,
         days,
-        stock,
         (name) => FOOD_BY_NAME.get(name)?.aisle ?? 'Altro',
       )
       const aisles = [...new Set<string>([...AISLES, ...lines.map((l) => l.aisle)])]

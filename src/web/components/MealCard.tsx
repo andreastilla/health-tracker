@@ -186,7 +186,7 @@ function EatOption({ date, slot, option, onClose }: { date: string; slot: MealSl
   )
 }
 
-// Off-plan: a catalog product (takes from stock) or a quick entry (name + kcal, no stock).
+// Off-plan: a catalog product or a quick entry (name + kcal).
 function OffPlan({ date, slot, onClose }: { date: string; slot: MealSlot; onClose: () => void }) {
   const [mode, setMode] = useState<'product' | 'quick'>('product')
   const [row, setRow] = useState<ItemRow | null>(null)

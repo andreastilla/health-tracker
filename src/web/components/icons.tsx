@@ -26,10 +26,11 @@ export const IconPlan = (p: P) => (
   </Svg>
 )
 
-export const IconFridge = (p: P) => (
+export const IconCart = (p: P) => (
   <Svg {...p}>
-    <rect x="5.5" y="2.5" width="13" height="19" rx="2.5" />
-    <path d="M5.5 10h13M9 5.5v2M9 13v3" />
+    <path d="M3 4h2.2l2.1 10.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.1" />
+    <circle cx="9.5" cy="19.5" r="1.3" />
+    <circle cx="17" cy="19.5" r="1.3" />
   </Svg>
 )
 

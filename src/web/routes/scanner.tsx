@@ -1,34 +1,25 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation } from '@tanstack/react-query'
 import { useState, type ComponentProps, type FormEvent } from 'react'
-import { AddToStock } from '@/web/components/AddToStock'
 import { BarcodeScanner } from '@/web/components/BarcodeScanner'
 import { ProductForm } from '@/web/components/ProductForm'
 import { Button, Input, Loading } from '@/web/components/ui'
-import { lookupBarcode, useProducts, useSaveProduct, type Product } from '@/web/lib/products'
-import type { Location } from '@/web/lib/stock'
+import { lookupBarcode, useSaveProduct } from '@/web/lib/products'
 
-export const Route = createFileRoute('/scanner')({ component: Shopping })
+export const Route = createFileRoute('/scanner')({ component: Scanner })
 
-// Burst mode: scan (or search) → product → quantity → back to scanning.
-type Step =
-  | { kind: 'scan' }
-  | { kind: 'form'; initial: ComponentProps<typeof ProductForm>['initial']; note: string }
-  | { kind: 'qty'; product: Product }
-
-function Shopping() {
-  const [step, setStep] = useState<Step>({ kind: 'scan' })
-  const [location, setLocation] = useState<Location>('frigo')
-  const [added, setAdded] = useState<string[]>([])
+// Barcode → product in the catalog: already there opens it, otherwise Open Food Facts fills the form.
+function Scanner() {
+  const navigate = useNavigate()
+  const [form, setForm] = useState<{ initial: ComponentProps<typeof ProductForm>['initial']; note: string } | null>(null)
   const [manual, setManual] = useState('')
-  const [q, setQ] = useState('')
-  const search = useProducts(q.trim())
   const save = useSaveProduct()
+  const open = (id: number) => navigate({ to: '/catalogo/$id', params: { id: String(id) }, replace: true })
 
   const lookup = useMutation({
     mutationFn: lookupBarcode,
     onSuccess: (r) => {
-      if (r.found === 'local') return setStep({ kind: 'qty', product: r.product })
+      if (r.found === 'local') return open(r.product.id)
       const note =
         r.found === 'openfoodfacts'
           ? [r.draft.kcal, r.draft.protein, r.draft.carbs, r.draft.fat].includes(null)
@@ -37,42 +28,23 @@ function Shopping() {
           : r.error
             ? `Open Food Facts non raggiungibile (${r.error}): inserisci i dati a mano.`
             : 'Prodotto non trovato: inserisci i dati a mano.'
-      setStep({ kind: 'form', initial: r.found === 'openfoodfacts' ? r.draft : { barcode: r.barcode }, note })
+      setForm({ initial: r.found === 'openfoodfacts' ? r.draft : { barcode: r.barcode }, note })
     },
   })
 
-  const reset = () => {
-    save.reset()
-    lookup.reset()
-    setManual('')
-    setQ('')
-    setStep({ kind: 'scan' })
-  }
   const submitManual = (e: FormEvent) => {
     e.preventDefault()
     if (/^\d{6,14}$/.test(manual)) lookup.mutate(manual)
   }
 
-  const scanning = step.kind === 'scan' && !lookup.isPending
-
   return (
     <section className="space-y-4">
-      <header className="flex items-center justify-between">
-        <h1>Spesa</h1>
-        <Link to="/inventario" className="text-sm text-neutral-500">
-          Frigo →
-        </Link>
-      </header>
+      <Link to="/catalogo" className="text-sm text-neutral-500">
+        ← Catalogo
+      </Link>
+      <h1>Scansiona</h1>
 
-      {added.length > 0 && (
-        <ul className="space-y-1 rounded-2xl bg-accent-50 p-4 text-sm text-accent-800">
-          {added.map((m, i) => (
-            <li key={i}>✓ {m}</li>
-          ))}
-        </ul>
-      )}
-
-      {scanning && (
+      {!form && !lookup.isPending && (
         <>
           <BarcodeScanner onDetected={(code) => lookup.mutate(code)} />
           <form onSubmit={submitManual} className="flex gap-2">
@@ -81,63 +53,33 @@ function Shopping() {
               Cerca
             </Button>
           </form>
-          <div className="space-y-2">
-            <Input type="search" placeholder="Senza barcode? Cerca per nome" value={q} onChange={(e) => setQ(e.target.value)} />
-            {q.trim() && (
-              <ul className="divide-y divide-neutral-200 rounded-xl bg-neutral-100">
-                {search.data?.map((p) => (
-                  <li key={p.id}>
-                    <button type="button" className="w-full px-3 py-2.5 text-left" onClick={() => setStep({ kind: 'qty', product: p })}>
-                      {p.name}
-                      {p.brand && <span className="text-neutral-500"> · {p.brand}</span>}
-                    </button>
-                  </li>
-                ))}
-                <li>
-                  <button
-                    type="button"
-                    className="w-full px-3 py-2.5 text-left font-medium text-accent-700"
-                    onClick={() => setStep({ kind: 'form', initial: { name: q.trim() }, note: 'Nuovo prodotto: inserisci i valori per 100 g/ml.' })}
-                  >
-                    + Crea "{q.trim()}"
-                  </button>
-                </li>
-              </ul>
-            )}
-          </div>
         </>
       )}
 
       {lookup.isPending && <Loading size="sm" />}
       {lookup.isError && <p className="text-sm text-red-600">{lookup.error.message}</p>}
 
-      {step.kind === 'form' && (
+      {form && (
         <div className="space-y-3">
-          <p className="rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">{step.note}</p>
+          <p className="rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">{form.note}</p>
           <ProductForm
-            initial={step.initial}
+            initial={form.initial}
             submitting={save.isPending}
             error={save.error?.message}
-            onSubmit={(input) => save.mutate(input, { onSuccess: (product) => setStep({ kind: 'qty', product }) })}
+            onSubmit={(input) => save.mutate(input, { onSuccess: (product) => open(product.id) })}
           />
-          <Button className="w-full" variant="secondary" onClick={reset}>
+          <Button
+            className="w-full"
+            variant="secondary"
+            onClick={() => {
+              save.reset()
+              lookup.reset()
+              setForm(null)
+            }}
+          >
             Annulla
           </Button>
         </div>
-      )}
-
-      {step.kind === 'qty' && (
-        <AddToStock
-          key={step.product.id}
-          product={step.product}
-          location={location}
-          onLocationChange={setLocation}
-          onDone={(m) => {
-            setAdded((a) => [m, ...a])
-            reset()
-          }}
-          onSkip={reset}
-        />
       )}
     </section>
   )

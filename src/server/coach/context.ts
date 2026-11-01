@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, sql } from 'drizzle-orm'
 import { db } from '../db/client'
-import { bodyWeights, diaryDays, diaryEntries, exercises, products, stockItems, workoutSessions, workoutSets, type UserProfile } from '../db/schema'
+import { bodyWeights, diaryDays, diaryEntries, exercises, products, workoutSessions, workoutSets, type UserProfile } from '../db/schema'
 import { activePlan, loadPlan } from '../plans'
 import { profileSnapshot, serverToday } from '../profile'
 import { activeProgramId, loadProgram } from '../training'
@@ -16,9 +16,6 @@ export function placesOf(profile: UserProfile | null) {
 }
 
 export function catalogForCoach() {
-  const stock = new Map<number, number>()
-  for (const s of db.select().from(stockItems).where(eq(stockItems.userId, USER_ID)).all())
-    stock.set(s.productId, (stock.get(s.productId) ?? 0) + s.quantity)
   return db
     .select()
     .from(products)
@@ -32,7 +29,6 @@ export function catalogForCoach() {
       unit: p.baseUnit,
       per100: { kcal: p.kcal, p: p.protein, c: p.carbs, g: p.fat },
       ...(p.pieceSize ? { piece: `${p.pieceLabel ?? 'pezzo'} = ${p.pieceSize}${p.baseUnit}` } : {}),
-      inStock: Math.round(stock.get(p.id) ?? 0),
     }))
 }
 

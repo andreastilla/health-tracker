@@ -62,7 +62,7 @@ export const useSetCell = (planId: number) =>
 export type ShoppingList = InferResponseType<(typeof api.plans)[':id']['shopping']['$get'], 200>
 export type ShoppingLine = ShoppingList['aisles'][number]['lines'][number]
 
-// Shopping list of the plan for the given weekdays (1 = Monday), stock already subtracted.
+// Shopping list of the plan for the given weekdays (1 = Monday).
 export const useShopping = (planId: number, days: number[]) =>
   useQuery({
     queryKey: ['plans', planId, 'shopping', days.join(',')],

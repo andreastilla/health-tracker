@@ -2,7 +2,7 @@ import { and, eq, isNotNull, sql } from 'drizzle-orm'
 import { db } from './db/client'
 import { diaryDays, workoutSessions } from './db/schema'
 import { defaultTrainingKcal, profileSnapshot } from './profile'
-import type { Tx } from './stock'
+import type { Tx } from './db/client'
 import type { DayType } from '../shared/nutrition'
 
 const USER_ID = 1

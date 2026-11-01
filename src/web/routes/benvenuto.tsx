@@ -174,7 +174,7 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
             <>
               <h1 className="text-[2.75rem] [@media(max-height:700px)]:text-4xl">Ciao! Prepariamo l'app per te.</h1>
               <p className="text-neutral-600 [@media(max-height:700px)]:text-sm">Qualche domanda (2 minuti): l'app calcola i tuoi target e il coach costruisce piano e scheda.</p>
-              <Feature icon={<IconMeal />} title="Alimentazione" text="Pasti rispetto al target, piano settimanale, frigo e spesa con il barcode." />
+              <Feature icon={<IconMeal />} title="Alimentazione" text="Pasti rispetto al target, piano settimanale e lista della spesa." />
               <Feature icon={<IconDumbbell />} title="Allenamento" text="Scheda corta, media o lunga, adatta a palestra, casa o corsa e all'attrezzatura che hai." tone="allenamento" />
               <Feature icon={<IconSparkle />} title="Coach AI" text="Propone piano e scheda e li rivede ogni settimana. Niente cambia senza il tuo ok." />
             </>

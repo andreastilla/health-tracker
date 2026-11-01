@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { app } from '@/server/app'
 import { db } from '@/server/db/client'
-import { bodyWeights, diaryDays, diaryEntries, plans, products, stockItems, userProfile } from '@/server/db/schema'
+import { bodyWeights, diaryDays, diaryEntries, plans, products, userProfile } from '@/server/db/schema'
 import { profileSnapshot } from '@/server/profile'
 
 const DATE = '2026-10-26' // a Monday
@@ -14,7 +14,7 @@ const req = (method: string, path: string, body?: unknown) =>
   })
 const json = async <T,>(r: Response | Promise<Response>) => (await (await r).json()) as T
 
-type Entry = { id: number; kcal: number; protein: number; quantity: number | null; stockShortfall: number; label: string }
+type Entry = { id: number; kcal: number; protein: number; quantity: number | null; label: string }
 type Day = {
   dayType: string
   target: { kcal: number } | null
@@ -31,17 +31,8 @@ const withProfile = () => {
   db.insert(bodyWeights).values({ date: '2026-10-20', weightKg: 80 }).run()
 }
 
-const shelf = (location: string) =>
-  db
-    .select()
-    .from(stockItems)
-    .all()
-    .find((s) => s.location === location)?.quantity
-
-beforeEach(async () => {
+beforeEach(() => {
   pasta = db.insert(products).values({ name: 'Pasta', kcal: 350, protein: 12, carbs: 70, fat: 2 }).returning().get().id
-  await req('POST', '/stock/purchase', { productId: pasta, location: 'frigo', quantity: 50 })
-  await req('POST', '/stock/purchase', { productId: pasta, location: 'dispensa', quantity: 500 })
 })
 
 afterEach(() => {
@@ -49,13 +40,11 @@ afterEach(() => {
 })
 
 describe('diary API', () => {
-  test('eating a product snapshots macros and takes from frigo first, then dispensa', async () => {
+  test('eating a product snapshots macros', async () => {
     const res = await req('POST', `/diary/day/${DATE}/entries`, { mealSlot: 'pranzo', items: [{ kind: 'product', productId: pasta, quantity: 80 }] })
     expect(res.status).toBe(201)
     const [entry] = await json<Entry[]>(res)
-    expect(entry).toMatchObject({ kcal: 280, protein: 9.6, label: 'Pasta', stockShortfall: 0 })
-    expect(shelf('frigo')).toBe(0)
-    expect(shelf('dispensa')).toBe(470)
+    expect(entry).toMatchObject({ kcal: 280, protein: 9.6, label: 'Pasta' })
 
     // Fixing the product later does not rewrite the entry.
     db.update(products).set({ kcal: 999 }).run()
@@ -63,41 +52,20 @@ describe('diary API', () => {
     expect(day.entries[0]!.kcal).toBe(280)
   })
 
-  test('missing stock never blocks, it is reported as shortfall', async () => {
-    const [entry] = await json<Entry[]>(
-      req('POST', `/diary/day/${DATE}/entries`, { mealSlot: 'cena', items: [{ kind: 'product', productId: pasta, quantity: 600 }] }),
-    )
-    expect(entry!.stockShortfall).toBe(50)
-    expect(shelf('frigo')).toBe(0)
-    expect(shelf('dispensa')).toBe(0)
-  })
-
-  test('deleting an entry restores exactly what it took', async () => {
-    const [entry] = await json<Entry[]>(
-      req('POST', `/diary/day/${DATE}/entries`, { mealSlot: 'cena', items: [{ kind: 'product', productId: pasta, quantity: 600 }] }),
-    )
-    expect((await req('DELETE', `/diary/entries/${entry!.id}`)).status).toBe(200)
-    expect(shelf('frigo')).toBe(50)
-    expect(shelf('dispensa')).toBe(500)
-    const detail = await json<{ movements: { reason: string }[] }>(req('GET', `/stock/product/${pasta}`))
-    expect(detail.movements.every((m) => m.reason === 'spesa')).toBe(true)
-  })
-
-  test('changing quantity scales the snapshot and re-takes stock', async () => {
+  test('changing quantity scales the snapshot; deleting removes the entry', async () => {
     const [entry] = await json<Entry[]>(
       req('POST', `/diary/day/${DATE}/entries`, { mealSlot: 'pranzo', items: [{ kind: 'product', productId: pasta, quantity: 80 }] }),
     )
     const updated = await json<Entry>(req('PUT', `/diary/entries/${entry!.id}`, { quantity: 100 }))
     expect(updated).toMatchObject({ quantity: 100, kcal: 350, protein: 12 })
-    expect(shelf('frigo')).toBe(0)
-    expect(shelf('dispensa')).toBe(450)
+    expect((await req('DELETE', `/diary/entries/${entry!.id}`)).status).toBe(200)
+    expect((await json<Day>(req('GET', `/diary/day/${DATE}`))).entries).toHaveLength(0)
   })
 
-  test('quick entries do not touch stock and can be edited', async () => {
+  test('quick entries can be edited', async () => {
     const [entry] = await json<Entry[]>(
       req('POST', `/diary/day/${DATE}/entries`, { mealSlot: 'cena', items: [{ kind: 'quick', label: 'Pizza fuori', kcal: 900 }] }),
     )
-    expect(shelf('frigo')).toBe(50)
     const updated = await json<Entry>(req('PUT', `/diary/entries/${entry!.id}`, { label: 'Pizza margherita', kcal: 850 }))
     expect(updated).toMatchObject({ label: 'Pizza margherita', kcal: 850 })
     expect((await req('PUT', `/diary/entries/${entry!.id}`, { quantity: 2 })).status).toBe(400)

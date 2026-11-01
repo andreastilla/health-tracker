@@ -8,7 +8,7 @@ Web app personale, self-hosted su un server di casa raggiungibile via Tailscale,
 
 1. definire un **piano alimentare settimanale** con più opzioni intercambiabili per ogni pasto, costruito sul target calorico del profilo;
 2. mantenere un **catalogo prodotti** con valori nutrizionali, anche importati da barcode;
-3. tenere l'**inventario di frigo e dispensa**, aggiornato dalla spesa e scalato automaticamente quando si mangia;
+3. fare la **lista della spesa** dalla settimana del piano;
 4. registrare **cosa si è mangiato davvero** e riadattare il resto della giornata dopo uno sgarro.
 
 Utente unico. Lo schema prevede comunque `user_id` sulle tabelle, così la futura distribuzione non richiede di riscrivere tutto.
@@ -38,7 +38,6 @@ Tutto TypeScript, runtime **Bun**:
 | Concetto | Significato |
 | --- | --- |
 | **Prodotto** | *Cosa è* un alimento: valori per 100 g/ml, barcode, formato. |
-| **Stock** | *Quanto ne ho*: quantità presente in frigo, dispensa o freezer. |
 | **Piano** | *Cosa dovrei mangiare*: pasti e opzioni (il target arriva dal profilo). |
 | **Diario** | *Cosa ho mangiato davvero*, giorno per giorno. |
 
@@ -57,14 +56,7 @@ Tutto TypeScript, runtime **Bun**:
 | `package_size` | quantità di una confezione in base_unit, nullable |
 | `image_url` | da Open Food Facts, nullable |
 
-### stock_items
-| Campo | Note |
-| --- | --- |
-| `product_id` | una riga per prodotto e per luogo |
-| `location` | `frigo` \| `dispensa` \| `freezer` |
-| `quantity` | in base_unit |
-
-Ogni variazione dello stock genera una riga in **stock_movements** (`product_id`, `location`, `delta`, `reason`: `spesa` \| `consumo` \| `rettifica`, `diary_entry_id` nullable). Serve a capire *cosa abbiamo usato, come e perché*, e permette di annullare un consumo.
+**Frigo e scorte rimossi** (2026-11-01): le tabelle `stock_items` e `stock_movements` e il campo `diary_entries.stock_shortfall` sono stati eliminati (migrazione 0017) perché non servivano; mangiare non scala più nulla.
 
 ### plans
 | Campo | Note |
@@ -102,17 +94,15 @@ Suggerimento settimanale: `plan_id`, `weekday` (1–7), `meal_slot`, `meal_optio
 | `meal_option_id` | se l'entry viene da un'opzione del piano, nullable |
 | `kcal`, `protein`, `carbs`, `fat` | **snapshot** al momento dell'inserimento: correggere un prodotto in seguito non riscrive lo storico |
 | `label` | per `product` è lo snapshot del nome del prodotto |
-| `stock_shortfall` | quantità che non si è potuta scalare dallo stock ("stock non allineato") |
 
 ## 5. Flussi principali
 
-### 5.1 Spesa → stock (con barcode)
-1. "Aggiungi spesa" → fotocamera → scansione barcode (modalità a raffica: un prodotto dopo l'altro).
-2. Barcode già nel catalogo → si chiede solo la quantità (confezioni o grammi).
+### 5.1 Prodotti nel catalogo (con barcode)
+1. Catalogo → "Scansiona" → fotocamera → scansione barcode (o inserimento a mano).
+2. Barcode già nel catalogo → si apre il prodotto.
 3. Barcode nuovo → lookup su Open Food Facts → anteprima dei dati → conferma e salvataggio nel catalogo.
 4. Non trovato su OFF → form manuale precompilato con il barcode.
-5. Prodotti freschi senza barcode → ricerca nel catalogo per nome, oppure creazione manuale.
-6. Conferma → stock aumentato + `stock_movements` con reason `spesa`.
+5. Prodotti senza barcode → "+ Nuovo" nel catalogo.
 
 ### 5.2 Costruzione del piano
 1. Il target calorico e i macro arrivano dal profilo (§9.1): il piano non li imposta.
@@ -120,7 +110,7 @@ Suggerimento settimanale: `plan_id`, `weekday` (1–7), `meal_slot`, `meal_optio
 3. Ogni opzione mostra kcal e macro. La vista del piano mostra il **range giornaliero** possibile (combinazione minima e massima delle opzioni) rispetto al target.
 4. Si possono duplicare opzioni.
 5. Griglia settimanale (giorni × pasti) per assegnare l'opzione suggerita a ogni cella. Il totale kcal di ogni giorno si confronta con il target.
-6. **Lista della spesa** (Piano → Lista della spesa): somma gli ingredienti dei pasti della griglia settimanale (tutta la settimana oppure da oggi a domenica), toglie quello che c'è già in Frigo/Dispensa/Freezer e raggruppa per reparto del supermercato (Frutta, Verdura, Pane e cereali, Legumi, Carne e pesce, Latticini e uova, Olio e frutta secca, Altro). Quantità arrotondate per eccesso: a pezzi per ciò che si compra a pezzi ("6 uova", "4 mele"), altrimenti in g/kg. Si spunta mentre si compra (spunte salvate sul telefono) e si condivide come testo.
+6. **Lista della spesa** (scheda Spesa nella barra in basso): somma gli ingredienti dei pasti della griglia settimanale (tutta la settimana oppure da oggi a domenica) e raggruppa per reparto del supermercato (Frutta, Verdura, Pane e cereali, Legumi, Carne e pesce, Latticini e uova, Olio e frutta secca, Altro). Quantità arrotondate per eccesso: a pezzi per ciò che si compra a pezzi ("6 uova", "4 mele"), altrimenti in g/kg. Si spunta quello che si ha già o che si è preso (spunte salvate sul telefono) e si condivide come testo.
 
 ### 5.3 Giornata ("Oggi") — la schermata principale
 - In alto, in una card compatta (i pasti sono il contenuto principale): anello piccolo con le kcal rimanenti, kcal consumate / target, tre barre sottili dei macro, toggle normale/allenamento.
@@ -128,14 +118,9 @@ Suggerimento settimanale: `plan_id`, `weekday` (1–7), `meal_slot`, `meal_optio
 - I pasti sono card a fisarmonica: chiuse mostrano una riga (cosa hai mangiato con le kcal, o il suggerimento). Oggi si apre da sola quella dell'orario (colazione 5–10, spuntino 10–12, pranzo 12–15, merenda 15–18, cena dopo le 18); negli altri giorni sono tutte chiuse.
 - Per ogni slot: in evidenza l'opzione suggerita da `plan_schedule`, le altre si aprono a tendina. Un tap su "Mangiato" e l'opzione si espande in `diary_entries`.
   - Prima di confermare si possono modificare le quantità o togliere/aggiungere prodotti (es. 100 g invece di 80 g).
-- **Fuori piano / sgarro**: si aggiunge un prodotto del catalogo oppure un *quick entry* (nome + kcal, macro facoltativi), che non tocca lo stock.
+- **Fuori piano / sgarro**: si aggiunge un prodotto del catalogo oppure un *quick entry* (nome + kcal, macro facoltativi).
 - **Riadattamento**: dopo ogni inserimento le kcal rimanenti si ricalcolano. Per gli slot non ancora consumati, le opzioni sono ordinate per quanto si adattano al rimanente, e quelle che sforano sono evidenziate.
-- Le entry si possono modificare o cancellare; lo stock viene corretto di conseguenza.
-
-### 5.4 Consumo → stock
-- Confermare una `diary_entry` di tipo `product` scala lo stock (prima dal frigo, poi dalla dispensa, poi dal freezer) e crea un `stock_movement` di tipo `consumo`.
-- Se lo stock non basta, la quantità viene portata a 0 e il prodotto è segnalato ("stock non allineato"), senza bloccare l'inserimento.
-- Cancellare un'entry ripristina lo stock.
+- Le entry si possono modificare o cancellare.
 
 ### 5.6 Lettura etichetta nutrizionale (AI)
 Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: nel form prodotto si scatta una foto all'etichetta, e kcal, macro, fibre, zuccheri e sale per 100 g/ml vengono compilati in automatico. L'utente controlla e salva.
@@ -143,24 +128,17 @@ Per i prodotti che mancano su Open Food Facts, o che ci sono ma senza valori: ne
 - Modello: `qwen3.5-122b` con ragionamento disattivato. Benchmark del 2026-10-29 su etichette reali (italiana pulita, francese sfocata, portoghese ruotata, più una foto senza tabella): 20/20 campi corretti in ~1 s, stabile su 3 run. Con il ragionamento attivo stessa accuratezza ma ~17 s. Gli altri modelli Regolo non erano accessibili con la chiave attuale.
 - Il server non salva nulla: restituisce solo i valori. Se l'etichetta non è leggibile risponde `found: false`, senza inventare numeri.
 
-### 5.5 Inventario
-- Lista raggruppata per luogo: quantità, numero di confezioni equivalenti, filtro "in esaurimento".
-  - "In esaurimento" guarda il totale del prodotto su tutti i luoghi: sotto 1/4 di confezione, oppure al massimo un pezzo, altrimenti ≤ 100 g/ml. Le righe a 0 compaiono solo in questo filtro (come "Finito").
-- Rettifica manuale della quantità (crea un movimento di tipo `rettifica`).
-- Storico dei movimenti per prodotto.
-
 ## 6. Schermate
 
 1. **Oggi**: diario + piano del giorno (home)
 2. **Piano**: target, slot, opzioni
-3. **Inventario**: stock + storico dei movimenti
-4. **Catalogo**: prodotti, ricerca, modifica
-5. **Scanner**: spesa con barcode
-6. **Storico**: calendario/settimana con kcal reali vs target, grafico del peso (media mobile a 7 giorni)
+3. **Spesa**: lista della spesa della settimana del piano
+4. **Catalogo** (dal fondo della pagina Piano): prodotti, ricerca, modifica, scansione barcode
+5. **Storico**: calendario/settimana con kcal reali vs target, grafico del peso (media mobile a 7 giorni)
 
 ### Struttura (dal 2026-10-31)
 L'app è divisa in tre aree, con tre schede a tutta larghezza in alto (sinistra → destra) e una barra in basso propria per ciascuna:
-- **Alimentazione** (arancio): Oggi · Piano · Frigo (con Catalogo e Spesa) · Storico (kcal).
+- **Alimentazione** (arancio): Oggi · Piano · Spesa · Storico (kcal).
 - **Progressi** (azzurro), al centro: Andamento · Misure · Profilo.
 - **Allenamento** (volt): Oggi · Schede · Statistiche.
 - L'app riapre l'ultima area usata (`/` reindirizza); la prima volta parte da Progressi.
@@ -184,9 +162,9 @@ Ingranaggio accanto alle linguette delle aree (raggiungibile da tutte, non cambi
 | --- | --- | --- |
 | M0 ✅ | Scaffold progetto, Docker, Tailscale, PWA shell | App vuota raggiungibile dal telefono |
 | M1 ✅ | Catalogo + integrazione Open Food Facts + scanner | Scansiono un prodotto e lo salvo |
-| M2 ✅ | Stock + flusso spesa + movimenti | Il frigo è in app |
+| M2 ✅ | Stock + flusso spesa + movimenti (rimosso il 2026-11-01) | Il frigo è in app |
 | M3 ✅ | Piano: target, opzioni, griglia settimanale dei suggerimenti | La dieta è in app |
-| M4 ✅ | Oggi: diario, consumo opzioni, sgarri, riadattamento, scalo dello stock, pesata | Uso quotidiano |
+| M4 ✅ | Oggi: diario, consumo opzioni, sgarri, riadattamento, pesata | Uso quotidiano |
 | M5 ✅ | Storico settimanale + grafico del peso | Vedo l'aderenza al piano |
 | M6 ✅ | Profilo, obiettivo e fabbisogno calcolato (§9.1) | L'app sa chi sono e cosa voglio |
 | M7 ✅ | Allenamento: esercizi, schede, registro sessioni, progressione (§9.2) | Mi alleno con l'app |
@@ -199,11 +177,10 @@ Ingranaggio accanto alle linguette delle aree (raggiungibile da tutte, non cambi
 - Suggerimento settimanale (`plan_schedule`) non vincolante.
 - Peso corporeo nell'MVP. La tabella `body_weights` appartiene al core, perché la useranno anche gli altri moduli.
 - Stack TS + Bun. In futuro anche `wealth-tracker` migrerà a TS.
-- La schermata Scanner è il flusso spesa: ogni prodotto trovato (o creato) passa alla scelta di quantità e luogo; "Salta" lo lascia solo in catalogo. La quantità si inserisce in confezioni, pezzi o g/ml.
-- Ogni movimento registra anche il luogo, così una rettifica o un consumo si possono annullare sul ripiano giusto.
-- Eliminare un prodotto dal catalogo elimina anche il suo stock e i suoi movimenti, e lo toglie dalle opzioni del piano.
+- Le quantità si inseriscono in confezioni, pezzi o g/ml.
+- Eliminare un prodotto dal catalogo lo toglie dalle opzioni del piano.
 - Riadattamento: le kcal rimanenti si dividono tra gli slot ancora vuoti in proporzione alla media delle loro opzioni; le opzioni si ordinano per distanza da quella quota. Un'opzione "sfora" se, anche scegliendo l'opzione più leggera in tutti gli altri slot ancora vuoti, si supera il target. In evidenza resta l'opzione suggerita dalla griglia (o, se manca, la più adatta).
-- Modificare la quantità di un'entry di prodotto riscala lo snapshot in proporzione e riscala lo stock; cancellarla rimette lo stock sugli stessi ripiani da cui era stato preso e cancella i movimenti di consumo.
+- Modificare la quantità di un'entry di prodotto riscala lo snapshot in proporzione.
 - Storico: un giorno è "in target" se le kcal stanno entro ±10% del target; il giorno in corso non conta nell'aderenza. La media mobile del peso è su 7 giorni di calendario (non 7 pesate), quindi i buchi pesano meno.
 - Il primo piano creato diventa attivo; eliminando il piano attivo diventa attivo quello aggiornato più di recente.
 - Nella griglia settimanale un giorno è "in linea" se il totale sta entro ±5% del target.
@@ -290,10 +267,10 @@ Decisioni M7:
 
 ### 9.3 Coach AI: generazione (M8)
 
-**Piano alimentare = una settimana varia** (dal 2026-10-31): il coach deve dare almeno 4 opzioni diverse per ogni pasto principale (colazione, pranzo, cena; idealmente una per giorno) e 2–4 per gli spuntini, e un calendario lunedì→domenica che le usa tutte, senza lo stesso pranzo o cena due giorni di fila; con meno opzioni la bozza torna al modello (fino a 2 tentativi), e il codice sposta comunque un pranzo/cena ripetuto il giorno dopo. La bozza si sfoglia per giorno (Sintesi, Lun … Dom): ogni pasto con l'opzione di quel giorno, ingredienti per intero e totali della giornata. Approvando, il calendario diventa la settimana del piano (Piano → Settimana). Ogni opzione è un **piatto** con un nome da piatto e una fonte proteica e di carboidrati diverse dalle altre dello stesso pasto; **lo stesso alimento non compare in due pasti dello stesso giorno** (condimenti sotto i 20 g esclusi; controllato dal codice, altrimenti la bozza torna al modello); uova al massimo una volta al giorno. Ogni pasto del giorno è una card (piatto previsto e ingredienti, "+N piatti ›"): toccandola si apre il pasto con il piatto del giorno e tutti gli altri piatti con i loro ingredienti, intercambiabili (stesse calorie). **Il coach non usa più il catalogo** (dal 2026-10-31): costruisce il piano con alimenti comuni da supermercato presi da una tabella di riferimento nel codice (`server/coach/foods.ts`, ~95 alimenti con valori per 100 g da tabelle pubbliche CREA/USDA: cereali, pane, legumi, carni, pesce, latticini, frutta, verdura, frutta secca, condimenti); il modello sceglie gli id e le quantità, i valori nutrizionali vengono sempre dalla tabella. Il calendario lo sistema anche l'app: per ogni giorno sceglie, a partire dalla scelta del modello, l'opzione che non ripete alimenti già nella giornata. Approvando, gli alimenti usati diventano prodotti (riusando quelli con lo stesso nome), così diario e frigo funzionano come prima. Le bozze precedenti (fatte sul catalogo) restano approvabili. **Preparazione**: ogni piatto ha 2–4 passaggi scritti dal coach (solo con i suoi ingredienti più sale, spezie, erbe, limone, aceto; niente quantità, che l'app riproporziona), mostrati nel foglio del pasto e nella pagina dell'opzione del piano (`meal_options.prep`) sempre con la dicitura "indicazione del coach — suggerita dall'AI, non è una ricetta verificata". **Stagionalità**: frutta e verdura in `foods.ts` hanno i mesi di stagione in Italia (zucca, cavolo nero, verza, radicchio, finocchi, carciofi, agrumi, cachi d'inverno/autunno; pomodori, zucchine, peperoni, melanzane, pesche, albicocche, anguria, melone d'estate…); al coach si passano il mese e la stagione e solo gli alimenti di stagione, con l'indicazione di piatti adatti (caldi, zuppe, legumi, forno in autunno/inverno; insalate, piatti freddi, grigliati in primavera/estate). Un alimento fuori stagione rimanda la bozza al modello. La sintesi della bozza dice per quale stagione è ("di stagione: autunno · ottobre"). I piani alimentari si generano **senza "thinking"** del modello: con le preparazioni il ragionamento esauriva da solo il limite di token; così ~30 s e ~5k token a tentativo, e gli errori li prende il ciclo di verifica.
+**Piano alimentare = una settimana varia** (dal 2026-10-31): il coach deve dare almeno 4 opzioni diverse per ogni pasto principale (colazione, pranzo, cena; idealmente una per giorno) e 2–4 per gli spuntini, e un calendario lunedì→domenica che le usa tutte, senza lo stesso pranzo o cena due giorni di fila; con meno opzioni la bozza torna al modello (fino a 2 tentativi), e il codice sposta comunque un pranzo/cena ripetuto il giorno dopo. La bozza si sfoglia per giorno (Sintesi, Lun … Dom): ogni pasto con l'opzione di quel giorno, ingredienti per intero e totali della giornata. Approvando, il calendario diventa la settimana del piano (Piano → Settimana). Ogni opzione è un **piatto** con un nome da piatto e una fonte proteica e di carboidrati diverse dalle altre dello stesso pasto; **lo stesso alimento non compare in due pasti dello stesso giorno** (condimenti sotto i 20 g esclusi; controllato dal codice, altrimenti la bozza torna al modello); uova al massimo una volta al giorno. Ogni pasto del giorno è una card (piatto previsto e ingredienti, "+N piatti ›"): toccandola si apre il pasto con il piatto del giorno e tutti gli altri piatti con i loro ingredienti, intercambiabili (stesse calorie). **Il coach non usa più il catalogo** (dal 2026-10-31): costruisce il piano con alimenti comuni da supermercato presi da una tabella di riferimento nel codice (`server/coach/foods.ts`, ~95 alimenti con valori per 100 g da tabelle pubbliche CREA/USDA: cereali, pane, legumi, carni, pesce, latticini, frutta, verdura, frutta secca, condimenti); il modello sceglie gli id e le quantità, i valori nutrizionali vengono sempre dalla tabella. Il calendario lo sistema anche l'app: per ogni giorno sceglie, a partire dalla scelta del modello, l'opzione che non ripete alimenti già nella giornata. Approvando, gli alimenti usati diventano prodotti (riusando quelli con lo stesso nome), così il diario funziona come prima. Le bozze precedenti (fatte sul catalogo) restano approvabili. **Preparazione**: ogni piatto ha 2–4 passaggi scritti dal coach (solo con i suoi ingredienti più sale, spezie, erbe, limone, aceto; niente quantità, che l'app riproporziona), mostrati nel foglio del pasto e nella pagina dell'opzione del piano (`meal_options.prep`) sempre con la dicitura "indicazione del coach — suggerita dall'AI, non è una ricetta verificata". **Stagionalità**: frutta e verdura in `foods.ts` hanno i mesi di stagione in Italia (zucca, cavolo nero, verza, radicchio, finocchi, carciofi, agrumi, cachi d'inverno/autunno; pomodori, zucchine, peperoni, melanzane, pesche, albicocche, anguria, melone d'estate…); al coach si passano il mese e la stagione e solo gli alimenti di stagione, con l'indicazione di piatti adatti (caldi, zuppe, legumi, forno in autunno/inverno; insalate, piatti freddi, grigliati in primavera/estate). Un alimento fuori stagione rimanda la bozza al modello. La sintesi della bozza dice per quale stagione è ("di stagione: autunno · ottobre"). I piani alimentari si generano **senza "thinking"** del modello: con le preparazioni il ragionamento esauriva da solo il limite di token; così ~30 s e ~5k token a tentativo, e gli errori li prende il ciclo di verifica.
 - Provider: **Regolo** (UE, zero data retention), stesso client OpenAI-compatibile della lettura etichette. Modello da scegliere con un benchmark su casi reali (qualità del piano, rispetto dei vincoli, tempi); per la pianificazione il ragionamento può restare attivo, perché non serve una risposta immediata.
 - I dati partono **solo quando lo chiedo io** (pulsante); ogni invio è registrato.
-- Input: profilo, target calcolati (§9.1), catalogo prodotti con valori, stock attuale, storico recente (aderenza, peso), catalogo esercizi, sessioni recenti.
+- Input: profilo, target calcolati (§9.1), catalogo prodotti con valori, storico recente (aderenza, peso), catalogo esercizi, sessioni recenti.
 - Output: **JSON strutturato** validato con zod, che riferisce **solo ID esistenti** (prodotti, esercizi), più una spiegazione in italiano. Il server poi:
   - ricalcola kcal e macro dai dati veri (non si fida dei numeri del modello);
   - verifica i vincoli: target e limiti di sicurezza, cibi esclusi, attrezzatura, giorni e minuti disponibili, infortuni dichiarati;
@@ -332,4 +309,4 @@ Decisioni M7:
 
 - **Segnalazione bug dall'app** (richiesto il 2026-10-31, da fare più avanti). Una voce "Segnala un problema" in Impostazioni → Altro (e magari nella schermata d'errore): descrizione libera, foto/screenshot facoltativo, e in automatico pagina in cui ci si trovava, data e ora, versione dell'app (`__BUILD_TIME__`), tema, dimensioni dello schermo, ultimo errore JavaScript. Salvate in una tabella `bug_reports` (con `user_id`) e visibili in un elenco con stato aperta/risolta; più avanti eventualmente inoltrate altrove (email, issue GitHub). Lavoro contenuto: una tabella, un endpoint, un foglio e una pagina elenco.
 - **Lingua inglese** (richiesto il 2026-10-31, da fare più avanti; per ora solo inglese oltre all'italiano). Scelta in Impostazioni (Italiano / English / Sistema), preferenza del dispositivo come il tema. Lavoro: estrarre i testi dell'interfaccia (oggi scritti direttamente nei componenti, in decine di file) in dizionari `it`/`en` con una piccola funzione `t()`; date e numeri con `Intl` secondo la lingua (già usato `it-IT` in vari punti); etichette condivise (pasti, livelli, luoghi, attività, fatica, muscoli) nei dizionari; nomi degli esercizi del catalogo con una colonna `name_en` (le foto free-exercise-db hanno già il nome inglese). Il coach AI risponde nella lingua scelta (istruzione nel prompt di sistema). I dati inseriti dall'utente (prodotti, note) restano come sono. Regola di CLAUDE.md da aggiornare ("UI text in Italian").
-- **Notifiche** (richiesto il 2026-10-31, da fare più avanti). Promemoria: pesata (es. ogni mattina, o se non ti pesi da N giorni), allenamento nei giorni della scheda (all'ora scelta; niente se l'hai già fatto), e altri possibili: pasti non segnati la sera, misure settimanali, bozza del coach pronta, revisione settimanale, prodotti in esaurimento nel frigo. Fattibile senza app nativa: su iPhone le **Web Push** funzionano per le PWA aggiunte alla schermata Home (iOS 16.4+). Lavoro: chiavi VAPID, iscrizione dal service worker (gestore `push` e `notificationclick` che apre la schermata giusta), tabella `push_subscriptions`, un piccolo pianificatore nel server (controllo ogni minuto o cron) che invia secondo regole, e in Impostazioni una sezione Notifiche con interruttore e orario per ogni tipo. Da verificare: che il permesso si possa chiedere solo dopo un tocco e solo con l'app aperta dalla Home.
+- **Notifiche** (richiesto il 2026-10-31, da fare più avanti). Promemoria: pesata (es. ogni mattina, o se non ti pesi da N giorni), allenamento nei giorni della scheda (all'ora scelta; niente se l'hai già fatto), e altri possibili: pasti non segnati la sera, misure settimanali, bozza del coach pronta, revisione settimanale. Fattibile senza app nativa: su iPhone le **Web Push** funzionano per le PWA aggiunte alla schermata Home (iOS 16.4+). Lavoro: chiavi VAPID, iscrizione dal service worker (gestore `push` e `notificationclick` che apre la schermata giusta), tabella `push_subscriptions`, un piccolo pianificatore nel server (controllo ogni minuto o cron) che invia secondo regole, e in Impostazioni una sezione Notifiche con interruttore e orario per ogni tipo. Da verificare: che il permesso si possa chiedere solo dopo un tocco e solo con l'app aperta dalla Home.

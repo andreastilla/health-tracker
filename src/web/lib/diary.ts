@@ -19,13 +19,13 @@ export const formatDay = (date: string) => dateFmt.format(new Date(`${date}T12:0
 export const useDay = (date: string) =>
   useQuery({ queryKey: ['day', date], queryFn: async () => unwrap(await api.diary.day[':date'].$get({ param: { date } })) })
 
-// Diary changes move stock and feed history: refresh all of it.
+// Diary changes feed history and progress: refresh all of it.
 function useDiaryMutation<V, R>(fn: (v: V) => Promise<R>) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: fn,
     onSuccess: () =>
-      Promise.all(['day', 'stock', 'history', 'weights', 'progress', 'profile'].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
+      Promise.all(['day', 'history', 'weights', 'progress', 'profile'].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
   })
 }
 

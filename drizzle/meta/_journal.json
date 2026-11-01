@@ -120,6 +120,13 @@
       "when": 1793482808957,
       "tag": "0016_amazing_adam_warlock",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1793494800636,
+      "tag": "0017_cynical_sprite",
+      "breakpoints": true
     }
   ]
 }

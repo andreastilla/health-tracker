@@ -5,7 +5,7 @@ import { SECTION_HOME, isAreaNeutral, lastSection, rememberSection, sectionOf, t
 import {
   IconChat,
   IconChart,
-  IconFridge,
+  IconCart,
   IconList,
   IconPlan,
   IconRuler,
@@ -23,7 +23,7 @@ const NAV: Record<Section, NavItem[]> = {
   alimentazione: [
     { to: '/alimentazione', label: 'Oggi', Icon: IconToday, exact: true },
     { to: '/piano', label: 'Piano', Icon: IconPlan },
-    { to: '/inventario', label: 'Frigo', Icon: IconFridge },
+    { to: '/spesa', label: 'Spesa', Icon: IconCart },
     { to: '/storico', label: 'Storico', Icon: IconChart },
   ],
   progressi: [
