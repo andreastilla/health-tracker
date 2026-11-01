@@ -52,6 +52,7 @@ export const coachRoutes = new Hono()
     return c.json({
       enabled: isCoachEnabled(),
       model: coachConfig().model,
+      planModel: coachConfig().planModel,
       hasProfile: !!profile,
       hasTargets: !!targets,
       lastReviewAt: lastReview?.at ?? null,

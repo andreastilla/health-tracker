@@ -1,5 +1,6 @@
 // Chat completions against Regolo (EU, zero data retention; OpenAI-compatible), for the AI coach.
-// The model is configurable: COACH_MODEL picks it, see SPEC §9.3 for the benchmark.
+// Two models: COACH_MODEL for the quick calls (chat, review, meal estimates), COACH_PLAN_MODEL for
+// generating meal plans and programs, where a stronger model saves retries (defaults to COACH_MODEL).
 
 export type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: string }
 
@@ -7,6 +8,7 @@ export const coachConfig = () => ({
   baseUrl: process.env.REGOLO_BASE_URL ?? 'https://api.regolo.ai/v1',
   apiKey: process.env.REGOLO_API_KEY ?? '',
   model: process.env.COACH_MODEL || 'qwen3.5-122b',
+  planModel: process.env.COACH_PLAN_MODEL || process.env.COACH_MODEL || 'qwen3.5-122b',
 })
 
 export const isCoachEnabled = () => coachConfig().apiKey !== ''

@@ -89,7 +89,7 @@ export async function generate(
     // (empty replies); without it the plan comes in ~30 s and ~5k tokens, and the validation loop
     // catches what is off. Programs keep thinking (shorter output, trickier constraints).
     const meals = kind === 'piano_alimentare'
-    reply = await chat(convo, { model: opts.model, fetchFn: opts.fetchFn, thinking: !meals, maxTokens: meals ? 12000 : undefined })
+    reply = await chat(convo, { model: opts.model ?? coachConfig().planModel, fetchFn: opts.fetchFn, thinking: !meals, maxTokens: meals ? 12000 : undefined })
     let problems: string[]
     try {
       const raw = extractJson(reply)
@@ -122,7 +122,7 @@ export function startProposal(kind: ProposalKind, request: string | null, origin
   const messages = buildMessages(kind, request, origin, facts)
   const row = db
     .insert(aiProposals)
-    .values({ userId: USER_ID, kind, origin, model: coachConfig().model, request, sent: messages })
+    .values({ userId: USER_ID, kind, origin, model: coachConfig().planModel, request, sent: messages })
     .returning()
     .get()
   void generate(kind, messages, { kcalTarget: facts?.suggestedKcalTarget })
