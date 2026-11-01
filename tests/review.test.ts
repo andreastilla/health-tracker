@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { app } from '@/server/app'
 import { db } from '@/server/db/client'
-import { aiProposals, bodyWeights, coachMessages, diaryEntries, plans, userProfile } from '@/server/db/schema'
+import { aiProposals, bodyWeights, coachMessages, diaryDays, diaryEntries, plans, userProfile } from '@/server/db/schema'
 import { splitAction } from '@/server/coach/chat'
 import { reviewFacts } from '@/server/coach/review'
 import { profileSnapshot } from '@/server/profile'
@@ -29,7 +29,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  for (const t of [coachMessages, aiProposals, diaryEntries, bodyWeights, userProfile, plans]) db.delete(t).run()
+  for (const t of [coachMessages, aiProposals, diaryEntries, diaryDays, bodyWeights, userProfile, plans]) db.delete(t).run()
 })
 
 describe('weekly review facts', () => {
@@ -44,6 +44,25 @@ describe('weekly review facts', () => {
     // 0.5 kg/week gap ≈ 550 kcal/day, capped at 200.
     expect(f.suggestedKcalTarget).toBe(target - 200)
     expect(f.observedTdee).toBe(target)
+  })
+
+  test('skipped meals: counted, and the note says whether the day caught up', () => {
+    seed(null, 85, 0)
+    for (const [i, kcal] of [
+      [1, 1500],
+      [2, 1500],
+    ] as const) {
+      const date = addDays(TODAY, -i)
+      db.insert(diaryEntries).values({ date, mealSlot: 'pranzo', kind: 'quick', label: 'x', kcal, protein: 120 }).run()
+      db.insert(diaryDays).values({ date, kcalTarget: 2000, skippedSlots: ['colazione'] }).run()
+    }
+    const short = reviewFacts(TODAY)
+    expect(short.lastWeek.skippedMeals).toEqual({ colazione: 2 })
+    expect(short.lastWeek.daysWithSkip).toBe(2)
+    expect(short.notes.some((n) => n.includes('non vengono recuperate'))).toBe(true)
+
+    db.update(diaryEntries).set({ kcal: 1950 }).run()
+    expect(reviewFacts(TODAY).notes.some((n) => n.includes('sono state recuperate'))).toBe(true)
   })
 
   test('poor adherence: no target change, says why', () => {

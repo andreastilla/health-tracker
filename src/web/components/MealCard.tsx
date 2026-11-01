@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { SLOT_LABELS, sumMacros, type MealSlot, type OptionFit } from '@/shared/nutrition'
-import { useAddEntries, useDeleteEntry, useUpdateEntry, type DiaryEntry } from '@/web/lib/diary'
+import { useAddEntries, useDeleteEntry, useSkipMeal, useUpdateEntry, type DiaryEntry } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
 import type { PlanOption } from '@/web/lib/plans'
 import { ItemsEditor, rowFromProduct, rowMacros, rowsFromItems, rowsValid, type ItemRow } from './ItemsEditor'
@@ -19,15 +19,24 @@ type Props = {
   fits: OptionFit[] | undefined
   // Starts expanded (the meal most likely now); the others start as a one-line header.
   defaultOpen: boolean
+  // Skipped today ("Salto").
+  skipped: boolean
+  // >1 when other meals were skipped: plan portions grow by this factor (see catchUpFactor).
+  scale: number
 }
 
+const scaled = (t: PlanOption['totals'], k: number) =>
+  k === 1 ? t : { kcal: t.kcal * k, protein: Math.round(t.protein * k * 10) / 10, carbs: Math.round(t.carbs * k * 10) / 10, fat: Math.round(t.fat * k * 10) / 10 }
+
 // One meal of the day: what was eaten, the plan's options ranked by fit, and off-plan additions.
-export function MealCard({ date, slot, entries, options, suggestedId, fits, defaultOpen }: Props) {
+export function MealCard({ date, slot, entries, options, suggestedId, fits, defaultOpen, skipped, scale }: Props) {
   const [open, setOpen] = useState(defaultOpen)
   const [eating, setEating] = useState<PlanOption | null>(null)
   const [offPlan, setOffPlan] = useState(false)
   const [showOthers, setShowOthers] = useState(false)
   const eaten = sumMacros(entries)
+  const skip = useSkipMeal(date)
+  const k = entries.length ? 1 : scale
 
   // Open slot: suggested option first, then the others by fit. Closed slot: plan order.
   const fitOf = (id: number) => fits?.find((f) => f.id === id)
@@ -41,10 +50,12 @@ export function MealCard({ date, slot, entries, options, suggestedId, fits, defa
     <div className="rounded-2xl bg-neutral-50">
       <button type="button" aria-expanded={open} className="flex w-full items-center gap-3 p-3.5 text-left" onClick={() => setOpen((v) => !v)}>
         <span className="min-w-0 flex-1">
-          <span className="block font-display text-xl leading-none font-extrabold uppercase">{SLOT_LABELS[slot]}</span>
+          <span className={skipped ? 'block font-display text-xl leading-none font-extrabold text-neutral-400 uppercase' : 'block font-display text-xl leading-none font-extrabold uppercase'}>
+            {SLOT_LABELS[slot]}
+          </span>
           {!open && (
             <span className="mt-1 block truncate text-xs text-neutral-500">
-              {entries.length > 0 ? entries.map((e) => e.label).join(', ') : featured ? `Suggerita: ${featured.name}` : 'Niente in piano'}
+              {entries.length > 0 ? entries.map((e) => e.label).join(', ') : skipped ? 'Saltato' : featured ? `Suggerita: ${featured.name}` : 'Niente in piano'}
             </span>
           )}
         </span>
@@ -53,54 +64,85 @@ export function MealCard({ date, slot, entries, options, suggestedId, fits, defa
             <span className="text-accent-700">✓</span> {Math.round(eaten.kcal)} kcal
           </span>
         ) : (
-          featured && !open && <span className="shrink-0 text-xs text-neutral-500">{Math.round(featured.totals.kcal)} kcal</span>
+          featured && !open && !skipped && <span className="shrink-0 text-xs text-neutral-500">{Math.round(featured.totals.kcal * k)} kcal</span>
         )}
-        <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={open ? 'size-5 shrink-0 rotate-180 text-neutral-400 transition' : 'size-5 shrink-0 text-neutral-400 transition'}>
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={open ? 'size-5 shrink-0 rotate-180 text-neutral-400 transition' : 'size-5 shrink-0 text-neutral-400 transition'}
+        >
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
+
       {open && (
-      <div className="space-y-2 px-3.5 pb-3.5">
-
-      {entries.length > 0 && (
-        <ul className="divide-y divide-neutral-200">
-          {entries.map((e) => (
-            <EntryRow key={e.id} entry={e} />
-          ))}
-        </ul>
-      )}
-
-      {eating ? (
-        <EatOption date={date} slot={slot} option={eating} onClose={() => setEating(null)} />
-      ) : offPlan ? (
-        <OffPlan date={date} slot={slot} onClose={() => setOffPlan(false)} />
-      ) : (
-        <>
-          {featured && (
-            <OptionLine option={featured} fit={fitOf(featured.id)} suggested={featured.id === suggestedId} onEat={() => setEating(featured)} highlight />
-          )}
-          <div className="flex items-center justify-between text-sm">
-            {others.length > 0 ? (
-              <button type="button" className="py-1 text-neutral-500" onClick={() => setShowOthers((v) => !v)}>
-                {showOthers ? '▾' : '▸'} {featured ? 'Altre opzioni' : 'Opzioni del piano'} ({others.length})
-              </button>
-            ) : (
-              <span />
-            )}
-            <button type="button" className="py-1 font-medium text-accent-700" onClick={() => setOffPlan(true)}>
-              + Fuori piano
-            </button>
-          </div>
-          {showOthers && (
-            <div className="space-y-2">
-              {others.map((o) => (
-                <OptionLine key={o.id} option={o} fit={fitOf(o.id)} suggested={o.id === suggestedId} onEat={() => setEating(o)} />
+        <div className="space-y-2 px-3.5 pb-3.5">
+          {entries.length > 0 && (
+            <ul className="divide-y divide-neutral-200">
+              {entries.map((e) => (
+                <EntryRow key={e.id} entry={e} />
               ))}
-            </div>
+            </ul>
           )}
-        </>
-      )}
-      </div>
+
+          {skipped ? (
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <p className="text-neutral-500">Saltato: le sue kcal vanno agli altri pasti.</p>
+              <button
+                type="button"
+                className="shrink-0 py-1 font-medium text-accent-700"
+                disabled={skip.isPending}
+                onClick={() => skip.mutate({ mealSlot: slot, skipped: false })}
+              >
+                Annulla
+              </button>
+            </div>
+          ) : eating ? (
+            <EatOption date={date} slot={slot} option={eating} scale={k} onClose={() => setEating(null)} />
+          ) : offPlan ? (
+            <OffPlan date={date} slot={slot} onClose={() => setOffPlan(false)} />
+          ) : (
+            <>
+              {k > 1 && <p className="text-xs font-medium text-accent-700">Porzioni +{Math.round((k - 1) * 100)}%: recuperi quello che hai saltato</p>}
+              {featured && (
+                <OptionLine option={featured} scale={k} fit={fitOf(featured.id)} suggested={featured.id === suggestedId} onEat={() => setEating(featured)} highlight />
+              )}
+              <div className="flex items-center gap-4 text-sm">
+                {others.length > 0 && (
+                  <button type="button" className="py-1 text-neutral-500" onClick={() => setShowOthers((v) => !v)}>
+                    {showOthers ? '▾' : '▸'} {featured ? 'Altre' : 'Opzioni'} ({others.length})
+                  </button>
+                )}
+                <span className="flex-1" />
+                {entries.length === 0 && (
+                  <button
+                    type="button"
+                    className="py-1 font-medium text-neutral-500"
+                    disabled={skip.isPending}
+                    onClick={() => skip.mutate({ mealSlot: slot, skipped: true })}
+                  >
+                    Salto
+                  </button>
+                )}
+                <button type="button" className="py-1 font-medium text-accent-700" onClick={() => setOffPlan(true)}>
+                  + Fuori piano
+                </button>
+              </div>
+              {showOthers && (
+                <div className="space-y-2">
+                  {others.map((o) => (
+                    <OptionLine key={o.id} option={o} scale={k} fit={fitOf(o.id)} suggested={o.id === suggestedId} onEat={() => setEating(o)} />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
       )}
     </div>
   )
@@ -108,12 +150,14 @@ export function MealCard({ date, slot, entries, options, suggestedId, fits, defa
 
 function OptionLine({
   option,
+  scale,
   fit,
   suggested,
   highlight,
   onEat,
 }: {
   option: PlanOption
+  scale: number
   fit: OptionFit | undefined
   suggested: boolean
   highlight?: boolean
@@ -137,7 +181,7 @@ function OptionLine({
           </p>
         )}
         <p className="truncate text-sm font-medium">{option.name}</p>
-        <Macros {...option.totals} />
+        <Macros {...scaled(option.totals, scale)} />
         <p className="truncate text-xs text-neutral-400">{option.items.map((i) => i.name).join(', ') || 'vuota'}</p>
       </div>
       <Button className="shrink-0 px-3.5! py-2! text-xs!" disabled={!option.items.length} onClick={onEat}>
@@ -148,8 +192,11 @@ function OptionLine({
 }
 
 // Review the option's items (change quantities, drop or add products) before logging them.
-function EatOption({ date, slot, option, onClose }: { date: string; slot: MealSlot; option: PlanOption; onClose: () => void }) {
-  const [rows, setRows] = useState<ItemRow[]>(() => rowsFromItems(option.items))
+function EatOption({ date, slot, option, scale, onClose }: { date: string; slot: MealSlot; option: PlanOption; scale: number; onClose: () => void }) {
+  // Catching up a skipped meal: quantities start scaled, rounded to 5 g/ml.
+  const [rows, setRows] = useState<ItemRow[]>(() =>
+    rowsFromItems(option.items.map((i) => ({ ...i, quantity: scale === 1 ? i.quantity : Math.round((i.quantity * scale) / 5) * 5 }))),
+  )
   const add = useAddEntries(date)
   const totals = sumMacros(rows.map(rowMacros))
 

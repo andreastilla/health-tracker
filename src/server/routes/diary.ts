@@ -120,6 +120,7 @@ export const diaryRoutes = new Hono()
       target: dayTargets(dayType, date),
       suggestions,
       entries: entriesOf(date),
+      skipped: day?.skippedSlots ?? [],
       weight: weight ?? null,
     })
   })
@@ -128,6 +129,25 @@ export const diaryRoutes = new Hono()
     db.transaction((tx) => touchDay(tx, date, c.req.valid('json').dayType))
     return c.json({ ok: true })
   })
+  // Mark a meal as skipped (or not) for the day.
+  .put(
+    '/day/:date/skip',
+    zValidator('param', dateParam),
+    zValidator('json', z.object({ mealSlot: z.enum(MEAL_SLOTS), skipped: z.boolean() })),
+    (c) => {
+      const { date } = c.req.valid('param')
+      const { mealSlot, skipped } = c.req.valid('json')
+      const slots = db.transaction((tx) => {
+        touchDay(tx, date)
+        const mine = and(eq(diaryDays.userId, USER_ID), eq(diaryDays.date, date))
+        const current = tx.select({ s: diaryDays.skippedSlots }).from(diaryDays).where(mine).get()?.s ?? []
+        const next = MEAL_SLOTS.filter((s) => (s === mealSlot ? skipped : current.includes(s)))
+        tx.update(diaryDays).set({ skippedSlots: next, updatedAt: sql`(unixepoch())` }).where(mine).run()
+        return next
+      })
+      return c.json({ skipped: slots }, 200)
+    },
+  )
   // Add one or more entries to a meal. Product entries snapshot macros.
   .post('/day/:date/entries', zValidator('param', dateParam), zValidator('json', entriesInput), (c) => {
     const { date } = c.req.valid('param')
@@ -145,6 +165,10 @@ export const diaryRoutes = new Hono()
 
     const created = db.transaction((tx) => {
       touchDay(tx, date)
+      // Logging a meal un-skips it.
+      const mine = and(eq(diaryDays.userId, USER_ID), eq(diaryDays.date, date))
+      const skipped = tx.select({ s: diaryDays.skippedSlots }).from(diaryDays).where(mine).get()?.s ?? []
+      if (skipped.includes(mealSlot)) tx.update(diaryDays).set({ skippedSlots: skipped.filter((s) => s !== mealSlot) }).where(mine).run()
       return items.map((item) => {
         const base = { userId: USER_ID, date, mealSlot, mealOptionId: mealOptionId ?? null }
         if (item.kind === 'quick') {

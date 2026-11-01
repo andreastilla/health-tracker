@@ -1,6 +1,6 @@
 import { and, eq, gte, lte, sql } from 'drizzle-orm'
 import { db } from '../db/client'
-import { bodyWeights, diaryEntries, workoutSessions, workoutSets } from '../db/schema'
+import { bodyWeights, diaryDays, diaryEntries, workoutSessions, workoutSets } from '../db/schema'
 import { profileSnapshot, serverToday } from '../profile'
 import { activeProgramId, loadProgram } from '../training'
 import { addDays } from '../../shared/nutrition'
@@ -26,6 +26,19 @@ function weekWindow(end: string) {
     .where(and(eq(diaryEntries.userId, USER_ID), gte(diaryEntries.date, start), lte(diaryEntries.date, end)))
     .groupBy(diaryEntries.date)
     .all()
+  // Deliberately skipped meals ("Salto"), and how the days with a skip went against their target.
+  const skipDays = db
+    .select({ date: diaryDays.date, skipped: diaryDays.skippedSlots, target: diaryDays.kcalTarget })
+    .from(diaryDays)
+    .where(and(eq(diaryDays.userId, USER_ID), gte(diaryDays.date, start), lte(diaryDays.date, end)))
+    .all()
+    .filter((d) => d.skipped.length)
+  const skippedMeals: Record<string, number> = {}
+  for (const d of skipDays) for (const s of d.skipped) skippedMeals[s] = (skippedMeals[s] ?? 0) + 1
+  const logged = skipDays.flatMap((d) => {
+    const day = days.find((x) => x.date === d.date)
+    return day && d.target ? [{ kcal: day.kcal, protein: day.protein, target: d.target }] : []
+  })
   const sessions = db
     .select({ id: workoutSessions.id, rpe: workoutSessions.rpe })
     .from(workoutSessions)
@@ -46,6 +59,11 @@ function weekWindow(end: string) {
     loggedDays: days.length,
     avgKcal: r1(avg(days.map((d) => d.kcal))),
     avgProtein: r1(avg(days.map((d) => d.protein))),
+    skippedMeals,
+    daysWithSkip: skipDays.length,
+    skipDaysAvgKcal: r1(avg(logged.map((d) => d.kcal))),
+    skipDaysAvgTarget: r1(avg(logged.map((d) => d.target))),
+    skipDaysAvgProtein: r1(avg(logged.map((d) => d.protein))),
     sessions: sessions.length,
     avgRpe: r1(avg(sessions.flatMap((s) => (s.rpe ? [s.rpe] : [])))),
     km: r1(km),
@@ -106,6 +124,17 @@ export function reviewFacts(today = serverToday()) {
   }
   if (targets && last.avgProtein !== null && last.avgProtein < targets.protein * 0.85)
     notes.push(`Proteine medie ${last.avgProtein} g contro ${targets.protein} g di target.`)
+  if (last.daysWithSkip > 0) {
+    const which = Object.entries(last.skippedMeals)
+      .map(([slot, n]) => `${slot} ×${n}`)
+      .join(', ')
+    const short = last.skipDaysAvgKcal !== null && last.skipDaysAvgTarget !== null && last.skipDaysAvgKcal < last.skipDaysAvgTarget * 0.9
+    notes.push(
+      short
+        ? `Pasti saltati (${which}): in quei giorni ${last.skipDaysAvgKcal} kcal contro ${last.skipDaysAvgTarget} di target, le kcal non vengono recuperate: pasti rimanenti più abbondanti, proteine prima di tutto.`
+        : `Pasti saltati (${which}), ma le kcal di quei giorni sono state recuperate: va bene così.`,
+    )
+  }
   if (plannedSessions !== null && last.sessions < plannedSessions) notes.push(`${last.sessions} sessioni fatte su ${plannedSessions} previste.`)
   if (last.avgRpe !== null && last.avgRpe >= 9) notes.push(`Fatica media alta (RPE ${last.avgRpe}): valutare uno scarico.`)
   if (prev.km && last.km && last.km > prev.km * 1.1) notes.push(`Corsa: ${last.km} km contro ${prev.km} della settimana prima (oltre +10%).`)

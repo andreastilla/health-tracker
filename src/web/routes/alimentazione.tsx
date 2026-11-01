@@ -2,7 +2,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { MealCard } from '@/web/components/MealCard'
 import { Button, Input, Loading, Metric, Ring } from '@/web/components/ui'
-import { MEAL_SLOTS, addDays, rankOptions, sumMacros, weekdayOf, type MealSlot } from '@/shared/nutrition'
+import { MEAL_SLOTS, addDays, catchUpFactor, rankOptions, sumMacros, weekdayOf, type MealSlot } from '@/shared/nutrition'
 import { useCoachStatus } from '@/web/lib/coach'
 import { formatDay, todayISO, useDay, useSaveWeight, useSetDayType, type DayView } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
@@ -62,7 +62,7 @@ function Day({ day }: { day: DayView }) {
 
   // Re-planning: rank the options of slots with nothing eaten yet against what is left.
   const slots = day.plan?.slots ?? []
-  const open = slots.filter((s) => !day.entries.some((e) => e.mealSlot === s.slot))
+  const open = slots.filter((s) => !day.entries.some((e) => e.mealSlot === s.slot) && !day.skipped.includes(s.slot))
   const fits =
     remaining !== null
       ? rankOptions(
@@ -70,6 +70,13 @@ function Day({ day }: { day: DayView }) {
           open.map((s) => ({ slot: s.slot, options: s.options.map((o) => ({ id: o.id, kcal: o.totals.kcal })) })),
         )
       : new Map()
+
+  // Skipped meals: the meals still to eat grow (up to +40%) so the day still reaches its target.
+  const plannedLeft = open.reduce((sum, s) => {
+    const o = s.options.find((x) => x.id === day.suggestions[s.slot]) ?? s.options[0]
+    return sum + (o?.totals.kcal ?? 0)
+  }, 0)
+  const scale = remaining !== null ? catchUpFactor(remaining, plannedLeft, day.skipped.length > 0) : 1
 
   // Today only: the meal of the current hour starts open, the others folded.
   const likely = day.date === todayISO() ? slotAt(new Date().getHours()) : null
@@ -136,6 +143,8 @@ function Day({ day }: { day: DayView }) {
           suggestedId={day.suggestions[slot]}
           fits={fits.get(slot)}
           defaultOpen={slot === likely}
+          skipped={day.skipped.includes(slot)}
+          scale={scale}
         />
       ))}
     </>

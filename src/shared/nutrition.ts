@@ -97,6 +97,15 @@ export function rankOptions(remaining: number, openSlots: SlotOptions[]): Map<Me
   return out
 }
 
+// Skipped meals: how much bigger the meals still to eat should be so the day still reaches its
+// target. 1 when nothing is skipped or nothing is missing; capped at +40% (a bigger lunch than that
+// is not a meal anyone eats, and the rest is better accepted as a slightly short day).
+export const MAX_CATCH_UP = 1.4
+export function catchUpFactor(remainingKcal: number, plannedKcal: number, anySkipped: boolean) {
+  if (!anySkipped || plannedKcal <= 0 || remainingKcal <= plannedKcal) return 1
+  return Math.min(MAX_CATCH_UP, Math.round((remainingKcal / plannedKcal) * 20) / 20)
+}
+
 // Default split of the day's kcal across meals; slots not used share their part proportionally.
 export const SLOT_SHARES: Record<MealSlot, number> = { colazione: 0.2, spuntino: 0.1, pranzo: 0.3, merenda: 0.1, cena: 0.3 }
 

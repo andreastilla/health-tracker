@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { integer, real, sqliteTable, text, uniqueIndex, index, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
-import { MEAL_SLOTS } from '../../shared/nutrition'
+import { MEAL_SLOTS, type MealSlot } from '../../shared/nutrition'
 import { ACTIVITY_LEVELS, GOALS } from '../../shared/energy'
 
 const isoDate = (name: string) => text(name).notNull() // YYYY-MM-DD, local to the user
@@ -129,6 +129,8 @@ export const diaryDays = sqliteTable(
     dayType: text('day_type', { enum: ['normale', 'allenamento'] }).notNull().default('normale'),
     // Target of the active plan, refreshed on every change to the day: history keeps it after the plan moves on.
     kcalTarget: real('kcal_target'),
+    // Meals deliberately skipped that day ("Salto"): their kcal go to the other meals.
+    skippedSlots: text('skipped_slots', { mode: 'json' }).$type<MealSlot[]>().notNull().default(sql`'[]'`),
     ...timestamps(),
   },
   (t) => [uniqueIndex('diary_days_user_date').on(t.userId, t.date)],

@@ -47,3 +47,8 @@ export const useSaveWeight = (date: string) =>
   useDiaryMutation(async (json: { weightKg: number; note?: string | null }) =>
     unwrap(await api.weights[':date'].$put({ param: { date }, json })),
   )
+
+export const useSkipMeal = (date: string) =>
+  useDiaryMutation(async (json: { mealSlot: DiaryEntry['mealSlot']; skipped: boolean }) =>
+    unwrap(await api.diary.day[':date'].skip.$put({ param: { date }, json })),
+  )

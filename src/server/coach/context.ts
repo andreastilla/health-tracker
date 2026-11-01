@@ -70,6 +70,12 @@ export function recentHistory(weeks = 6, today = serverToday()) {
       .all()
       .map((d) => [d.date, d.kcalTarget]),
   )
+  const skips = db
+    .select({ date: diaryDays.date, skipped: diaryDays.skippedSlots })
+    .from(diaryDays)
+    .where(and(eq(diaryDays.userId, USER_ID), gte(diaryDays.date, from)))
+    .all()
+    .filter((d) => d.skipped.length)
   const sessions = db
     .select({ date: workoutSessions.date, label: workoutSessions.label, rpe: workoutSessions.rpe, minutes: workoutSessions.durationMin })
     .from(workoutSessions)
@@ -89,6 +95,7 @@ export function recentHistory(weeks = 6, today = serverToday()) {
       avgKcal: avg(days.map((d) => d.kcal)),
       avgTarget: avg(days.flatMap((d) => (targets.get(d.date) ? [targets.get(d.date)!] : []))),
       avgProtein: avg(days.map((d) => d.protein)),
+      skippedMeals: inWeek(skips).reduce((n, d) => n + d.skipped.length, 0),
       sessions: inWeek(sessions).length,
       avgRpe: avg(inWeek(sessions).flatMap((s) => (s.rpe ? [s.rpe] : []))),
     }

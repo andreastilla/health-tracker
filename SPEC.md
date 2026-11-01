@@ -119,6 +119,7 @@ Suggerimento settimanale: `plan_id`, `weekday` (1–7), `meal_slot`, `meal_optio
 - Per ogni slot: in evidenza l'opzione suggerita da `plan_schedule`, le altre si aprono a tendina. Un tap su "Mangiato" e l'opzione si espande in `diary_entries`.
   - Prima di confermare si possono modificare le quantità o togliere/aggiungere prodotti (es. 100 g invece di 80 g).
 - **Fuori piano / sgarro**: si aggiunge un prodotto del catalogo oppure un *quick entry* (nome + kcal, macro facoltativi).
+- **Pasto saltato**: ogni pasto ancora vuoto ha "Salto" (`diary_days.skipped_slots`; registrare qualcosa in quel pasto lo toglie). Le kcal del pasto saltato vanno ai pasti rimasti: le porzioni del piano crescono in proporzione (kcal rimaste / kcal dei piatti suggeriti rimasti), al massimo +40% per pasto, e "Mangiato" parte dalle quantità già aumentate (arrotondate a 5 g). Il coach vede i pasti saltati: nella revisione settimanale quanti e quali, e se nei giorni con un salto le kcal sono state recuperate (entro il 10% del target) oppure no; non critica mai il salto in sé, giudica il totale della giornata e, se manca, suggerisce pasti rimasti più abbondanti partendo dalle proteine.
 - **Riadattamento**: dopo ogni inserimento le kcal rimanenti si ricalcolano. Per gli slot non ancora consumati, le opzioni sono ordinate per quanto si adattano al rimanente, e quelle che sforano sono evidenziate.
 - Le entry si possono modificare o cancellare.
 

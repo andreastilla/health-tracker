@@ -3,6 +3,7 @@ import { app } from '@/server/app'
 import { db } from '@/server/db/client'
 import { bodyWeights, diaryDays, diaryEntries, plans, products, userProfile } from '@/server/db/schema'
 import { profileSnapshot } from '@/server/profile'
+import { catchUpFactor } from '@/shared/nutrition'
 
 const DATE = '2026-10-26' // a Monday
 
@@ -69,6 +70,23 @@ describe('diary API', () => {
     const updated = await json<Entry>(req('PUT', `/diary/entries/${entry!.id}`, { label: 'Pizza margherita', kcal: 850 }))
     expect(updated).toMatchObject({ label: 'Pizza margherita', kcal: 850 })
     expect((await req('PUT', `/diary/entries/${entry!.id}`, { quantity: 2 })).status).toBe(400)
+  })
+
+  test('skipping a meal is kept on the day; logging that meal un-skips it', async () => {
+    const skip = (mealSlot: string, skipped: boolean) => req('PUT', `/diary/day/${DATE}/skip`, { mealSlot, skipped })
+    expect(await json<{ skipped: string[] }>(skip('merenda', true))).toEqual({ skipped: ['merenda'] })
+    await skip('colazione', true)
+    expect((await json<{ skipped: string[] }>(req('GET', `/diary/day/${DATE}`))).skipped).toEqual(['colazione', 'merenda'])
+    await req('POST', `/diary/day/${DATE}/entries`, { mealSlot: 'colazione', items: [{ kind: 'quick', label: 'Caffè e cornetto', kcal: 250 }] })
+    expect((await json<{ skipped: string[] }>(req('GET', `/diary/day/${DATE}`))).skipped).toEqual(['merenda'])
+    expect(await json<{ skipped: string[] }>(skip('merenda', false))).toEqual({ skipped: [] })
+  })
+
+  test('catch-up factor: only with a skip, never above +40%', () => {
+    expect(catchUpFactor(1500, 1200, false)).toBe(1)
+    expect(catchUpFactor(1500, 1200, true)).toBe(1.25)
+    expect(catchUpFactor(2000, 1000, true)).toBe(1.4)
+    expect(catchUpFactor(900, 1200, true)).toBe(1)
   })
 
   test('day view: target follows day type, suggestion from the weekday schedule', async () => {

@@ -1,0 +1,1 @@
+ALTER TABLE `diary_days` ADD `skipped_slots` text DEFAULT '[]' NOT NULL;
