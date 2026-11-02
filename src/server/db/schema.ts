@@ -213,6 +213,8 @@ export const exercises = sqliteTable(
     compound: integer('compound', { mode: 'boolean' }).notNull().default(false),
     // Held positions (plank, wall sit): reps targets and logged reps are SECONDS held.
     timed: integer('timed', { mode: 'boolean' }).notNull().default(false),
+    // Done on each side (side plank, lunges): reps and seconds are the total, half per side.
+    sided: integer('sided', { mode: 'boolean' }).notNull().default(false),
     // Photos of the movement: public/exercises/<media>/0.jpg (start) and 1.jpg (end). Null = none.
     media: text('media'),
     // Movement pattern (squat, hinge, spinta_orizzontale, corsa…): exercises sharing it are alternatives.
@@ -329,6 +331,10 @@ export const workoutSets = sqliteTable(
     durationMin: real('duration_min'),
     distanceKm: real('distance_km'),
     avgHr: integer('avg_hr'),
+    // The planned exercise (program slot) this set counts for, also when another exercise was done
+    // in its place; 0 for exercises added off-plan; null for sets logged before 2026-11-02 (matched
+    // by exercise). Keeps an exercise done twice in one session (off-plan and as a swap) as two cards.
+    plannedExerciseId: integer('planned_exercise_id'),
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
   },
   (t) => [index('workout_sets_session').on(t.sessionId), index('workout_sets_exercise').on(t.exerciseId)],
@@ -417,4 +423,18 @@ export const aiCalls = sqliteTable(
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
   },
   (t) => [index('ai_calls_user_created').on(t.userId, t.createdAt)],
+)
+
+// Devices that accept Web Push (the PWA on the phone), for the rest-timer notification.
+export const pushSubscriptions = sqliteTable(
+  'push_subscriptions',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    endpoint: text('endpoint').notNull(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
+  },
+  (t) => [uniqueIndex('push_subscriptions_endpoint').on(t.endpoint)],
 )

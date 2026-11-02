@@ -79,7 +79,7 @@ function Effort({ view }: { view: SessionView }) {
           {parseDecimal(minutes) ?? elapsed}′ · {sets} serie
         </button>
         <button type="button" className="rounded-full bg-neutral-100 px-3.5 py-1.5 text-xs font-semibold" onClick={() => setDetails(true)}>
-          {notes.trim() ? 'Nota ✓' : '+ Nota'}
+          {notes.trim() ? 'Nota per il coach ✓' : '+ Nota per il coach'}
         </button>
       </div>
 
@@ -102,8 +102,14 @@ function Effort({ view }: { view: SessionView }) {
             <Input inputMode="numeric" value={minutes} placeholder={String(elapsed)} onChange={(e) => setMinutes(e.target.value)} />
           </label>
           <label className="block space-y-1">
-            <span className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">Nota</span>
-            <TextArea rows={3} value={notes} placeholder="Spalla ok, ultima serie dura…" onChange={(e) => setNotes(e.target.value)} />
+            <span className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">Nota per il coach</span>
+            <TextArea
+              rows={3}
+              value={notes}
+              placeholder="es. Pike push-up saltato: non capisco la posizione, cambiamolo. Spalla ok."
+              onChange={(e) => setNotes(e.target.value)}
+            />
+            <span className="block text-xs text-neutral-500">Il coach la legge in chat e quando prepara la prossima scheda.</span>
           </label>
           <Button className="w-full" onClick={() => setDetails(false)}>
             Fatto

@@ -1,0 +1,1 @@
+ALTER TABLE `workout_sets` ADD `planned_exercise_id` integer;

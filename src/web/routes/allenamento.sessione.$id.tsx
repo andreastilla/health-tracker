@@ -11,6 +11,8 @@ import { formatDay } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
 import { go as goSound, isMuted, setMuted, tick, unlockAudio } from '@/web/lib/sound'
 import { buzz } from '@/web/lib/haptics'
+import { holdOverrun } from '@/web/lib/workout-prefs'
+import { cancelTimerPush, enablePush, pushEnabled, pushSupported, scheduleTimerPush } from '@/web/lib/push'
 import {
   targetLabel,
   useAddSet,
@@ -29,11 +31,31 @@ export const Route = createFileRoute('/allenamento/sessione/$id')({ component: S
 /*
   The live session, full screen and story-like: one card per exercise, one thing to do at a time.
   Each card says which set you're on out of how many, logs a set with one big button and then
-  runs the rest timer in place. Once the planned sets are done the card says so ("basta così")
-  and moves you on; extra sets stay possible but are never the default. A last card closes it.
+  runs the rest timer in place. After the last planned set the story moves on by itself to the next
+  exercise, with the rest before it running there; going back to a finished card still allows an
+  extra set. A last card closes it.
 */
 
 type Rest = { key: string; until: number; total: number }
+
+// The running rest survives the page being closed or reloaded (iOS drops PWAs in background).
+const restKey = (sessionId: number) => `ht.rest.${sessionId}`
+function loadRest(sessionId: number): Rest | null {
+  try {
+    const r = JSON.parse(localStorage.getItem(restKey(sessionId)) ?? 'null') as Rest | null
+    return r && r.until > Date.now() - 5000 ? r : null
+  } catch {
+    return null
+  }
+}
+function saveRest(sessionId: number, r: Rest | null) {
+  try {
+    if (r) localStorage.setItem(restKey(sessionId), JSON.stringify(r))
+    else localStorage.removeItem(restKey(sessionId))
+  } catch {
+    // Storage unavailable: the rest lives in memory only.
+  }
+}
 
 // Planned sets reached (cardio: one entry logged). Off-plan strength work has no "done".
 const isDone = (item: SessionItem) => (item.target?.sets ? item.sets.length >= item.target.sets : item.exercise.kind === 'cardio' && item.sets.length > 0)
@@ -91,7 +113,11 @@ function Story({ view }: { view: SessionView }) {
   const finished = !!session.finishedAt
   // Exercises added during this visit that have no sets yet.
   const [extra, setExtra] = useState<Exercise[]>([])
-  const [rest, setRest] = useState<Rest | null>(null)
+  const [rest, setRestState] = useState<Rest | null>(() => (finished ? null : loadRest(session.id)))
+  const setRest = (r: Rest | null) => {
+    setRestState(r)
+    saveRest(session.id, r)
+  }
   const [adding, setAdding] = useState(false)
   const shown = new Set(items.map((i) => i.exercise.id))
   const cards: SessionItem[] = [
@@ -192,6 +218,13 @@ function Story({ view }: { view: SessionView }) {
               onRest={(sec) => setRest({ key: itemKey(item), until: Date.now() + sec * 1000, total: sec })}
               onRestEnd={() => setRest(null)}
               onNext={() => go(i + 1)}
+              // Last planned set done: on to the next exercise, resting there before its first set.
+              onComplete={(sec) => {
+                const next = cards[i + 1]
+                if (next && sec > 0 && !isDone(next)) setRest({ key: itemKey(next), until: Date.now() + sec * 1000, total: sec })
+                else setRest(null)
+                go(i + 1)
+              }}
               startedAt={session.createdAt}
             />
           </div>
@@ -307,6 +340,7 @@ function ExerciseCard({
   onRest,
   onRestEnd,
   onNext,
+  onComplete,
   startedAt,
 }: {
   startedAt: string
@@ -320,6 +354,7 @@ function ExerciseCard({
   onRest: (sec: number) => void
   onRestEnd: () => void
   onNext: () => void
+  onComplete: (restSec: number) => void
 }) {
   const { exercise, target, last, suggestion, sets, original, missing, alternatives } = item
   const add = useAddSet(sessionId)
@@ -342,6 +377,8 @@ function ExerciseCard({
   const [minutes, setMinutes] = useState(String(target?.durationMin ?? ''))
   const [km, setKm] = useState(String(target?.distanceKm ?? ''))
   const [hr, setHr] = useState('')
+  // Reps and load are shown as a summary; the steppers open only on "Modifica".
+  const [editing, setEditing] = useState(false)
 
   const log = (heldSec?: number) => {
     const json = isCardio
@@ -350,12 +387,15 @@ function ExerciseCard({
       : timed
         ? { exerciseId: exercise.id, reps: heldSec ?? null, loadKg: null }
         : { exerciseId: exercise.id, reps: parseDecimal(reps), loadKg: parseDecimal(load) }
-    add.mutate(json as Parameters<typeof add.mutate>[0], {
+    // The program slot the set counts for (also when another exercise replaces it).
+    add.mutate({ ...json, plannedExerciseId: target?.exerciseId ?? 0 } as Parameters<typeof add.mutate>[0], {
       onSuccess: () => {
         setMore(false)
         const nowDone = planned ? sets.length + 1 >= planned : isCardio
-        // Rest only between sets: after the last planned one the card says "basta così" instead.
-        if (!isCardio && !nowDone) onRest(target?.restSec ?? 90)
+        // Between sets: rest here. After the last planned one (not an extra set): straight to the
+        // next exercise, resting before it.
+        if (nowDone && !more && sets.length + 1 === (planned ?? 1)) onComplete(isCardio ? 0 : (target?.restSec ?? 90))
+        else if (!isCardio && !nowDone) onRest(target?.restSec ?? 90)
       },
     })
   }
@@ -372,7 +412,7 @@ function ExerciseCard({
           <p className="truncate text-[11px] font-bold tracking-wider text-accent-600 uppercase">
             Esercizio {index + 1}/{count} · {KIND_LABELS[exercise.kind]}
           </p>
-          {!readOnly && target && alternatives.length > 0 && (
+          {!readOnly && target && (
             <button
               type="button"
               className="shrink-0 rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-600"
@@ -427,7 +467,17 @@ function ExerciseCard({
       />
 
       {/* The movement in photos takes the free room between the info and the inputs. */}
-      {exercise.media ? <ExerciseMedia media={exercise.media} name={exercise.name} className="min-h-32 flex-1" /> : <div className="flex-1" />}
+      {exercise.media ? (
+        <ExerciseMedia media={exercise.media} name={exercise.name} className="min-h-32 flex-1" />
+      ) : exercise.notes ? (
+        // No photos for this one: how to do it, in words.
+        <div className="flex flex-1 flex-col justify-center rounded-2xl bg-neutral-100 p-4">
+          <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">Come si fa</p>
+          <p className="mt-1 text-sm leading-snug text-neutral-800">{exercise.notes}</p>
+        </div>
+      ) : (
+        <div className="flex-1" />
+      )}
 
       <div className="space-y-3">
         {rest ? (
@@ -443,6 +493,7 @@ function ExerciseCard({
             set={planned && !done ? `Serie ${n} di ${planned}` : `Serie ${n}`}
             extra={done}
             pending={add.isPending}
+            sided={exercise.sided}
             onStop={log}
           />
         )}
@@ -454,11 +505,37 @@ function ExerciseCard({
               <NumberField label="Km" value={km} onChange={setKm} />
               <NumberField label="FC media" value={hr} onChange={setHr} numeric />
             </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-2">
-              <Stepper label="Ripetizioni" value={reps} onChange={setReps} step={1} />
-              <Stepper label={exercise.kind === 'pesi' ? 'Kg' : 'Kg extra'} value={load} onChange={setLoad} step={exercise.kind === 'pesi' ? 2.5 : 1} />
+          ) : editing || !reps ? (
+            // Editing (or nothing to suggest): reps first and bigger, the load beside it.
+            <div className="space-y-1.5">
+              <div className="grid grid-cols-[3fr_2fr] gap-2">
+                <Stepper label="Ripetizioni" value={reps} onChange={setReps} step={1} />
+                <Stepper label={exercise.kind === 'pesi' ? 'Kg' : 'Kg extra'} value={load} onChange={setLoad} step={exercise.kind === 'pesi' ? 2.5 : 1} small />
+              </div>
+              {reps && (
+                <button type="button" className="w-full py-0.5 text-center text-xs font-semibold text-neutral-500" onClick={() => setEditing(false)}>
+                  Fatto
+                </button>
+              )}
             </div>
+          ) : (
+            // What to do, at a glance; changing it is one tap away, never in the way.
+            <button type="button" onClick={() => setEditing(true)} className="flex w-full items-center gap-3 rounded-2xl bg-neutral-100 px-4 py-3 text-left">
+              <span className="flex min-w-0 flex-1 items-baseline gap-1.5 tabular-nums">
+                <span className="font-display text-5xl leading-none font-extrabold">{reps}</span>
+                <span className="text-sm font-semibold text-neutral-500">
+                  rip.{exercise.sided && parseDecimal(reps) ? ` · ${Math.ceil(parseDecimal(reps)! / 2)} per lato` : ''}
+                </span>
+                {parseDecimal(load) ? (
+                  <>
+                    <span className="px-1 text-neutral-400">·</span>
+                    <span className="font-display text-3xl leading-none font-extrabold">{load}</span>
+                    <span className="text-sm font-semibold text-neutral-500">kg</span>
+                  </>
+                ) : null}
+              </span>
+              <span className="shrink-0 text-xs font-semibold text-accent-700">Modifica</span>
+            </button>
           ))}
         {add.error && <p className="text-sm text-red-600">{add.error.message}</p>}
 
@@ -586,6 +663,20 @@ function RestTimer({ until, total, next, onDone }: { until: number; total: numbe
   }, [])
   const left = Math.max(0, Math.ceil((end - now) / 1000))
   const ending = left > 0 && left <= 3
+
+  // In another app the page sleeps: the server sends the "rest over" notification at the end
+  // instead, cancelled when the app comes back (or the rest ends or is skipped here).
+  const [notify, setNotify] = useState(pushEnabled)
+  useEffect(() => {
+    if (!notify) return
+    const onVisibility = () =>
+      document.hidden ? scheduleTimerPush('rest', end, 'Recupero finito', `Tocca a te: ${next}`) : cancelTimerPush('rest')
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility)
+      cancelTimerPush('rest')
+    }
+  }, [notify, end, next])
   // Last three seconds beep, the end beeps long.
   useEffect(() => {
     if (left > 0 && left <= 3) tick()
@@ -625,21 +716,36 @@ function RestTimer({ until, total, next, onDone }: { until: number; total: numbe
           Salta
         </button>
       </div>
+      {!notify && pushSupported() && Notification.permission !== 'denied' && (
+        <button
+          type="button"
+          className="w-full text-center text-[11px] font-semibold underline underline-offset-2 opacity-80"
+          onClick={() => void enablePush().then((r) => setNotify(r === 'ok'))}
+        >
+          Avvisami anche quando sono in un'altra app
+        </button>
+      )}
     </div>
   )
 }
 
 /*
   Held positions (plank, wall sit): no reps to count. Pick the seconds, tap "Via", a 3-2-1
-  countdown, then the clock runs up past the target (vibrating when it's reached) until "Stop",
-  which logs the seconds actually held.
+  countdown, then the clock runs up to the target: there it stops by itself, logs the set and the
+  rest starts (no need to get up and tap). "Stop" ends it earlier. Impostazioni → "Plank oltre il
+  tempo" keeps it counting past the target until "Stop" instead.
+  Sided holds (side plank): the seconds are the total, half per side: first side, a 5-second
+  "cambia lato" countdown, second side, then the total is logged.
 */
+const SWITCH_MS = 5000
+
 function Hold({
   seconds,
   onSeconds,
   set,
   extra,
   pending,
+  sided,
   onStop,
 }: {
   seconds: number
@@ -647,19 +753,24 @@ function Hold({
   set: string
   extra: boolean
   pending: boolean
+  sided: boolean
   onStop: (held: number) => void
 }) {
   const [phase, setPhase] = useState<'idle' | 'count' | 'hold'>('idle')
-  const [zero, setZero] = useState(0) // when the hold starts (end of the countdown)
+  const [zero, setZero] = useState(0) // when the current hold starts (end of the countdown)
   const [now, setNow] = useState(Date.now())
+  // Sided: which side is running, and the seconds already held on the first one.
+  const [side, setSide] = useState<1 | 2>(1)
+  const [banked, setBanked] = useState(0)
   useEffect(() => {
     if (phase === 'idle') return
     const t = setInterval(() => setNow(Date.now()), 100)
     return () => clearInterval(t)
   }, [phase])
+  const goal = sided ? Math.ceil(seconds / 2) : seconds
   const countLeft = Math.ceil((zero - now) / 1000)
   const held = Math.max(0, Math.floor((now - zero) / 1000))
-  const reached = phase === 'hold' && held >= seconds
+  const reached = phase === 'hold' && held >= goal
 
   useEffect(() => {
     if (phase !== 'count') return
@@ -673,36 +784,54 @@ function Hold({
     }
   }, [phase, countLeft])
   // The last three seconds before the target beep; reaching it beeps long.
-  const closing = phase === 'hold' && held < seconds && seconds - held <= 3
+  const closing = phase === 'hold' && held < goal && goal - held <= 3
   useEffect(() => {
     if (closing) tick()
   }, [closing, held])
+  const [overrun] = useState(holdOverrun)
   useEffect(() => {
     if (!reached) return
     goSound()
     buzz([200, 100, 200])
+    if (sided && side === 1) {
+      // First side done: switch, with a short countdown before the second.
+      const t = Date.now()
+      setBanked(goal)
+      setSide(2)
+      setNow(t)
+      setZero(t + SWITCH_MS)
+      setPhase('count')
+    } else if (sided || !overrun) {
+      setPhase('idle')
+      onStop(banked + goal)
+    }
+    // Once, when the target is reached.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reached])
 
   const start = () => {
     const t = Date.now()
+    setSide(1)
+    setBanked(0)
     setNow(t)
     setZero(t + 3000)
     setPhase('count')
   }
   const stop = () => {
     setPhase('idle')
-    onStop(held)
+    onStop(banked + held)
   }
+  const sideLabel = sided ? (side === 1 ? 'Primo lato' : 'Secondo lato') : null
 
   if (phase === 'count')
     return (
       <div className="space-y-3 text-center">
-        <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">In posizione</p>
+        <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">{side === 2 ? 'Cambia lato' : sideLabel ? `In posizione · ${sideLabel}` : 'In posizione'}</p>
         <p key={countLeft} className="beat font-display text-[8rem] leading-none font-extrabold text-accent-600 tabular-nums">
           {Math.max(1, countLeft)}
         </p>
-        <Button variant="secondary" className="w-full" onClick={() => setPhase('idle')}>
-          Annulla
+        <Button variant="secondary" className="w-full" onClick={side === 2 ? stop : () => setPhase('idle')}>
+          {side === 2 ? 'Basta così' : 'Annulla'}
         </Button>
       </div>
     )
@@ -716,17 +845,17 @@ function Hold({
               reached ? 'text-[11px] font-bold tracking-wider text-accent-600 uppercase' : 'text-[11px] font-bold tracking-wider text-neutral-500 uppercase'
             }
           >
-            {reached ? 'Obiettivo raggiunto ✓ · fermati quando vuoi' : `Tieni · ${set}`}
+            {reached ? 'Obiettivo raggiunto ✓ · fermati quando vuoi' : `Tieni · ${sideLabel ? `${sideLabel} · ` : ''}${set}`}
           </p>
           <p className="font-display leading-none font-extrabold tabular-nums">
             <span key={closing ? held : 'run'} className={closing ? 'beat inline-block text-[7rem] text-accent-600' : 'text-[7rem]'}>
               {held}
             </span>
-            <span className="text-3xl text-neutral-400">/{seconds} s</span>
+            <span className="text-3xl text-neutral-400">/{goal} s</span>
           </p>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-neutral-200">
-          <div className="h-full bg-accent-600 transition-[width] duration-100" style={{ width: `${Math.min(1, held / Math.max(1, seconds)) * 100}%` }} />
+          <div className="h-full bg-accent-600 transition-[width] duration-100" style={{ width: `${Math.min(1, held / Math.max(1, goal)) * 100}%` }} />
         </div>
         <Button className="w-full py-4 text-base" disabled={pending} onClick={stop}>
           Stop ✓
@@ -734,6 +863,8 @@ function Hold({
       </div>
     )
 
+  // Sided: steps of 10 s (5 per side), never below 10.
+  const step = sided ? 10 : 5
   return (
     <div className="space-y-3">
       <div className="text-center">
@@ -741,9 +872,9 @@ function Hold({
         <div className="flex items-center justify-center gap-4">
           <button
             type="button"
-            aria-label="5 secondi in meno"
+            aria-label={`${step} secondi in meno`}
             className="flex size-11 items-center justify-center rounded-full bg-neutral-200 text-xl font-bold"
-            onClick={() => onSeconds(Math.max(5, seconds - 5))}
+            onClick={() => onSeconds(Math.max(step, seconds - step))}
           >
             −
           </button>
@@ -753,13 +884,14 @@ function Hold({
           </p>
           <button
             type="button"
-            aria-label="5 secondi in più"
+            aria-label={`${step} secondi in più`}
             className="flex size-11 items-center justify-center rounded-full bg-neutral-200 text-xl font-bold"
-            onClick={() => onSeconds(seconds + 5)}
+            onClick={() => onSeconds(seconds + step)}
           >
             +
           </button>
         </div>
+        {sided && <p className="mt-1 text-xs font-semibold text-neutral-500">{Math.ceil(seconds / 2)} s per lato</p>}
       </div>
       <Button className="w-full py-4 text-base" onClick={start}>
         ▶ Via
@@ -770,7 +902,7 @@ function Hold({
 
 const fmt = (n: number) => String(Math.round(n * 100) / 100)
 
-function Stepper({ label, value, onChange, step }: { label: string; value: string; onChange: (v: string) => void; step: number }) {
+function Stepper({ label, value, onChange, step, small }: { label: string; value: string; onChange: (v: string) => void; step: number; small?: boolean }) {
   const bump = (d: number) => onChange(fmt(Math.max(0, (parseDecimal(value) ?? 0) + d)))
   return (
     <div className="rounded-2xl bg-neutral-100 p-2">
@@ -791,7 +923,11 @@ function Stepper({ label, value, onChange, step }: { label: string; value: strin
           placeholder="–"
           onChange={(e) => onChange(e.target.value)}
           onFocus={(e) => e.currentTarget.select()}
-          className="w-full min-w-0 bg-transparent text-center font-display text-4xl font-extrabold tabular-nums outline-none placeholder:text-neutral-400"
+          className={
+            small
+              ? 'w-full min-w-0 bg-transparent text-center font-display text-2xl font-extrabold tabular-nums outline-none placeholder:text-neutral-400'
+              : 'w-full min-w-0 bg-transparent text-center font-display text-4xl font-extrabold tabular-nums outline-none placeholder:text-neutral-400'
+          }
         />
         <button
           type="button"
@@ -840,7 +976,12 @@ function SwapSheet({ sessionId, item, onClose }: { sessionId: number; item: Sess
   const target = item.target!
   return (
     <Sheet title="Cambia esercizio" onClose={onClose}>
-      <p>Stesso movimento, con l'attrezzatura che hai qui.</p>
+      {item.alternatives.length > 0 ? (
+        <p>Stesso movimento, con l'attrezzatura che hai qui.</p>
+      ) : (
+        <p>Nessuna alternativa per lo stesso movimento con l'attrezzatura di qui: cercane uno qualsiasi.</p>
+      )}
+      {item.alternatives.length > 0 && (
       <ul className="divide-y divide-neutral-200 rounded-2xl bg-neutral-100">
         {item.alternatives.map((a) => (
           <li key={a.id}>
@@ -862,6 +1003,15 @@ function SwapSheet({ sessionId, item, onClose }: { sessionId: number; item: Sess
           </li>
         ))}
       </ul>
+      )}
+      {/* Any exercise of the catalog, also one already done today: its sets count for this card. */}
+      <div className="space-y-1">
+        <p className="text-xs font-semibold tracking-wider text-neutral-500 uppercase">Un altro esercizio</p>
+        <ExercisePicker
+          placeholder="Cerca nel catalogo esercizi"
+          onPick={(e) => swap.mutate({ plannedExerciseId: target.exerciseId, exerciseId: e.id === target.exerciseId ? null : e.id }, { onSuccess: onClose })}
+        />
+      </div>
     </Sheet>
   )
 }

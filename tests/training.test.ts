@@ -214,7 +214,10 @@ describe('versions, places and alternatives', () => {
     const pick = (n: string) => all.find((e) => e.name === n)!
     // Outdoors with nothing: two pressing lifts become two different push-up variants…
     const day = resolveDay([pick('Panca piana con bilanciere'), pick('Panca con manubri'), pick('Plank')], all, new Set())
-    expect(day.map((r) => r.exercise.name)).toEqual(['Piegamenti', 'Piegamenti inclinati', 'Plank'])
+    const [first, second, third] = day.map((r) => r.exercise.name)
+    expect(first).toBe('Piegamenti')
+    expect(second).toStartWith('Piegamenti ')
+    expect(third).toBe('Plank')
     // …while a pattern with a single option repeats it rather than leaving a hole.
     const squats = resolveDay([pick('Squat con bilanciere'), pick('Leg press')], all, new Set())
     expect(squats.map((r) => r.exercise.name)).toEqual(['Squat a corpo libero', 'Squat a corpo libero'])
@@ -268,5 +271,51 @@ describe('versions, places and alternatives', () => {
     view = await json<View>(req('GET', `/training/sessions/${long.id}`))
     expect(view.items.map((i) => i.exercise.name)).toEqual(['Squat con bilanciere', 'Curl con manubri'])
     db.delete(userProfile).run()
+  })
+
+  test('a swap to an exercise already done today starts fresh: sets count per program slot', async () => {
+    const press = exId('Panca piana con bilanciere')
+    const pike = exId('Pike push-up')
+    const pushup = exId('Piegamenti')
+    const prog = await json<{ id: number }>(
+      req('POST', '/training/programs', { name: 'P', days: [{ name: 'A', exercises: [{ exerciseId: press, sets: 2, repsMin: 8, repsMax: 10 }, { exerciseId: pike, sets: 2, repsMin: 6, repsMax: 8 }] }] }),
+    )
+    const dayId = (await json<{ days: { id: number }[] }>(req('GET', `/training/programs/${prog.id}`))).days[0]!.id
+    const s = await json<{ id: number }>(req('POST', '/training/sessions', { date: '2026-10-26', programDayId: dayId, place: 'palestra' }))
+    type View = { items: { target: { exerciseId: number } | null; exercise: { name: string; notes: string | null }; sets: unknown[] }[] }
+
+    // Push-ups done as the bench slot (swapped), two sets.
+    await req('PUT', `/training/sessions/${s.id}/swap`, { plannedExerciseId: press, exerciseId: pushup })
+    for (let i = 0; i < 2; i++) await req('POST', `/training/sessions/${s.id}/sets`, { exerciseId: pushup, reps: 10, plannedExerciseId: press })
+    // Then the pike slot is swapped to push-ups too: a new card with no sets, not "already done".
+    await req('PUT', `/training/sessions/${s.id}/swap`, { plannedExerciseId: pike, exerciseId: pushup })
+    let view = await json<View>(req('GET', `/training/sessions/${s.id}`))
+    expect(view.items.map((i) => [i.exercise.name, i.sets.length])).toEqual([
+      ['Piegamenti', 2],
+      ['Piegamenti', 0],
+    ])
+    await req('POST', `/training/sessions/${s.id}/sets`, { exerciseId: pushup, reps: 8, plannedExerciseId: pike })
+    view = await json<View>(req('GET', `/training/sessions/${s.id}`))
+    expect(view.items.map((i) => i.sets.length)).toEqual([2, 1])
+
+    // Off-plan push-ups (no slot) get their own card.
+    await req('POST', `/training/sessions/${s.id}/sets`, { exerciseId: pushup, reps: 12, plannedExerciseId: 0 })
+    view = await json<View>(req('GET', `/training/sessions/${s.id}`))
+    expect(view.items.map((i) => [i.target ? 'piano' : 'extra', i.sets.length])).toEqual([
+      ['piano', 2],
+      ['piano', 1],
+      ['extra', 1],
+    ])
+  })
+
+  test('exercises without photos carry how-to notes; push-up variants are in the catalog', async () => {
+    const all = await json<{ name: string; media: string | null; notes: string | null }[]>(req('GET', '/training/exercises?q=piegamenti'))
+    expect(all.map((e) => e.name)).toEqual(expect.arrayContaining(['Piegamenti a braccia larghe', 'Piegamenti a diamante', 'Piegamenti con piedi rialzati']))
+    const pike = db.select().from(exercises).where(eq(exercises.name, 'Pike push-up')).get()!
+    expect(pike.media).toBeNull()
+    expect(pike.notes).toContain('V rovesciata')
+    const sided = db.select().from(exercises).all().filter((e) => e.sided).map((e) => e.name)
+    expect(sided).toEqual(expect.arrayContaining(['Plank laterale', 'Affondi', 'Squat bulgaro']))
+    expect(sided).not.toContain('Plank')
   })
 })

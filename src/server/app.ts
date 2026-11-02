@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { sqlite } from './db/client'
 import { foodRoutes } from './routes/foods'
+import { pushRoutes } from './routes/push'
 import { planRoutes } from './routes/plans'
 import { diaryRoutes, weightRoutes } from './routes/diary'
 import { profileRoutes } from './routes/profile'
@@ -17,6 +18,7 @@ const api = new Hono()
     return c.json({ status: 'ok', db: row.ok === 1 })
   })
   .route('/foods', foodRoutes)
+  .route('/push', pushRoutes)
   .route('/plans', planRoutes)
   .route('/diary', diaryRoutes)
   .route('/weights', weightRoutes)

@@ -44,7 +44,7 @@ export function exercisesForCoach() {
     .all()
     .flatMap((e) => {
       const where = places.filter((p) => doableWith(e, p.available)).map((p) => p.place)
-      return where.length ? [{ id: e.id, name: e.name, kind: e.kind, pattern: e.pattern, compound: e.compound, ...(e.timed && { timed: true }), muscles: e.muscles, places: where }] : []
+      return where.length ? [{ id: e.id, name: e.name, kind: e.kind, pattern: e.pattern, compound: e.compound, ...(e.timed && { timed: true }), ...(e.sided && { sided: true }), muscles: e.muscles, places: where }] : []
     })
 }
 
@@ -129,6 +129,18 @@ export function recentLifts(limit = 30) {
     .all()
 }
 
+// What the user wrote at the end of recent workouts (an exercise skipped and why, a pain, a swap
+// they would like): the coach should act on it when making the next program.
+export function recentSessionNotes(limit = 10) {
+  return db
+    .select({ date: workoutSessions.date, session: workoutSessions.label, notes: workoutSessions.notes })
+    .from(workoutSessions)
+    .where(and(eq(workoutSessions.userId, USER_ID), sql`${workoutSessions.notes} is not null and ${workoutSessions.notes} != ''`))
+    .orderBy(desc(workoutSessions.date), desc(workoutSessions.id))
+    .limit(limit)
+    .all()
+}
+
 // The user, as the coach sees it. Only built when the user asks the coach for something.
 export function userContext() {
   const { profile, weight, targets } = profileSnapshot()
@@ -164,5 +176,6 @@ export function userContext() {
     activeProgram: programId ? loadProgram(programId) : null,
     history: recentHistory(),
     recentLifts: recentLifts(),
+    sessionNotes: recentSessionNotes(),
   }
 }

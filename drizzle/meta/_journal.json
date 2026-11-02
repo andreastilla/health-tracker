@@ -141,6 +141,27 @@
       "when": 1793551752859,
       "tag": "0019_colossal_deathstrike",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1793647191811,
+      "tag": "0020_loose_reaper",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1793647265670,
+      "tag": "0021_dry_masked_marvel",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1793647523262,
+      "tag": "0022_easy_wild_child",
+      "breakpoints": true
     }
   ]
 }

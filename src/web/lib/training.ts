@@ -111,7 +111,7 @@ type Prescribed = {
 
 // Prescription. Compact everywhere room is short: "3×8–12 · 60 kg · 90″", "3 serie · 45″", cardio
 // "fondo lento · 20′ · 5 km · Z2". `long` spells it out for the session card: "3 serie × 8–12 rip · rec 90″".
-export function targetLabel(e: Prescribed & { exercise: { kind: string; timed?: boolean } }, { long = false } = {}) {
+export function targetLabel(e: Prescribed & { exercise: { kind: string; timed?: boolean; sided?: boolean } }, { long = false } = {}) {
   if (e.exercise.kind === 'cardio')
     return [e.cardioType, e.durationMin && `${e.durationMin}′`, e.distanceKm && `${e.distanceKm} km`, e.targetPace, e.hrZone && `Z${e.hrZone}`]
       .filter(Boolean)
@@ -127,7 +127,9 @@ export function targetLabel(e: Prescribed & { exercise: { kind: string; timed?: 
       ? `${sets}×${reps}${timed ? ' s' : ''}`
       : `${sets} serie`
   // Held positions: the range is seconds, so the rest gets its own word ("3×30–45 s · rec 45″").
-  return [head, e.targetLoadKg && `${e.targetLoadKg} kg`, e.targetRpe && `RPE ${e.targetRpe}`, e.restSec && `${long || timed ? 'rec ' : ''}${e.restSec}″`]
+  // Sided exercises: the numbers are the total, half per side.
+  const perSide = e.exercise.sided && reps ? (long ? 'metà per lato' : '½ per lato') : null
+  return [head, perSide, e.targetLoadKg && `${e.targetLoadKg} kg`, e.targetRpe && `RPE ${e.targetRpe}`, e.restSec && `${long || timed ? 'rec ' : ''}${e.restSec}″`]
     .filter(Boolean)
     .join(' · ')
 }

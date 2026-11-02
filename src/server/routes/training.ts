@@ -58,6 +58,8 @@ const setInput = z.object({
   durationMin: optNum,
   distanceKm: optNum,
   avgHr: z.number().int().min(30).max(240).nullish(),
+  // Program slot the set belongs to (see workout_sets.planned_exercise_id); 0 = off-plan.
+  plannedExerciseId: z.number().int().min(0).nullish(),
 })
 
 const mineProgram = (id: number) => and(eq(trainingPrograms.userId, USER_ID), eq(trainingPrograms.id, id))
@@ -118,10 +120,12 @@ function sessionView(id: number) {
   const activity = activityOf(session.activity)
   const activityExercise = activity && 'exercise' in activity ? catalog.find((e) => e.name === activity.exercise) : undefined
   const lead = activityExercise && !fromPlan.length ? [activityExercise.id] : []
-  // Anything logged that is not in the plan (added during the session).
-  const inPlan = new Set(fromPlan.map((p) => p.exercise.id))
-  const extra = [...new Set([...lead, ...sets.map((s) => s.exerciseId)])]
-    .filter((x) => !inPlan.has(x))
+  // Which card a set belongs to: its program slot when recorded; older sets (no slot) go to the
+  // planned card doing that exercise, else they are off-plan.
+  const slotOf = (s: (typeof sets)[number]) =>
+    s.plannedExerciseId === 0 ? null : (s.plannedExerciseId ?? fromPlan.find((p) => p.exercise.id === s.exerciseId)?.target.exerciseId ?? null)
+  // Anything logged off-plan (added during the session), one card per exercise.
+  const extra = [...new Set([...lead, ...sets.filter((s) => slotOf(s) === null).map((s) => s.exerciseId)])]
     .map((x) => ({
       target: null,
       original: null,
@@ -154,7 +158,7 @@ function sessionView(id: number) {
       ...item,
       last,
       suggestion,
-      sets: sets.filter((s) => s.exerciseId === exercise.id),
+      sets: sets.filter((s) => (target ? slotOf(s) === target.exerciseId : slotOf(s) === null && s.exerciseId === exercise.id)),
     }
   })
 

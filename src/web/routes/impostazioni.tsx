@@ -4,6 +4,8 @@ import { Screen } from '@/web/components/Pager'
 import { Segmented } from '@/web/components/ui'
 import { hapticsOn, setHaptics } from '@/web/lib/haptics'
 import { isMuted, setMuted } from '@/web/lib/sound'
+import { holdOverrun, setHoldOverrun } from '@/web/lib/workout-prefs'
+import { disablePush, enablePush, pushEnabled, pushSupported, testPush } from '@/web/lib/push'
 import { setThemeMode, themeMode, type ThemeMode } from '@/web/lib/theme'
 
 export const Route = createFileRoute('/impostazioni')({ component: Settings })
@@ -16,6 +18,9 @@ function Settings() {
   const [theme, setTheme] = useState<ThemeMode>(themeMode)
   const [sound, setSound] = useState(() => !isMuted())
   const [haptics, setHapticsState] = useState(hapticsOn)
+  const [overrun, setOverrunState] = useState(holdOverrun)
+  const [push, setPushState] = useState(pushEnabled)
+  const [pushNote, setPushNote] = useState('')
   const [updating, setUpdating] = useState(false)
 
   return (
@@ -54,6 +59,35 @@ function Settings() {
             onChange={(v) => {
               setHapticsState(v)
               setHaptics(v)
+            }}
+          />
+          <Toggle
+            label="Notifica a fine recupero"
+            hint={pushNote || (pushSupported() ? 'Quando sei in un’altra app' : 'Solo con l’app aggiunta alla schermata Home')}
+            on={push}
+            onChange={(v) => {
+              if (!v) {
+                disablePush()
+                setPushState(false)
+                return
+              }
+              setPushNote('…')
+              enablePush()
+                .then(async (r) => {
+                  setPushState(r === 'ok')
+                  if (r === 'ok') await testPush()
+                  setPushNote(r === 'ok' ? 'Attive: ti ho mandato una prova' : r === 'denied' ? 'Permesso negato: abilitalo nelle impostazioni del telefono' : 'Aggiungi l’app alla schermata Home')
+                })
+                .catch(() => setPushNote('Non riuscito: riprova'))
+            }}
+          />
+          <Toggle
+            label="Plank oltre il tempo"
+            hint={overrun ? 'Il tempo continua finché premi Stop' : 'Si ferma da solo e parte il recupero'}
+            on={overrun}
+            onChange={(v) => {
+              setOverrunState(v)
+              setHoldOverrun(v)
             }}
           />
         </Group>

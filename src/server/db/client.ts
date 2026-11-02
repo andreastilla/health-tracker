@@ -6,7 +6,7 @@ import { migrate } from 'drizzle-orm/bun-sqlite/migrator'
 import * as schema from './schema'
 
 // DB_PATH wins (tests use ":memory:"); otherwise the file lives in DATA_DIR.
-const dbPath = process.env.DB_PATH ?? `${process.env.DATA_DIR ?? './data'}/health.sqlite`
+export const dbPath = process.env.DB_PATH ?? `${process.env.DATA_DIR ?? './data'}/health.sqlite`
 if (dbPath !== ':memory:') mkdirSync(dirname(dbPath), { recursive: true })
 
 export const sqlite = new Database(dbPath, { create: true })

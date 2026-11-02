@@ -1,0 +1,1 @@
+ALTER TABLE `exercises` ADD `sided` integer DEFAULT false NOT NULL;
