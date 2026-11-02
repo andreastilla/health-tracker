@@ -1,5 +1,6 @@
 import { serveStatic } from 'hono/bun'
 import { app } from './app'
+import { startBackups } from './backup'
 
 const port = Number(process.env.PORT ?? 3000)
 
@@ -11,6 +12,8 @@ if (process.env.NODE_ENV === 'production') {
   app.get('*', async (c, next) => (/\.[a-z0-9]+$/i.test(c.req.path) ? c.text('Not found', 404) : next()))
   app.get('*', serveStatic({ path: './dist/index.html' }))
 }
+
+if (process.env.NODE_ENV === 'production') startBackups()
 
 export default { port, fetch: app.fetch }
 console.log(`health-tracker listening on :${port}`)

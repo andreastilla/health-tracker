@@ -7,7 +7,10 @@ import { sessionKcal } from '../shared/training'
 
 const USER_ID = 1
 
-export const serverToday = () => new Date().toISOString().slice(0, 10)
+// The local calendar day (the container runs with TZ=Europe/Rome): a meal at 00:30 belongs to the
+// new day, not to yesterday as in UTC.
+export const serverToday = (now = new Date()) =>
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 
 export const getProfile = () => db.select().from(userProfile).where(eq(userProfile.userId, USER_ID)).get() ?? null
 

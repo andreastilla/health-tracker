@@ -25,13 +25,14 @@ export function coachBusy() {
     .get()
 }
 
-const today = sql`date('now')`
+// Days are local (TZ), like serverToday().
+const today = sql`date('now', 'localtime')`
 
 export const proposalsToday = () =>
   db
     .select({ n: sql<number>`count(*)` })
     .from(aiProposals)
-    .where(and(eq(aiProposals.userId, USER_ID), sql`date(${aiProposals.createdAt}, 'unixepoch') = ${today}`))
+    .where(and(eq(aiProposals.userId, USER_ID), sql`date(${aiProposals.createdAt}, 'unixepoch', 'localtime') = ${today}`))
     .get()?.n ?? 0
 
 export const chatToday = () =>
@@ -39,7 +40,7 @@ export const chatToday = () =>
     .select({ n: sql<number>`count(*)` })
     .from(coachMessages)
     // Only typed messages cost a model call; quick actions are counted as proposals.
-    .where(and(eq(coachMessages.userId, USER_ID), eq(coachMessages.role, 'user'), eq(coachMessages.kind, 'text'), sql`date(${coachMessages.createdAt}, 'unixepoch') = ${today}`))
+    .where(and(eq(coachMessages.userId, USER_ID), eq(coachMessages.role, 'user'), eq(coachMessages.kind, 'text'), sql`date(${coachMessages.createdAt}, 'unixepoch', 'localtime') = ${today}`))
     .get()?.n ?? 0
 
 // Meal estimates ("Descrivi") share the chat's daily cap: both are short calls.
@@ -47,7 +48,7 @@ export const estimatesToday = () =>
   db
     .select({ n: sql<number>`count(*)` })
     .from(aiCalls)
-    .where(and(eq(aiCalls.userId, USER_ID), eq(aiCalls.kind, 'stima_pasto'), sql`date(${aiCalls.createdAt}, 'unixepoch') = ${today}`))
+    .where(and(eq(aiCalls.userId, USER_ID), eq(aiCalls.kind, 'stima_pasto'), sql`date(${aiCalls.createdAt}, 'unixepoch', 'localtime') = ${today}`))
     .get()?.n ?? 0
 
 // Why a request for `count` new proposals must be refused, or null when it can go ahead.

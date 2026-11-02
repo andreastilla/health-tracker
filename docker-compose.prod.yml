@@ -1,0 +1,57 @@
+# Production on victus (the box at home): https://health-tracker.<tailnet>.ts.net
+#
+#   ./scripts/deploy.sh            # build the checked-out main and (re)start, with backup + rollback
+#
+# The image is built on the host from this checkout (the repo is private, nothing on ghcr).
+# docker-compose.yml stays the simple single-container setup for the Mac.
+services:
+  # A Tailscale node of its own: the app gets its own hostname and certificate, and no port is
+  # published on the host. `app` shares this network stack (network_mode: service:tailscale).
+  tailscale:
+    image: tailscale/tailscale:latest
+    hostname: health-tracker
+    restart: unless-stopped
+    environment:
+      # Only needed for the first login; the identity then lives in the state volume.
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      # Without it every recreation would register a new node (health-tracker-1, -2, …) and the
+      # address the phone installed would stop working.
+      - tailscale-state:/var/lib/tailscale
+      - ./docker/tailscale:/config:ro
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - net_admin
+    healthcheck:
+      test: ["CMD", "tailscale", "status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  app:
+    image: health-tracker:${APP_VERSION:-local}
+    build:
+      context: .
+      target: prod
+      args:
+        APP_VERSION: ${APP_VERSION:-local}
+    restart: unless-stopped
+    network_mode: service:tailscale
+    depends_on:
+      tailscale:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_VERSION: ${APP_VERSION:-local}
+    volumes:
+      # The SQLite file, vapid.json and backups/ (nightly copies) live here on the host.
+      - ${HEALTH_TRACKER_DATA_DIR:-~/health-tracker-data}:/data
+
+volumes:
+  tailscale-state:

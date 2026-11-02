@@ -9,13 +9,14 @@ import { trainingRoutes } from './routes/training'
 import { coachRoutes } from './routes/coach'
 import { progressRoutes } from './routes/progress'
 import { seedExercises } from './exercise-seed'
+import { lastBackup } from './backup'
 
 seedExercises()
 
 const api = new Hono()
   .get('/health', (c) => {
     const row = sqlite.query('select 1 as ok').get() as { ok: number }
-    return c.json({ status: 'ok', db: row.ok === 1 })
+    return c.json({ status: 'ok', db: row.ok === 1, version: process.env.APP_VERSION ?? 'dev', backup: lastBackup })
   })
   .route('/foods', foodRoutes)
   .route('/push', pushRoutes)
