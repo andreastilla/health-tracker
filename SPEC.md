@@ -28,7 +28,7 @@ Tutto TypeScript, runtime **Bun**:
 - **DB**: SQLite tramite `bun:sqlite` + Drizzle ORM (schema e migrazioni in TS). File su bind mount. Backup ogni notte: copia locale (ultime 14) e copia cifrata su Cloudflare R2 (30 giorni).
 - **Web**: React + Vite, TanStack Router e Query, Tailwind con componenti propri leggeri (`src/web/components/ui.tsx`).
 - **Tipi condivisi** tra server e client (Hono RPC client), quindi niente contratti duplicati.
-- **Deploy**: Docker Compose su `victus` (server di casa) con un nodo Tailscale dedicato, `https://health-tracker.tail134f9a.ts.net` (l'HTTPS serve per la PWA). Deploy con `scripts/deploy.sh` (backup, build, verifica, rollback). I giorni sono quelli di Europe/Rome (`TZ`), anche per i limiti giornalieri del coach.
+- **Deploy**: Docker Compose su `victus` (server di casa) con un nodo Tailscale dedicato, `https://health-tracker.tail134f9a.ts.net` (l'HTTPS serve per la PWA). Rilasci con Release Please: il merge della PR di release costruisce l'immagine e la mette in produzione da solo (backup, verifica, rollback in `scripts/deploy-release.sh`). I giorni sono quelli di Europe/Rome (`TZ`), anche per i limiti giornalieri del coach.
 - PWA installabile sulla home del telefono.
 
 ## 3. Concetti

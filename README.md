@@ -24,15 +24,26 @@ Configurazione in `.env` (vedi `.env.example`, Bun lo carica da solo). `REGOLO_A
 
 ## Produzione (victus, via Tailscale)
 
-L'app gira su `victus` in `~/health-tracker`, all'indirizzo `https://health-tracker.tail134f9a.ts.net`. Il compose di produzione (`docker-compose.prod.yml`) affianca all'app un container Tailscale che le dà un nodo e un certificato propri. Sull'host non è pubblicata nessuna porta.
+L'app gira su `victus` in `~/health-tracker`, all'indirizzo `https://health-tracker.tail134f9a.ts.net`. Il compose di produzione (`docker-compose.prod.yml`) affianca all'app un container Tailscale che le dà un nodo e un certificato propri. Sull'host non è pubblicata nessuna porta. Dati in `~/health-tracker-data` (`health.sqlite`, `vapid.json`, `backups/`).
+
+### Rilasci
+
+Lo schema è lo stesso di Wealth Tracker:
+
+1. A ogni push su main la CI (`ci.yml`) esegue build, typecheck e test.
+2. Release Please (`release.yml`) tiene aperta una PR di release con la nuova versione e il `CHANGELOG.md`, calcolati dai commit convenzionali (`feat:` alza la minor, `fix:` la patch).
+3. Il merge di quella PR crea il tag. Nello stesso workflow l'immagine viene costruita (dopo build, typecheck e test), pubblicata su `ghcr.io/vip-pana/health-tracker` (privato) e victus la mette in produzione.
+4. Il runner entra nel tailnet come `tag:ci` ed esegue `deploy health-tracker <versione>` con l'utente `deploy`, che ha come shell il wrapper `/usr/local/sbin/deploy-shell` (`scripts/deploy-shell.sh`, identico in wealth-tracker e funeral-docs).
+5. Il wrapper esegue `scripts/deploy-release.sh`, che fa checkout del tag, rifiuta la release se servono chiavi `.env` nuove che victus non ha, fa il backup, scarica l'immagine, la avvia e controlla che `/api/health` risponda con la nuova versione. Altrimenti torna alla precedente.
+
+A mano, su victus:
 
 ```sh
-ssh pana@victus
-cd ~/health-tracker && ./scripts/deploy.sh          # ultimo main: backup, build, avvio, verifica, rollback se non risponde
-./scripts/deploy.sh <commit>                         # una versione precisa
+./scripts/deploy-release.sh 1.2.0                     # una release (anche per tornare indietro)
+APP_VERSION=hotfix docker compose -f docker-compose.prod.yml -f docker-compose.build.yml up -d --build app   # codice non rilasciato
 ```
 
-Dati in `~/health-tracker-data` (`health.sqlite`, `vapid.json`, `backups/`). La CI (GitHub Actions) esegue typecheck, test e build a ogni push.
+Per rifare il deploy di un tag da GitHub: Actions → Release → Run workflow con il tag.
 
 ### Backup
 

@@ -1,0 +1,13 @@
+# Build the production image here instead of pulling it from ghcr.io: a hotfix that was never
+# released, or work on the Dockerfile.
+#
+#   APP_VERSION=hotfix docker compose -f docker-compose.prod.yml -f docker-compose.build.yml up -d --build app
+#
+# The image keeps the ghcr name with that tag; the next release deploy replaces it.
+services:
+  app:
+    build:
+      context: .
+      target: prod
+      args:
+        APP_VERSION: ${APP_VERSION:-local}

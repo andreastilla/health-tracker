@@ -1,8 +1,10 @@
 # Production on victus (the box at home): https://health-tracker.<tailnet>.ts.net
 #
-#   ./scripts/deploy.sh            # build the checked-out main and (re)start, with backup + rollback
+#   ./scripts/deploy-release.sh 1.2.0     # what the Release workflow runs after a release
 #
-# The image is built on the host from this checkout (the repo is private, nothing on ghcr).
+# The image is the one CI built for the release (ghcr.io, private: the host is logged in with a
+# read:packages token). APP_VERSION in .env pins it, so a rollback is that line plus `up -d`.
+# To run code that was never released, add docker-compose.build.yml (builds here).
 # docker-compose.yml stays the simple single-container setup for the Mac.
 services:
   # A Tailscale node of its own: the app gets its own hostname and certificate, and no port is
@@ -33,12 +35,7 @@ services:
       start_period: 20s
 
   app:
-    image: health-tracker:${APP_VERSION:-local}
-    build:
-      context: .
-      target: prod
-      args:
-        APP_VERSION: ${APP_VERSION:-local}
+    image: ghcr.io/vip-pana/health-tracker:${APP_VERSION:?APP_VERSION missing from .env}
     restart: unless-stopped
     network_mode: service:tailscale
     depends_on:
@@ -47,8 +44,6 @@ services:
     env_file:
       - path: .env
         required: false
-    environment:
-      APP_VERSION: ${APP_VERSION:-local}
     volumes:
       # The SQLite file, vapid.json and backups/ (nightly copies) live here on the host.
       - ${HEALTH_TRACKER_DATA_DIR:-~/health-tracker-data}:/data
