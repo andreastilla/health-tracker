@@ -11,7 +11,13 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "db:generate": "drizzle-kit generate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "format": "prettier --write 'src/**/*.{ts,tsx}' 'tests/**/*.ts' 'scripts/**/*.ts' '*.{js,ts}'",
+    "format:check": "prettier --check 'src/**/*.{ts,tsx}' 'tests/**/*.ts' 'scripts/**/*.ts' '*.{js,ts}'",
+    "lint": "eslint --max-warnings 0 src tests scripts",
+    "lint:fix": "eslint --fix src tests scripts",
+    "knip": "knip --no-config-hints",
+    "check": "bun run format:check && bun run lint && bun run build && bun run typecheck && bun run knip && bun test"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5",
@@ -27,17 +33,27 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.4",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/router-plugin": "^1.168.48",
     "@types/bun": "^1.4.4",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/web-push": "^3.6.4",
+    "@typescript/native": "npm:typescript@^7.0.2",
     "@vitejs/plugin-react": "^6.1.2",
     "concurrently": "^10.0.6",
     "drizzle-kit": "^0.31.11",
+    "eslint": "^9.39.4",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "knip": "^6.44.1",
+    "prettier": "^3.9.10",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4.3.3",
-    "typescript": "^7.0.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.72.1",
     "vite": "^8.3.5",
     "vite-plugin-pwa": "^2.0.0"
   }

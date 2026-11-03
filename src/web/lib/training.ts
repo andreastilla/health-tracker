@@ -7,7 +7,6 @@ import { DEFAULT_HOLD_SEC, equipmentAt, resolveDay, type Place } from '@/shared/
 const t = api.training
 
 export type Exercise = InferResponseType<typeof t.exercises.$get, 200>[number]
-export type ProgramSummary = InferResponseType<typeof t.programs.$get, 200>[number]
 export type FullProgram = InferResponseType<(typeof t.programs)[':id']['$get'], 200>
 export type ProgramDay = FullProgram['days'][number]
 export type ProgramInput = InferRequestType<typeof t.programs.$post>['json']
@@ -15,7 +14,6 @@ export type TrainingToday = InferResponseType<(typeof t.today)[':date']['$get'],
 export type SessionView = InferResponseType<(typeof t.sessions)[':id']['$get'], 200>
 export type SessionItem = SessionView['items'][number]
 export type SetInput = InferRequestType<(typeof t.sessions)[':id']['sets']['$post']>['json']
-export type TrainingStats = InferResponseType<typeof t.stats.$get, 200>
 
 const id = (n: number) => ({ param: { id: String(n) } })
 

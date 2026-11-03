@@ -35,7 +35,7 @@ export function RoutineCard({
 }) {
   const [run, setRun] = useState<Run | null>(null)
   const [open, setOpen] = useState<string | null>(null)
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!run) return
     const t = setInterval(() => setNow(Date.now()), 200)
@@ -54,6 +54,7 @@ export function RoutineCard({
     buzz([200, 100, 200])
     const next = run.i + 1
     if (next >= routine.drills.length) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the timer moves on to its next phase when the clock gets there
       setRun(null)
       onFinish()
     } else setRun({ i: next, endAt: Date.now() + routine.drills[next]!.sec * 1000, pausedLeft: null })

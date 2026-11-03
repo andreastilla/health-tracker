@@ -66,5 +66,3 @@ export function loadPlan(planId: number) {
     schedule,
   }
 }
-
-export type LoadedPlan = NonNullable<ReturnType<typeof loadPlan>>

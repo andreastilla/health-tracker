@@ -9,8 +9,6 @@ import { shoppingList } from '../../shared/shopping'
 import { USER_ID, loadPlan } from '../plans'
 import { MEAL_SLOTS } from '../../shared/nutrition'
 
-const nonNeg = z.number().min(0)
-
 // A plan is the menu (options and weekly suggestions); the targets come from the profile.
 const planInput = z.object({ name: z.string().trim().min(1) })
 

@@ -4,7 +4,6 @@ import { api, unwrap } from './api'
 
 const c = api.coach
 
-export type CoachStatus = InferResponseType<typeof c.status.$get, 200>
 export type ProposalRow = InferResponseType<typeof c.proposals.$get, 200>[number]
 export type Proposal = InferResponseType<(typeof c.proposals)[':id']['$get'], 200>
 export type ProposalKind = ProposalRow['kind']
@@ -60,10 +59,6 @@ export const useDiscard = () => useCoachMutation(async (proposalId: number) => u
 
 export type ReviewFacts = InferResponseType<typeof c.review.$get, 200>
 export type ChatMessage = InferResponseType<typeof c.chat.$get, 200>[number]
-
-export const useReviewFacts = () => useQuery({ queryKey: ['coach', 'review'], queryFn: async () => unwrap(await c.review.$get()) })
-
-export const useStartReview = () => useCoachMutation(async (json: { kinds: ProposalKind[]; request?: string | null }) => unwrap(await c.review.$post({ json })))
 
 // Polls while a draft started from the chat is still being prepared, so its card updates by itself.
 export const useChat = () =>

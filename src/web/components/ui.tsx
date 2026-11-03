@@ -70,28 +70,6 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
   )
 }
 
-// Progress against an optional target; turns amber past 100%.
-export function Bar({ label, value, target, unit = 'g' }: { label: string; value: number; target: number | null; unit?: string }) {
-  const pct = target ? Math.min(100, (value / target) * 100) : 0
-  const over = target !== null && value > target
-  return (
-    <div className="space-y-1">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
-        <span className="text-neutral-500">{label}</span>
-        <span className={cx('whitespace-nowrap', over ? 'font-medium text-amber-600' : 'text-neutral-700')}>
-          {Math.round(value)}
-          {target ? ` / ${Math.round(target)}` : ''} {unit}
-        </span>
-      </div>
-      {target ? (
-        <div className="h-1.5 overflow-hidden rounded-full bg-neutral-200">
-          <div className={cx('h-full rounded-full', over ? 'bg-amber-500' : 'bg-accent-600')} style={{ width: `${pct}%` }} />
-        </div>
-      ) : null}
-    </div>
-  )
-}
-
 // Toggleable pills for multi-choice lists.
 export function Chips({
   options,

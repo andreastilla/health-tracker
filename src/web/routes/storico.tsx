@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import { WeekPicker, shortDate as fmt } from '@/web/components/WeekPicker'
+import { WeekPicker } from '@/web/components/WeekPicker'
 import { addDays, mondayOf } from '@/shared/nutrition'
 import { onTarget } from '@/shared/stats'
 import { todayISO } from '@/web/lib/diary'

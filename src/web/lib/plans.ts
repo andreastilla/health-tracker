@@ -6,7 +6,6 @@ export type PlanSummary = InferResponseType<typeof api.plans.$get, 200>[number]
 export type FullPlan = InferResponseType<(typeof api.plans)[':id']['$get'], 200>
 export type PlanOption = FullPlan['slots'][number]['options'][number]
 export type PlanInput = InferRequestType<typeof api.plans.$post>['json']
-export type OptionItemInput = InferRequestType<(typeof api.plans.options)[':id']['$put']>['json']['items'][number]
 
 export const WEEKDAYS = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'] as const
 

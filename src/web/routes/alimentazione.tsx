@@ -187,8 +187,9 @@ function Weight({ date, weight }: { date: string; weight: DayView['weight'] }) {
 // Sundays: nudge the weekly review unless one was done in the last 6 days.
 function ReviewReminder() {
   const { data } = useCoachStatus()
+  const [now] = useState(() => Date.now())
   if (!data?.enabled || !data.hasTargets) return null
-  if (data.lastReviewAt && Date.now() - new Date(data.lastReviewAt).getTime() < 6 * 86_400_000) return null
+  if (data.lastReviewAt && now - new Date(data.lastReviewAt).getTime() < 6 * 86_400_000) return null
   return (
     <Link to="/coach/chat" className="block rounded-2xl bg-accent-50 p-4 text-sm text-accent-800 ring-1 ring-accent-200">
       È domenica: fai la <b>revisione settimanale</b> con il coach →

@@ -13,6 +13,10 @@ bun run dev        # API su :3000, web su :5173 (proxy /api → :3000)
 
 | Script | Cosa fa |
 | --- | --- |
+| `bun run check` | tutti i controlli della CI: Prettier, ESLint, build, tsc, Knip, test |
+| `bun run format` | formatta il codice (Prettier) |
+| `bun run lint` | ESLint |
+| `bun run knip` | file, export e dipendenze non usati |
 | `bun run typecheck` | `tsc --noEmit` |
 | `bun test` | test |
 | `bun run db:generate` | genera migrazione da `src/server/db/schema.ts` (applicata all'avvio) |

@@ -140,36 +140,28 @@ function Story({ view }: { view: SessionView }) {
   const routineDone = useRoutineDone(session.id)
 
   const track = useRef<HTMLDivElement>(null)
-  const [active, setActive] = useState(0)
-  const go = (i: number, behavior: ScrollBehavior = 'smooth') => track.current?.scrollTo({ left: i * track.current.clientWidth, behavior })
-
-  // Open on the first exercise still to do (or the closing card when everything is done).
-  useLayoutEffect(() => {
+  // Open on the warm-up of a fresh session, else on the first exercise still to do, then the
+  // cool-down, else the closing card.
+  const [start] = useState(() => {
     const todo = cards.findIndex((c) => !isDone(c) && !c.missing)
     const fresh = !cards.some((c) => c.sets.length)
-    const start = intro
-      ? 0
-      : finished
-        ? last
-        : routines && fresh && !session.warmupDone
-          ? 0
-          : todo >= 0
-            ? pre + todo
-            : routines && !session.cooldownDone
-              ? cool
-              : last
-    setActive(start)
+    if (intro) return 0
+    if (finished) return last
+    if (routines && fresh && !session.warmupDone) return 0
+    if (todo >= 0) return pre + todo
+    return routines && !session.cooldownDone ? cool : last
+  })
+  const [active, setActive] = useState(start)
+  const go = (i: number, behavior: ScrollBehavior = 'smooth') => track.current?.scrollTo({ left: i * track.current.clientWidth, behavior })
+  useLayoutEffect(() => {
     go(start, 'instant')
-    // Only on arrival.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [start])
 
-  // A freshly added off-plan exercise: jump to its card once it's rendered.
-  const [jumpTo, setJumpTo] = useState<number | null>(null)
+  // A freshly added off-plan exercise: jump to its card once it's rendered (a new object each
+  // time, so the same index twice still jumps).
+  const [jumpTo, setJumpTo] = useState<{ i: number } | null>(null)
   useEffect(() => {
-    if (jumpTo === null) return
-    go(jumpTo)
-    setJumpTo(null)
+    if (jumpTo) go(jumpTo.i)
   }, [jumpTo])
 
   return (
@@ -317,7 +309,7 @@ function Story({ view }: { view: SessionView }) {
               setAdding(false)
               const at = cards.findIndex((c) => c.exercise.id === e.id)
               if (at < 0) setExtra((x) => [...x, e])
-              setJumpTo(pre + (at < 0 ? cards.length : at))
+              setJumpTo({ i: pre + (at < 0 ? cards.length : at) })
             }}
           />
         </Sheet>
@@ -372,7 +364,7 @@ function SoundToggle() {
 }
 
 function Clock({ since, className = 'text-xl' }: { since: string; className?: string }) {
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(t)
@@ -423,7 +415,7 @@ function ExerciseCard({
   onNext: () => void
   onComplete: (restSec: number) => void
 }) {
-  const { exercise, target, last, suggestion, sets, original, missing, alternatives } = item
+  const { exercise, target, last, suggestion, sets, original, missing } = item
   const add = useAddSet(sessionId)
   const remove = useDeleteSet()
   const [swapping, setSwapping] = useState(false)
@@ -725,7 +717,7 @@ function Completed({ sets, planned, readOnly }: { sets: number; planned: number 
 }
 
 function RestTimer({ until, total, next, onDone }: { until: number; total: number; next: string; onDone: () => void }) {
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(() => Date.now())
   const [end, setEnd] = useState(until)
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 250)
@@ -827,7 +819,7 @@ function Hold({
 }) {
   const [phase, setPhase] = useState<'idle' | 'count' | 'hold'>('idle')
   const [zero, setZero] = useState(0) // when the current hold starts (end of the countdown)
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(() => Date.now())
   // Sided: which side is running, and the seconds already held on the first one.
   const [side, setSide] = useState<1 | 2>(1)
   const [banked, setBanked] = useState(0)
@@ -846,6 +838,7 @@ function Hold({
     if (countLeft <= 0) {
       goSound()
       buzz(300)
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the timer moves on to its next phase when the clock gets there
       setPhase('hold')
     } else {
       tick()
@@ -865,6 +858,7 @@ function Hold({
     if (sided && side === 1) {
       // First side done: switch, with a short countdown before the second.
       const t = Date.now()
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the timer moves on to its next phase when the clock gets there
       setBanked(goal)
       setSide(2)
       setNow(t)
@@ -1095,7 +1089,9 @@ function FinishCard({ view, cards, onAdd }: { view: SessionView; cards: SessionI
   const finish = useFinishSession(session.id)
   const remove = useDeleteSession()
   const finished = !!session.finishedAt
-  const elapsed = Math.min(180, Math.max(1, Math.round((Date.now() - new Date(session.createdAt).getTime()) / 60000)))
+  // Minutes so far, read when the card is shown.
+  const [openedAt] = useState(() => Date.now())
+  const elapsed = Math.min(180, Math.max(1, Math.round((openedAt - new Date(session.createdAt).getTime()) / 60000)))
   const doneCount = cards.filter(isDone).length
   const setCount = cards.reduce((s, c) => s + c.sets.length, 0)
   const toEffort = () => navigate({ to: '/allenamento/fatica/$id', params: { id: String(session.id) }, replace: true })

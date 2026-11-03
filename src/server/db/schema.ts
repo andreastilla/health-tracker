@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { integer, real, sqliteTable, text, uniqueIndex, index, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
+import { integer, real, sqliteTable, text, uniqueIndex, index } from 'drizzle-orm/sqlite-core'
 import { MEAL_SLOTS, type MealSlot } from '../../shared/nutrition'
 import { ACTIVITY_LEVELS, GOALS } from '../../shared/energy'
 

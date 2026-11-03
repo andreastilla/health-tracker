@@ -5,8 +5,6 @@ export type ExerciseKind = 'pesi' | 'corpo_libero' | 'cardio'
 
 export const KIND_LABELS: Record<ExerciseKind, string> = { pesi: 'Pesi', corpo_libero: 'Corpo libero', cardio: 'Cardio' }
 
-export const MUSCLES = ['petto', 'dorso', 'spalle', 'bicipiti', 'tricipiti', 'quadricipiti', 'femorali', 'glutei', 'polpacci', 'core'] as const
-
 export type Target = {
   sets: number | null
   repsMin: number | null

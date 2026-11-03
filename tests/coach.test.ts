@@ -11,9 +11,7 @@ process.env.REGOLO_API_KEY = 'test'
 
 const reply = (obj: unknown) => new Response(JSON.stringify({ choices: [{ message: { content: `Ecco:\n\`\`\`json\n${JSON.stringify(obj)}\n\`\`\`` } }] }))
 
-let pasta: number
 let pollo: number
-let yogurt: number
 
 beforeEach(() => {
   db.insert(userProfile)
@@ -31,13 +29,9 @@ beforeEach(() => {
     })
     .run()
   db.insert(bodyWeights).values({ date: '2026-10-30', weightKg: 80 }).run()
-  pasta = db.insert(products).values({ name: 'Pasta', kcal: 350, protein: 12, carbs: 70, fat: 2 }).returning().get().id
+  db.insert(products).values({ name: 'Pasta', kcal: 350, protein: 12, carbs: 70, fat: 2 }).run()
   pollo = db.insert(products).values({ name: 'Petto di pollo', kcal: 110, protein: 23, carbs: 0, fat: 1.5 }).returning().get().id
-  yogurt = db
-    .insert(products)
-    .values({ name: 'Yogurt greco', kcal: 97, protein: 9, carbs: 3, fat: 5, pieceLabel: 'vasetto', pieceSize: 170 })
-    .returning()
-    .get().id
+  db.insert(products).values({ name: 'Yogurt greco', kcal: 97, protein: 9, carbs: 3, fat: 5, pieceLabel: 'vasetto', pieceSize: 170 }).run()
 })
 
 afterEach(() => {
@@ -185,7 +179,7 @@ describe('coach', () => {
   })
 
   test('nutrition: excluded foods are a problem for the model to fix', async () => {
-    const tonno = db.insert(products).values({ name: 'Tonno al naturale', kcal: 103, protein: 24, carbs: 0, fat: 1 }).returning().get().id
+    db.insert(products).values({ name: 'Tonno al naturale', kcal: 103, protein: 24, carbs: 0, fat: 1 }).run()
     const withTuna = {
       explanation: 'x',
       plan: {

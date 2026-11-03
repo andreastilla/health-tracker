@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, sql } from 'drizzle-orm'
 import { db } from '../db/client'
-import { bodyWeights, diaryDays, diaryEntries, exercises, products, workoutSessions, workoutSets, type UserProfile } from '../db/schema'
+import { bodyWeights, diaryDays, diaryEntries, exercises, workoutSessions, workoutSets, type UserProfile } from '../db/schema'
 import { activePlan, loadPlan } from '../plans'
 import { profileSnapshot, serverToday } from '../profile'
 import { activeProgramId, loadProgram } from '../training'
@@ -13,23 +13,6 @@ const USER_ID = 1
 export function placesOf(profile: UserProfile | null) {
   const places = (profile?.trainingPlaces.length ? profile.trainingPlaces : ['casa']) as Place[]
   return places.map((place) => ({ place, available: equipmentAt(place, profile?.equipmentByPlace ?? {}) }))
-}
-
-export function catalogForCoach() {
-  return db
-    .select()
-    .from(products)
-    .where(eq(products.userId, USER_ID))
-    .orderBy(asc(products.name))
-    .limit(300)
-    .all()
-    .map((p) => ({
-      id: p.id,
-      name: p.brand ? `${p.name} (${p.brand})` : p.name,
-      unit: p.baseUnit,
-      per100: { kcal: p.kcal, p: p.protein, c: p.carbs, g: p.fat },
-      ...(p.pieceSize ? { piece: `${p.pieceLabel ?? 'pezzo'} = ${p.pieceSize}${p.baseUnit}` } : {}),
-    }))
 }
 
 // Exercises the user can do in at least one of their places, with their movement pattern
