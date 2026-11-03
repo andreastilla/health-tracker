@@ -307,6 +307,9 @@ export const workoutSessions = sqliteTable(
     durationMin: real('duration_min'),
     rpe: real('rpe'),
     notes: text('notes'),
+    // Warm-up and cool-down (worked out by the app, shared/routines.ts): done to the end or not.
+    warmupDone: integer('warmup_done', { mode: 'boolean' }).notNull().default(false),
+    cooldownDone: integer('cooldown_done', { mode: 'boolean' }).notNull().default(false),
     // Estimated kcal above resting, set when the session is finished.
     kcalEst: real('kcal_est'),
     finishedAt: integer('finished_at', { mode: 'timestamp' }),

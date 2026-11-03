@@ -53,7 +53,8 @@ export type ProgramInput = z.infer<typeof programInput>
 
 type DayLike = { exercises: { exerciseId: number; sets?: number | null; restSec?: number | null; durationMin?: number | null; distanceKm?: number | null; minLevel?: number; maxLevel?: number }[] }
 
-// Rough session length of one version of a day: ~45 s per set plus rest, cardio as planned, plus 10 min warm-up.
+// Rough session length of one version of a day: ~45 s per set plus rest, cardio as planned, plus
+// 10 min for the warm-up and cool-down the app adds (shared/routines.ts: ~4–6 min each).
 export function estimateMinutes(day: DayLike, kinds: Map<number, string>, level: Level = 3) {
   let sec = 600
   for (const e of day.exercises) {

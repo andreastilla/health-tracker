@@ -4,6 +4,7 @@ import { ask } from '@/web/components/Confirm'
 import { Effort } from '@/web/components/Effort'
 import { ExerciseMedia } from '@/web/components/ExerciseMedia'
 import { ExercisePicker } from '@/web/components/ExercisePicker'
+import { RoutineCard } from '@/web/components/RoutineCard'
 import { Sheet } from '@/web/components/Sheet'
 import { Button, Loading, Metric } from '@/web/components/ui'
 import { DEFAULT_HOLD_SEC, KIND_LABELS, LEVEL_LABELS, PLACE_LABELS, activityOf, pace, type Level } from '@/shared/training'
@@ -19,6 +20,7 @@ import {
   useDeleteSession,
   useDeleteSet,
   useFinishSession,
+  useRoutineDone,
   useSession,
   useSwap,
   type Exercise,
@@ -130,7 +132,12 @@ function Story({ view }: { view: SessionView }) {
   // is just its clock and "Termina"; otherwise pick the first exercise.
   const activity = activityOf(session.activity)
   const intro = !finished && !cards.length ? (activity && !('exercise' in activity) && activity.id !== 'pesi' ? 'activity' : 'pick') : null
-  const last = cards.length + (intro ? 1 : 0) // index of the closing card
+  // Program days open with the warm-up and close with the cool-down, around the exercises.
+  const routines = view.routines
+  const pre = routines ? 1 : 0
+  const cool = routines ? pre + cards.length : -1
+  const last = pre + cards.length + (routines ? 1 : 0) + (intro ? 1 : 0) // index of the closing card
+  const routineDone = useRoutineDone(session.id)
 
   const track = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
@@ -138,8 +145,19 @@ function Story({ view }: { view: SessionView }) {
 
   // Open on the first exercise still to do (or the closing card when everything is done).
   useLayoutEffect(() => {
-    const first = intro ? 0 : finished ? last : cards.findIndex((c) => !isDone(c) && !c.missing)
-    const start = first < 0 ? last : first
+    const todo = cards.findIndex((c) => !isDone(c) && !c.missing)
+    const fresh = !cards.some((c) => c.sets.length)
+    const start = intro
+      ? 0
+      : finished
+        ? last
+        : routines && fresh && !session.warmupDone
+          ? 0
+          : todo >= 0
+            ? pre + todo
+            : routines && !session.cooldownDone
+              ? cool
+              : last
     setActive(start)
     go(start, 'instant')
     // Only on arrival.
@@ -180,10 +198,13 @@ function Story({ view }: { view: SessionView }) {
         </div>
         {/* One segment per exercise, filled by the sets done; the last one is the finish. */}
         <div className={intro === 'activity' ? 'hidden' : 'flex gap-1'}>
+          {routines && <RoutineSegment label="Riscaldamento" done={session.warmupDone} active={active === 0} onClick={() => go(0)} />}
           {cards.map((c, i) => (
-            <button key={itemKey(c)} type="button" aria-label={c.exercise.name} className="flex-1 py-1" onClick={() => go(i)}>
+            <button key={itemKey(c)} type="button" aria-label={c.exercise.name} className="flex-1 py-1" onClick={() => go(pre + i)}>
               <span
-                className={i === active ? 'block h-1.5 overflow-hidden rounded-full bg-neutral-300' : 'block h-1 overflow-hidden rounded-full bg-neutral-200'}
+                className={
+                  pre + i === active ? 'block h-1.5 overflow-hidden rounded-full bg-neutral-300' : 'block h-1 overflow-hidden rounded-full bg-neutral-200'
+                }
               >
                 <span
                   className={c.missing ? 'block h-full bg-neutral-400' : 'block h-full bg-accent-600'}
@@ -192,6 +213,7 @@ function Story({ view }: { view: SessionView }) {
               </span>
             </button>
           ))}
+          {routines && <RoutineSegment label="Defaticamento" done={session.cooldownDone} active={active === cool} onClick={() => go(cool)} />}
           <button type="button" aria-label="Fine" className="w-5 py-1" onClick={() => go(last)}>
             <span className={last === active ? 'block h-1.5 rounded-full bg-neutral-300' : 'block h-1 rounded-full bg-neutral-200'}>
               <span className={finished ? 'block h-full rounded-full bg-accent-600' : 'hidden'} />
@@ -205,6 +227,23 @@ function Story({ view }: { view: SessionView }) {
         onScroll={(e) => setActive(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}
         className="no-scrollbar flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
       >
+        {routines && (
+          <div className="h-full w-full shrink-0 snap-center snap-always px-4">
+            <Card>
+              <RoutineCard
+                part="warmup"
+                routine={routines.warmup}
+                done={session.warmupDone}
+                readOnly={finished}
+                onFinish={() => {
+                  routineDone.mutate({ part: 'warmup', done: true })
+                  go(1)
+                }}
+                onSkip={() => go(1)}
+              />
+            </Card>
+          </div>
+        )}
         {cards.map((item, i) => (
           <div key={itemKey(item)} className="h-full w-full shrink-0 snap-center snap-always px-4">
             <ExerciseCard
@@ -217,18 +256,35 @@ function Story({ view }: { view: SessionView }) {
               rest={rest?.key === itemKey(item) ? rest : null}
               onRest={(sec) => setRest({ key: itemKey(item), until: Date.now() + sec * 1000, total: sec })}
               onRestEnd={() => setRest(null)}
-              onNext={() => go(i + 1)}
+              onNext={() => go(pre + i + 1)}
               // Last planned set done: on to the next exercise, resting there before its first set.
               onComplete={(sec) => {
                 const next = cards[i + 1]
                 if (next && sec > 0 && !isDone(next)) setRest({ key: itemKey(next), until: Date.now() + sec * 1000, total: sec })
                 else setRest(null)
-                go(i + 1)
+                go(pre + i + 1)
               }}
               startedAt={session.createdAt}
             />
           </div>
         ))}
+        {routines && (
+          <div className="h-full w-full shrink-0 snap-center snap-always px-4">
+            <Card>
+              <RoutineCard
+                part="cooldown"
+                routine={routines.cooldown}
+                done={session.cooldownDone}
+                readOnly={finished}
+                onFinish={() => {
+                  routineDone.mutate({ part: 'cooldown', done: true })
+                  go(last)
+                }}
+                onSkip={() => go(last)}
+              />
+            </Card>
+          </div>
+        )}
         {intro === 'activity' && activity && (
           <div className="h-full w-full shrink-0 snap-center snap-always px-4">
             <ActivityCard view={view} icon={activity.icon} />
@@ -261,12 +317,23 @@ function Story({ view }: { view: SessionView }) {
               setAdding(false)
               const at = cards.findIndex((c) => c.exercise.id === e.id)
               if (at < 0) setExtra((x) => [...x, e])
-              setJumpTo(at < 0 ? cards.length : at)
+              setJumpTo(pre + (at < 0 ? cards.length : at))
             }}
           />
         </Sheet>
       )}
     </div>
+  )
+}
+
+// Warm-up / cool-down in the progress bar: a short segment, full once done.
+function RoutineSegment({ label, done, active, onClick }: { label: string; done: boolean; active: boolean; onClick: () => void }) {
+  return (
+    <button type="button" aria-label={label} className="w-5 py-1" onClick={onClick}>
+      <span className={active ? 'block h-1.5 overflow-hidden rounded-full bg-neutral-300' : 'block h-1 overflow-hidden rounded-full bg-neutral-200'}>
+        <span className={done ? 'block h-full rounded-full bg-accent-600' : 'hidden'} />
+      </span>
+    </button>
   )
 }
 
@@ -1121,6 +1188,11 @@ function SessionSummary({ view, cards, onEditEffort }: { view: SessionView; card
         <Effort rpe={session.rpe} />
       </button>
       {session.notes && <p className="rounded-2xl bg-neutral-100 px-3 py-2 text-sm text-neutral-700 italic">“{session.notes}”</p>}
+      {view.routines && (
+        <p className="text-xs text-neutral-500">
+          Riscaldamento {session.warmupDone ? '✓' : 'saltato'} · Defaticamento {session.cooldownDone ? '✓' : 'saltato'}
+        </p>
+      )}
 
       <div className="min-h-0 flex-1 space-y-1">
         <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">

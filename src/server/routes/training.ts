@@ -36,6 +36,7 @@ import {
   type ExerciseKind,
   type Level,
 } from '../../shared/training'
+import { routinesFor } from '../../shared/routines'
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const idParam = z.object({ id: z.coerce.number().int().positive() })
@@ -162,9 +163,13 @@ function sessionView(id: number) {
     }
   })
 
+  // Warm-up and cool-down for a program day, from what will actually be done (swaps included).
+  const routines = day ? routinesFor(items.filter((i) => !i.missing).map((i) => i.exercise), level) : null
+
   return {
     session,
     items,
+    routines,
     cardio: {
       lastWeekKm: Math.round(weekKm * 10) / 10,
       weekCapKm: nextWeekKmCap(weekKm),
@@ -424,6 +429,23 @@ export const trainingRoutes = new Hono()
         .where(eq(workoutSessions.id, id))
         .run()
       return c.json({ ok: true }, 200)
+    },
+  )
+  // Warm-up or cool-down done to the end (false = skipped or undone).
+  .put(
+    '/sessions/:id/routine',
+    zValidator('param', idParam),
+    zValidator('json', z.object({ part: z.enum(['warmup', 'cooldown']), done: z.boolean() })),
+    (c) => {
+      const { id } = c.req.valid('param')
+      const { part, done } = c.req.valid('json')
+      const updated = db
+        .update(workoutSessions)
+        .set({ [part === 'warmup' ? 'warmupDone' : 'cooldownDone']: done, updatedAt: sql`(unixepoch())` })
+        .where(mineSession(id))
+        .returning({ id: workoutSessions.id })
+        .get()
+      return updated ? c.json({ ok: true }, 200) : c.json({ error: 'not_found' }, 404)
     },
   )
   .get('/sessions/:id', zValidator('param', idParam), (c) => {

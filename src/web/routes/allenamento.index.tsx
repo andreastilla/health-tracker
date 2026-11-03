@@ -1,4 +1,6 @@
 import { ask } from '@/web/components/Confirm'
+import { routinesFor } from '@/shared/routines'
+import { routineMinutes } from '@/web/components/RoutineCard'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Screen } from '@/web/components/Pager'
@@ -258,6 +260,10 @@ function DayCard({
 }) {
   const rows = day.exercises.filter((e) => inLevel(e, level))
   const resolved = usePlaceResolver(place)(rows.map((e) => ({ exerciseId: e.exerciseId, name: e.exercise.name })))
+  const routines = routinesFor(
+    rows.filter((_, i) => !resolved[i]?.missing).map((e) => e.exercise),
+    level,
+  )
   const meta = [suggested ? 'Consigliato oggi' : day.weekday && WEEKDAYS[day.weekday - 1], minutes && `~${minutes}′`].filter(Boolean).join(' · ')
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 rounded-3xl bg-neutral-50 p-5 ring-1 ring-accent-200">
@@ -267,6 +273,12 @@ function DayCard({
       </div>
       {/* The list takes the room left; a very long day scrolls inside the card. */}
       <ol className="no-scrollbar min-h-0 flex-1 space-y-1.5 overflow-y-auto text-sm">
+        {routines && (
+          <li className="flex justify-between gap-3 text-neutral-500">
+            <span>Riscaldamento</span>
+            <span className="shrink-0">~{routineMinutes(routines.warmup)}′</span>
+          </li>
+        )}
         {rows.map((e, i) => {
           const here = resolved[i]!
           return (
@@ -280,6 +292,12 @@ function DayCard({
             </li>
           )
         })}
+        {routines && (
+          <li className="flex justify-between gap-3 text-neutral-500">
+            <span>Defaticamento</span>
+            <span className="shrink-0">~{routineMinutes(routines.cooldown)}′</span>
+          </li>
+        )}
         {!rows.length && <li className="text-neutral-500">Nessun esercizio in questa versione.</li>}
       </ol>
       <Button className="w-full py-4 text-base" disabled={disabled || !rows.length} onClick={onStart}>

@@ -139,6 +139,11 @@ export const useSwap = (sessionId: number) =>
     unwrap(await t.sessions[':id'].swap.$put({ ...id(sessionId), json })),
   )
 
+export const useRoutineDone = (sessionId: number) =>
+  useTrainingMutation(async (json: InferRequestType<(typeof t.sessions)[':id']['routine']['$put']>['json']) =>
+    unwrap(await t.sessions[':id'].routine.$put({ ...id(sessionId), json })),
+  )
+
 export type Resolved = { name: string; insteadOf: string | null; missing: boolean }
 
 /**
