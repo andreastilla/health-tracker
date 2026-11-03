@@ -16,7 +16,9 @@ export function Prep({ text }: { text: string | null | undefined }) {
           </span>
         ))}
       </span>
-      <span className="block text-[11px] text-neutral-500">Suggerita dall'AI, non è una ricetta verificata: adatta tempi e cotture, le dosi restano quelle sopra.</span>
+      <span className="block text-[11px] text-neutral-500">
+        Suggerita dall'AI, non è una ricetta verificata: adatta tempi e cotture, le dosi restano quelle sopra.
+      </span>
     </span>
   )
 }

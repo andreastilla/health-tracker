@@ -6,15 +6,7 @@ import { Button, Chips, Field, Input } from './ui'
 const HINTS = { casa: 'es. manubri, elastici', aperto: 'es. sbarra al parco' }
 
 // What is available at home and outdoors. A gym has everything, so it is not asked.
-export function EquipmentByPlaceInput({
-  places,
-  value,
-  onChange,
-}: {
-  places: string[]
-  value: EquipmentByPlace
-  onChange: (v: EquipmentByPlace) => void
-}) {
+export function EquipmentByPlaceInput({ places, value, onChange }: { places: string[]; value: EquipmentByPlace; onChange: (v: EquipmentByPlace) => void }) {
   const asked = (['casa', 'aperto'] as const).filter((p) => places.includes(p))
   if (!asked.length) return null
   return (
@@ -43,13 +35,23 @@ function PlaceEquipment({ place, value, onChange }: { place: 'casa' | 'aperto'; 
     <Field label={`Attrezzatura · ${PLACE_LABELS[place]}`} hint={HINTS[place]}>
       <div className="space-y-2">
         <Chips size="sm" options={options} value={value} onChange={onChange}>
-          <button type="button" className="rounded-full border border-dashed border-neutral-300 px-2.5 py-1.5 text-xs font-medium text-neutral-500" onClick={() => setAdding(true)}>
+          <button
+            type="button"
+            className="rounded-full border border-dashed border-neutral-300 px-2.5 py-1.5 text-xs font-medium text-neutral-500"
+            onClick={() => setAdding(true)}
+          >
             + Altro
           </button>
         </Chips>
         {adding && (
           <div className="flex gap-2">
-            <Input autoFocus placeholder="Nome attrezzo" value={extra} onChange={(e) => setExtra(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), add())} />
+            <Input
+              autoFocus
+              placeholder="Nome attrezzo"
+              value={extra}
+              onChange={(e) => setExtra(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), add())}
+            />
             <Button type="button" variant="secondary" onClick={add}>
               Ok
             </Button>

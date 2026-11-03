@@ -66,14 +66,13 @@ export function validateTraining(out: TrainingOutput, profile: UserProfile) {
     if (missingAt.length === places.length) problems.push(`"${e.name}" cannot be done in any of the person's places (needs ${e.equipment.join(', ')}).`)
     else
       for (const p of missingAt)
-        if (!alternativesFor(e, all, p.available).length) warnings.push(`${PLACE_LABELS[p.place]}: "${e.name}" non ha un'alternativa con l'attrezzatura che hai.`)
+        if (!alternativesFor(e, all, p.available).length)
+          warnings.push(`${PLACE_LABELS[p.place]}: "${e.name}" non ha un'alternativa con l'attrezzatura che hai.`)
   }
   if (out.program.days.length > profile.trainingDaysPerWeek)
     problems.push(`${out.program.days.length} days but the person trains at most ${profile.trainingDaysPerWeek} days a week.`)
 
-  const days = out.program.days
-    .map((d) => ({ ...d, exercises: d.exercises.filter((e) => catalog.has(e.exerciseId)) }))
-    .filter((d) => d.exercises.length)
+  const days = out.program.days.map((d) => ({ ...d, exercises: d.exercises.filter((e) => catalog.has(e.exerciseId)) })).filter((d) => d.exercises.length)
   for (const d of days) {
     for (const e of d.exercises) if (e.minLevel > e.maxLevel) problems.push(`Day "${d.name}": a row has minLevel > maxLevel.`)
     // The same exercise twice in one version means doing it twice (e.g. two runs in "lungo").
@@ -81,7 +80,9 @@ export function validateTraining(out: TrainingOutput, profile: UserProfile) {
       const seen = new Set<number>()
       for (const e of d.exercises.filter((x) => x.minLevel <= level && level <= x.maxLevel)) {
         if (seen.has(e.exerciseId))
-          problems.push(`Day "${d.name}": exercise ${e.exerciseId} appears twice in version ${level}. Rows of the same exercise must have non-overlapping minLevel/maxLevel.`)
+          problems.push(
+            `Day "${d.name}": exercise ${e.exerciseId} appears twice in version ${level}. Rows of the same exercise must have non-overlapping minLevel/maxLevel.`,
+          )
         seen.add(e.exerciseId)
       }
     }
@@ -96,12 +97,18 @@ export function validateTraining(out: TrainingOutput, profile: UserProfile) {
       const rows = d.exercises.filter((e) => e.minLevel <= level && level <= e.maxLevel)
       if (!rows.length) problems.push(`Day "${d.name}" has no exercises in the ${LEVEL_LABELS[level]} version (level ${level}).`)
       else if (est[level] < budget[level] * 0.6)
-        problems.push(`Day "${d.name}", ${LEVEL_LABELS[level]} version (level ${level}): only ~${est[level]} min for a budget of ${budget[level]}. Versions are nested: keep core rows at 1-3 and add rows at 2-3 and 3-3.`)
+        problems.push(
+          `Day "${d.name}", ${LEVEL_LABELS[level]} version (level ${level}): only ~${est[level]} min for a budget of ${budget[level]}. Versions are nested: keep core rows at 1-3 and add rows at 2-3 and 3-3.`,
+        )
       else if (est[level] > budget[level] * 1.25)
-        problems.push(`Day "${d.name}", ${LEVEL_LABELS[level]} version (level ${level}): ~${est[level]} min, budget ${budget[level]}. Move rows to higher levels or cut sets.`)
-      else if (est[level] > budget[level]) warnings.push(`"${d.name}" ${LEVEL_LABELS[level].toLowerCase()}: circa ${est[level]} minuti, poco sopra i ${budget[level]} previsti.`)
+        problems.push(
+          `Day "${d.name}", ${LEVEL_LABELS[level]} version (level ${level}): ~${est[level]} min, budget ${budget[level]}. Move rows to higher levels or cut sets.`,
+        )
+      else if (est[level] > budget[level])
+        warnings.push(`"${d.name}" ${LEVEL_LABELS[level].toLowerCase()}: circa ${est[level]} minuti, poco sopra i ${budget[level]} previsti.`)
     }
-    if (est[2] < est[1] || est[3] < est[2]) problems.push(`Day "${d.name}": a longer version is shorter than a shorter one (${est[1]}/${est[2]}/${est[3]} min). Versions must be nested.`)
+    if (est[2] < est[1] || est[3] < est[2])
+      problems.push(`Day "${d.name}": a longer version is shorter than a shorter one (${est[1]}/${est[2]}/${est[3]} min). Versions must be nested.`)
     return est
   })
 

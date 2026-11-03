@@ -10,15 +10,7 @@ import { LEVELS, LEVEL_LABELS, PLACE_LABELS, activityOf, inLevel, type ActivityI
 import { ActivityPicker } from '@/web/components/ActivityPicker'
 import { todayISO } from '@/web/lib/diary'
 import { WEEKDAYS } from '@/web/lib/plans'
-import {
-  targetLabel,
-  useDeleteSession,
-  usePlaceResolver,
-  useStartSession,
-  useTrainingToday,
-  type ProgramDay,
-  type TrainingToday,
-} from '@/web/lib/training'
+import { targetLabel, useDeleteSession, usePlaceResolver, useStartSession, useTrainingToday, type ProgramDay, type TrainingToday } from '@/web/lib/training'
 
 export const Route = createFileRoute('/allenamento/')({ component: TrainingHome })
 
@@ -95,7 +87,11 @@ function InProgress({ session }: { session: Session }) {
         type="button"
         className="py-1 text-center text-sm text-neutral-500"
         disabled={remove.isPending}
-        onClick={() => ask('Annullare la sessione?', { message: 'Le serie segnate vanno perse.', confirmLabel: 'Annulla sessione' }).then((ok) => void (ok && remove.mutate(session.id)))}
+        onClick={() =>
+          ask('Annullare la sessione?', { message: 'Le serie segnate vanno perse.', confirmLabel: 'Annulla sessione' }).then(
+            (ok) => void (ok && remove.mutate(session.id)),
+          )
+        }
       >
         Annulla sessione
       </button>
@@ -118,7 +114,11 @@ function Done({ sessions, onAgain }: { sessions: Session[]; onAgain: () => void 
         </div>
         <Effort rpe={s.rpe} />
       </div>
-      <Link to="/allenamento/sessione/$id" params={{ id: String(s.id) }} className="block rounded-full bg-neutral-100 py-3.5 text-center text-sm font-bold tracking-wide uppercase">
+      <Link
+        to="/allenamento/sessione/$id"
+        params={{ id: String(s.id) }}
+        className="block rounded-full bg-neutral-100 py-3.5 text-center text-sm font-bold tracking-wide uppercase"
+      >
         Vedi la sessione
       </Link>
       <button type="button" className="mt-auto py-1 text-center text-sm text-neutral-500" onClick={onAgain}>
@@ -144,12 +144,7 @@ function NoProgram({ date }: { date: string }) {
           .
         </p>
       </div>
-      <Button
-        variant="secondary"
-        className="mt-auto w-full"
-        disabled={start.isPending}
-        onClick={() => setPicking(true)}
-      >
+      <Button variant="secondary" className="mt-auto w-full" disabled={start.isPending} onClick={() => setPicking(true)}>
         Sessione libera
       </Button>
       {picking && (

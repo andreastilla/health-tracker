@@ -44,10 +44,15 @@ export function progression(kind: ExerciseKind, compound: boolean, target: Targe
   const allTop = top !== null && last.length >= sets && last.every((s) => (s.reps ?? 0) >= top)
 
   if (kind === 'corpo_libero' || lastLoad === 0) {
-    if (allTop && effort === 'hard') return { loadKg: null, reps: top, note: `Tutte a ${top}, ma era al limite (fatica ${lastRpe}): oggi consolida ${top} ripetizioni.` }
+    if (allTop && effort === 'hard')
+      return { loadKg: null, reps: top, note: `Tutte a ${top}, ma era al limite (fatica ${lastRpe}): oggi consolida ${top} ripetizioni.` }
     if (allTop) {
       const more = effort === 'easy' ? 4 : 2
-      return { loadKg: null, reps: (top ?? 0) + more, note: `Tutte le serie al massimo${effort === 'easy' ? ' e facili' : ''}: aggiungi ${more} ripetizioni o passa a una variante più difficile.` }
+      return {
+        loadKg: null,
+        reps: (top ?? 0) + more,
+        note: `Tutte le serie al massimo${effort === 'easy' ? ' e facili' : ''}: aggiungi ${more} ripetizioni o passa a una variante più difficile.`,
+      }
     }
     return { loadKg: null, reps: top, note: `Obiettivo: ${top} ripetizioni in tutte le serie.` }
   }

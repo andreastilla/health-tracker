@@ -7,7 +7,7 @@ import { routinesFor, type Routines } from '@/shared/routines'
 
 const req = (method: string, path: string, body?: unknown) =>
   app.request(`/api${path}`, { method, headers: body ? { 'content-type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined })
-const json = async <T,>(r: Response | Promise<Response>) => (await (await r).json()) as T
+const json = async <T>(r: Response | Promise<Response>) => (await (await r).json()) as T
 const ex = (name: string) => db.select().from(exercises).where(eq(exercises.name, name)).get()!
 
 afterEach(() => {
@@ -43,7 +43,9 @@ describe('warm-up and cool-down', () => {
 
   test('a program session carries them and remembers when they are done', async () => {
     const squat = ex('Squat con bilanciere').id
-    const prog = await json<{ id: number }>(req('POST', '/training/programs', { name: 'P', days: [{ name: 'Gambe', exercises: [{ exerciseId: squat, sets: 3 }] }] }))
+    const prog = await json<{ id: number }>(
+      req('POST', '/training/programs', { name: 'P', days: [{ name: 'Gambe', exercises: [{ exerciseId: squat, sets: 3 }] }] }),
+    )
     const dayId = (await json<{ days: { id: number }[] }>(req('GET', `/training/programs/${prog.id}`))).days[0]!.id
     const s = await json<{ id: number }>(req('POST', '/training/sessions', { date: '2026-11-03', programDayId: dayId }))
     type View = { routines: Routines | null; session: { warmupDone: boolean; cooldownDone: boolean } }

@@ -29,7 +29,10 @@ export const pushRoutes = new Hono()
   // Notify at `at` (epoch ms) unless cancelled first: the rest timer while the app is in background.
   .post(
     '/timer',
-    zValidator('json', z.object({ tag, at: z.number().int().positive(), title: z.string().max(80), body: z.string().max(200), url: z.string().max(200).optional() })),
+    zValidator(
+      'json',
+      z.object({ tag, at: z.number().int().positive(), title: z.string().max(80), body: z.string().max(200), url: z.string().max(200).optional() }),
+    ),
     (c) => {
       const { tag: t, at, ...message } = c.req.valid('json')
       return c.json({ scheduled: scheduleRest(t, at, message) })

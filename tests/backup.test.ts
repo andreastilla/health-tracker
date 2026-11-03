@@ -62,7 +62,11 @@ describe('backup', () => {
   })
 
   test('an off-site failure keeps the local copy and reports the error', async () => {
-    const remote = { write: async () => { throw new Error('rete giù') } } as unknown as Remote
+    const remote = {
+      write: async () => {
+        throw new Error('rete giù')
+      },
+    } as unknown as Remote
     const r = await backupNow({ now: new Date(2026, 10, 21, 3, 30), remote, passphrase: 'k' })
     expect(r.error).toBe('rete giù')
     expect(r.remote).toBeNull()

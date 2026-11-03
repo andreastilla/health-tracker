@@ -1,0 +1,6 @@
+dist
+node_modules
+drizzle
+public
+src/web/routeTree.gen.ts
+*.md

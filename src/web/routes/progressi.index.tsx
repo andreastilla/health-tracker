@@ -24,7 +24,10 @@ function Progress() {
             content: (
               <div className="flex h-full flex-col gap-3 [@media(max-height:700px)]:gap-2">
                 <Goal p={data} />
-                <Link to="/coach/chat" className="[@media(max-height:700px)]:py-3 mt-auto block rounded-full bg-accent-600 py-3.5 text-center text-sm font-bold tracking-wide text-white uppercase">
+                <Link
+                  to="/coach/chat"
+                  className="mt-auto block rounded-full bg-accent-600 py-3.5 text-center text-sm font-bold tracking-wide text-white uppercase [@media(max-height:700px)]:py-3"
+                >
                   Revisione con il coach →
                 </Link>
               </div>
@@ -98,7 +101,11 @@ function Goal({ p }: { p: ProgressSummary }) {
         </Ring>
         <div className="space-y-3">
           <Metric value={kg(current.weightKg)} unit="kg" label="Adesso (media 7 gg)" />
-          {target !== null ? <Metric value={kg(target)} unit="kg" label="Obiettivo" tone="accent" /> : start && <Metric value={kg(start.kg)} unit="kg" label="Partenza" />}
+          {target !== null ? (
+            <Metric value={kg(target)} unit="kg" label="Obiettivo" tone="accent" />
+          ) : (
+            start && <Metric value={kg(start.kg)} unit="kg" label="Partenza" />
+          )}
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 text-sm">
@@ -112,7 +119,7 @@ function Goal({ p }: { p: ProgressSummary }) {
           <p className="font-display text-2xl leading-none font-extrabold">
             {weeksLeft === 0 ? 'Arrivato' : weeksLeft ? `~${weeksLeft} sett.` : start ? `${signed(current.weightKg - start.kg)} kg` : '—'}
           </p>
-          <p className="mt-1 text-[11px] text-neutral-500">{weeksLeft ? 'all\'obiettivo, a questo ritmo' : start ? 'dall\'inizio' : ''}</p>
+          <p className="mt-1 text-[11px] text-neutral-500">{weeksLeft ? "all'obiettivo, a questo ritmo" : start ? "dall'inizio" : ''}</p>
         </div>
       </div>
       {onPace && <p className="text-sm text-neutral-600">Andamento {onPace}.</p>}

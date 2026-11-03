@@ -24,7 +24,12 @@ function compactContext() {
     activePlan: ctx.activePlan && {
       name: ctx.activePlan.plan.name,
       options: ctx.activePlan.slots.flatMap((s) =>
-        s.options.map((o) => ({ meal: s.slot, name: o.name, kcal: Math.round(o.totals.kcal), items: o.items.map((i) => `${i.quantity}${i.baseUnit} ${i.name}`) })),
+        s.options.map((o) => ({
+          meal: s.slot,
+          name: o.name,
+          kcal: Math.round(o.totals.kcal),
+          items: o.items.map((i) => `${i.quantity}${i.baseUnit} ${i.name}`),
+        })),
       ),
     },
     activeProgram: ctx.activeProgram && {
@@ -32,7 +37,14 @@ function compactContext() {
       days: ctx.activeProgram.days.map((d) => ({
         name: d.name,
         weekday: d.weekday,
-        exercises: d.exercises.map((e) => ({ id: e.exerciseId, name: e.exercise.name, sets: e.sets, reps: [e.repsMin, e.repsMax], km: e.distanceKm, min: e.durationMin })),
+        exercises: d.exercises.map((e) => ({
+          id: e.exerciseId,
+          name: e.exercise.name,
+          sets: e.sets,
+          reps: [e.repsMin, e.repsMax],
+          km: e.distanceKm,
+          min: e.durationMin,
+        })),
       })),
     },
   }
@@ -41,10 +53,7 @@ function compactContext() {
 export function buildMessages(kind: ProposalKind, request: string | null, origin: Origin, facts?: ReviewFacts): ChatMessage[] {
   const ctx = compactContext()
   const targets = ctx.targets && facts?.suggestedKcalTarget ? withKcal(ctx.targets, facts.suggestedKcalTarget) : ctx.targets
-  const data =
-    kind === 'piano_alimentare'
-      ? { PERSON: ctx }
-      : { PERSON: ctx, EXERCISES: exercisesForCoach() }
+  const data = kind === 'piano_alimentare' ? { PERSON: ctx } : { PERSON: ctx, EXERCISES: exercisesForCoach() }
   const task =
     origin === 'revisione'
       ? `Weekly review. Look at PERSON.history (weight trend vs the goal pace, adherence, sessions, RPE) and the current ${kind === 'piano_alimentare' ? 'activePlan' : 'activeProgram'}. Produce an improved version: keep what works, change only what the data says should change, and explain the changes in "explanation".`
@@ -68,15 +77,10 @@ export function buildMessages(kind: ProposalKind, request: string | null, origin
   ]
 }
 
-
 type Outcome = { draft: NutritionDraft | TrainingDraft; explanation: string; warnings: string[] }
 
 // Ask, validate, and on problems ask again with the list of problems (at most MAX_RETRIES times).
-export async function generate(
-  kind: ProposalKind,
-  messages: ChatMessage[],
-  opts: { model?: string; fetchFn?: typeof fetch; kcalTarget?: number | null } = {},
-) {
+export async function generate(kind: ProposalKind, messages: ChatMessage[], opts: { model?: string; fetchFn?: typeof fetch; kcalTarget?: number | null } = {}) {
   const snap = profileSnapshot()
   const profile = snap.profile
   if (!profile || !snap.targets) throw new CoachError('Profilo o peso mancanti')
@@ -112,7 +116,10 @@ export async function generate(
       if (!last) throw new CoachError('Il modello non ha prodotto una proposta valida')
       return { ...last, warnings: [...last.warnings, ...problems.map((p) => `Non risolto: ${p}`)], reply, attempts: attempt + 1 }
     }
-    convo.push({ role: 'assistant', content: reply }, { role: 'user', content: `Fix these problems and reply with the full corrected JSON:\n- ${problems.join('\n- ')}` })
+    convo.push(
+      { role: 'assistant', content: reply },
+      { role: 'user', content: `Fix these problems and reply with the full corrected JSON:\n- ${problems.join('\n- ')}` },
+    )
   }
   throw new CoachError('unreachable')
 }
@@ -120,16 +127,20 @@ export async function generate(
 // Start a proposal in the background; the client polls it.
 export function startProposal(kind: ProposalKind, request: string | null, origin: Origin = 'generazione', facts?: ReviewFacts) {
   const messages = buildMessages(kind, request, origin, facts)
-  const row = db
-    .insert(aiProposals)
-    .values({ userId: USER_ID, kind, origin, model: coachConfig().planModel, request, sent: messages })
-    .returning()
-    .get()
+  const row = db.insert(aiProposals).values({ userId: USER_ID, kind, origin, model: coachConfig().planModel, request, sent: messages }).returning().get()
   void generate(kind, messages, { kcalTarget: facts?.suggestedKcalTarget })
     .then((r) =>
       db
         .update(aiProposals)
-        .set({ status: 'bozza', draft: r.draft, explanation: r.explanation, warnings: r.warnings, reply: r.reply, attempts: r.attempts, updatedAt: sql`(unixepoch())` })
+        .set({
+          status: 'bozza',
+          draft: r.draft,
+          explanation: r.explanation,
+          warnings: r.warnings,
+          reply: r.reply,
+          attempts: r.attempts,
+          updatedAt: sql`(unixepoch())`,
+        })
         .where(eq(aiProposals.id, row.id))
         .run(),
     )
@@ -150,13 +161,20 @@ export function startProposal(kind: ProposalKind, request: string | null, origin
  */
 export function retryProposal(p: AiProposal) {
   const row = startProposal(p.kind, p.request, p.origin, p.origin === 'revisione' ? reviewFacts() : undefined)
-  db.update(aiProposals).set({ status: 'scartata', updatedAt: sql`(unixepoch())` }).where(eq(aiProposals.id, p.id)).run()
+  db.update(aiProposals)
+    .set({ status: 'scartata', updatedAt: sql`(unixepoch())` })
+    .where(eq(aiProposals.id, p.id))
+    .run()
   db.update(coachMessages).set({ proposalId: row.id }).where(eq(coachMessages.proposalId, p.id)).run()
   return row
 }
 
 export const getProposal = (id: number) =>
-  db.select().from(aiProposals).where(and(eq(aiProposals.userId, USER_ID), eq(aiProposals.id, id))).get()
+  db
+    .select()
+    .from(aiProposals)
+    .where(and(eq(aiProposals.userId, USER_ID), eq(aiProposals.id, id)))
+    .get()
 
 export function approve(p: AiProposal) {
   const appliedId = p.kind === 'piano_alimentare' ? applyNutrition(p.draft as NutritionDraft) : applyTraining(p.draft as TrainingDraft)
@@ -176,6 +194,9 @@ export function approve(p: AiProposal) {
         .run()
     }
   }
-  db.update(aiProposals).set({ status: 'approvata', appliedId, updatedAt: sql`(unixepoch())` }).where(eq(aiProposals.id, p.id)).run()
+  db.update(aiProposals)
+    .set({ status: 'approvata', appliedId, updatedAt: sql`(unixepoch())` })
+    .where(eq(aiProposals.id, p.id))
+    .run()
   return appliedId
 }

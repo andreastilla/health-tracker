@@ -17,12 +17,7 @@ export type ShopLine = ShopProduct & {
 type Option = { id: number; items: (ShopProduct & { quantity: number })[] }
 type Cell = { weekday: number; mealOptionId: number }
 
-export function shoppingList(
-  options: Option[],
-  schedule: Cell[],
-  weekdays: number[],
-  aisleOf: (name: string) => string,
-): ShopLine[] {
+export function shoppingList(options: Option[], schedule: Cell[], weekdays: number[], aisleOf: (name: string) => string): ShopLine[] {
   const byId = new Map(options.map((o) => [o.id, o]))
   const days = new Set(weekdays)
   const need = new Map<number, ShopProduct & { need: number }>()
@@ -35,9 +30,7 @@ export function shoppingList(
       need.set(p.productId, line)
     }
   }
-  return [...need.values()]
-    .map((l) => ({ ...l, aisle: aisleOf(l.name) }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'it'))
+  return [...need.values()].map((l) => ({ ...l, aisle: aisleOf(l.name) })).sort((a, b) => a.name.localeCompare(b.name, 'it'))
 }
 
 const num = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 })

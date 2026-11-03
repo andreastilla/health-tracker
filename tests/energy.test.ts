@@ -18,7 +18,7 @@ describe('energy targets', () => {
   test('age and Mifflin-St Jeor', () => {
     expect(ageOn('1990-06-15', '2026-06-14')).toBe(35)
     expect(ageOn('1990-06-15', '2026-06-15')).toBe(36)
-    expect(bmrOf('m', 80, 180, 36)) .toBe(1750)
+    expect(bmrOf('m', 80, 180, 36)).toBe(1750)
     expect(bmrOf('f', 60, 165, 30)).toBe(1320.25)
   })
 
@@ -77,16 +77,24 @@ afterEach(() => {
 describe('profile API', () => {
   test('targets appear once profile and a weigh-in exist; a coach adjustment shifts them until reset', async () => {
     expect((await req('PUT', '', profile)).status).toBe(200)
-    type Snap = { targets: { kcalTarget: number; carbs: number } | null; base: { kcalTarget: number; carbs: number } | null; weight: { weightKg: number } | null; profile: { equipmentByPlace: { casa: string[] } }; adjustment: { kcal: number } }
+    type Snap = {
+      targets: { kcalTarget: number; carbs: number } | null
+      base: { kcalTarget: number; carbs: number } | null
+      weight: { weightKg: number } | null
+      profile: { equipmentByPlace: { casa: string[] } }
+      adjustment: { kcal: number }
+    }
     let snap = (await (await req('GET', '')).json()) as Snap
     expect(snap.targets).toBeNull()
     expect(snap.profile.equipmentByPlace.casa).toEqual(['bilanciere', 'manubri'])
 
-    db.insert(bodyWeights).values([
-      { date: '2026-10-20', weightKg: 90 },
-      { date: '2026-10-29', weightKg: 80.4 },
-      { date: '2026-10-30', weightKg: 79.6 },
-    ]).run()
+    db.insert(bodyWeights)
+      .values([
+        { date: '2026-10-20', weightKg: 90 },
+        { date: '2026-10-29', weightKg: 80.4 },
+        { date: '2026-10-30', weightKg: 79.6 },
+      ])
+      .run()
     snap = (await (await req('GET', '')).json()) as Snap
     // Only weigh-ins within 7 days of the latest one count.
     expect(snap.weight!.weightKg).toBe(80)

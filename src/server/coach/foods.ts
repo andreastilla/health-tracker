@@ -34,7 +34,16 @@ const f = (id: string, name: string, kcal: number, protein: number, carbs: numbe
 })
 
 // Supermarket aisles, in walking order: the shopping list groups by them.
-export const AISLES = ['Frutta', 'Verdura', 'Pane, pasta e cereali', 'Legumi e tofu', 'Carne e pesce', 'Latticini e uova', 'Olio, frutta secca e semi', 'Altro'] as const
+export const AISLES = [
+  'Frutta',
+  'Verdura',
+  'Pane, pasta e cereali',
+  'Legumi e tofu',
+  'Carne e pesce',
+  'Latticini e uova',
+  'Olio, frutta secca e semi',
+  'Altro',
+] as const
 export type Aisle = (typeof AISLES)[number]
 const aisle = (name: Aisle, foods: Omit<Food, 'aisle'>[]): Food[] => foods.map((x) => ({ ...x, aisle: name }))
 
@@ -177,11 +186,15 @@ export const FOOD_BY_NAME = new Map(FOODS.map((x) => [x.name, x]))
 
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
 export const monthName = (month: number) => MONTHS[month - 1]!
-export const seasonOf = (month: number) =>
-  month === 12 || month <= 2 ? 'inverno' : month <= 5 ? 'primavera' : month <= 8 ? 'estate' : 'autunno'
+export const seasonOf = (month: number) => (month === 12 || month <= 2 ? 'inverno' : month <= 5 ? 'primavera' : month <= 8 ? 'estate' : 'autunno')
 export const currentMonth = () => new Date().getMonth() + 1
 export const inSeason = (food: Food, month: number) => !food.months || food.months.includes(month)
 
 // For the prompt: one compact line per food in season this month (id | name | per 100: kcal P C F | piece).
 export const foodsForCoach = (month = currentMonth()) =>
-  FOODS.filter((x) => inSeason(x, month)).map((x) => `${x.id} | ${x.name} | ${x.kcal} kcal P${x.protein} C${x.carbs} F${x.fat} per 100${x.unit}${x.piece ? ` | 1 ${x.piece.label} = ${x.piece.size}${x.unit}` : ''}`).join('\n')
+  FOODS.filter((x) => inSeason(x, month))
+    .map(
+      (x) =>
+        `${x.id} | ${x.name} | ${x.kcal} kcal P${x.protein} C${x.carbs} F${x.fat} per 100${x.unit}${x.piece ? ` | 1 ${x.piece.label} = ${x.piece.size}${x.unit}` : ''}`,
+    )
+    .join('\n')

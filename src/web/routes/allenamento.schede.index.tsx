@@ -12,7 +12,11 @@ function Programs() {
     <section className="space-y-4">
       <header className="flex items-center justify-between">
         <h1>Schede</h1>
-        <Link to="/allenamento/schede/$id" params={{ id: 'nuova' }} className="rounded-full bg-accent-600 px-4 py-2 text-xs font-bold tracking-wide text-white uppercase">
+        <Link
+          to="/allenamento/schede/$id"
+          params={{ id: 'nuova' }}
+          className="rounded-full bg-accent-600 px-4 py-2 text-xs font-bold tracking-wide text-white uppercase"
+        >
           + Nuova
         </Link>
       </header>

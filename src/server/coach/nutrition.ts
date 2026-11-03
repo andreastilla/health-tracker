@@ -102,7 +102,8 @@ export function validateNutrition(out: NutritionOutput, targets: EnergyResult, e
   const unknown = ids.filter((id) => !catalog.has(id))
   if (unknown.length) problems.push(`Unknown food id(s): ${unknown.join(', ')}. Use only ids from FOODS.`)
   const offSeason = ids.filter((id) => catalog.has(id) && !inSeason(catalog.get(id)!, month)).map((id) => catalog.get(id)!.name)
-  if (offSeason.length) problems.push(`Out of season in ${monthName(month)}: ${offSeason.join(', ')}. Use fruit and vegetables in season (those listed in FOODS).`)
+  if (offSeason.length)
+    problems.push(`Out of season in ${monthName(month)}: ${offSeason.join(', ')}. Use fruit and vegetables in season (those listed in FOODS).`)
 
   const slots = MEAL_SLOTS.filter((s) => out.plan.slots.includes(s))
   const budgets = slotBudgets(targets.kcalTarget, slots)
@@ -220,16 +221,21 @@ export function validateNutrition(out: NutritionOutput, targets: EnergyResult, e
 export function applyNutrition(d: NutritionDraft) {
   return db.transaction((tx) => {
     tx.update(plans).set({ isActive: false }).where(eq(plans.userId, USER_ID)).run()
-    const plan = tx
-      .insert(plans)
-      .values({ userId: USER_ID, name: d.name, isActive: true })
-      .returning()
-      .get()
+    const plan = tx.insert(plans).values({ userId: USER_ID, name: d.name, isActive: true }).returning().get()
     const optionIds = d.options.map((o) => {
-      const row = tx.insert(mealOptions).values({ userId: USER_ID, planId: plan.id, mealSlot: o.mealSlot, name: o.name, prep: o.prep ?? null }).returning().get()
+      const row = tx
+        .insert(mealOptions)
+        .values({ userId: USER_ID, planId: plan.id, mealSlot: o.mealSlot, name: o.name, prep: o.prep ?? null })
+        .returning()
+        .get()
       tx.insert(mealOptionItems)
         .values(
-          o.items.map((i) => ({ userId: USER_ID, mealOptionId: row.id, productId: i.productId ?? productFor(tx, FOOD_BY_ID.get(i.food!)!), quantity: i.quantity })),
+          o.items.map((i) => ({
+            userId: USER_ID,
+            mealOptionId: row.id,
+            productId: i.productId ?? productFor(tx, FOOD_BY_ID.get(i.food!)!),
+            quantity: i.quantity,
+          })),
         )
         .run()
       return row.id

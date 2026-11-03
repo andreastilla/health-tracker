@@ -21,7 +21,9 @@ export function ActivityPicker({ onPick, onClose, disabled }: { onPick: (id: Act
           </button>
         ))}
       </div>
-      <p className="text-xs text-neutral-500">Corsa, camminata, bici e corda registrano minuti e km; le altre solo il tempo. Le kcal si stimano da attività, durata e fatica.</p>
+      <p className="text-xs text-neutral-500">
+        Corsa, camminata, bici e corda registrano minuti e km; le altre solo il tempo. Le kcal si stimano da attività, durata e fatica.
+      </p>
     </Sheet>
   )
 }

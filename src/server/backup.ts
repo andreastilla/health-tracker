@@ -69,7 +69,9 @@ export async function backupNow(opts: { now?: Date; remote?: Remote | null; pass
   sqlite.run('VACUUM INTO ?', [local])
 
   // Oldest automatic copies beyond LOCAL_KEEP go; hand-made copies are never touched.
-  const auto = readdirSync(dir).filter((f) => AUTO.test(f)).sort()
+  const auto = readdirSync(dir)
+    .filter((f) => AUTO.test(f))
+    .sort()
   for (const f of auto.slice(0, Math.max(0, auto.length - LOCAL_KEEP))) rmSync(join(dir, f))
 
   let remoteKey: string | null = null

@@ -23,13 +23,23 @@ const d = (id: string, name: string, sec: number, how: string, sided = false): D
 
 // General: raise heart rate and body temperature.
 const PULSE = d('marcia', 'Marcia sul posto o jumping jack', 120, 'Inizia piano e aumenta il ritmo, braccia attive. Jumping jack se vuoi più intensità.')
-const RUN_PULSE = d('camminata', 'Camminata veloce, poi corsa lentissima', 240, 'Due minuti di camminata svelta e due di corsa molto lenta, da riuscire a parlare.')
+const RUN_PULSE = d(
+  'camminata',
+  'Camminata veloce, poi corsa lentissima',
+  240,
+  'Due minuti di camminata svelta e due di corsa molto lenta, da riuscire a parlare.',
+)
 
 // Dynamic drills, by movement pattern.
 const WARM: Record<string, Drill[]> = {
   squat: [
     d('squat-lenti', 'Squat lenti a corpo libero', 40, 'Scendi in 3 secondi, petto alto, talloni a terra; risali normale.'),
-    d('squat-pausa', 'Squat profondo con pausa', 40, 'Scendi il più in basso che puoi con la schiena dritta, resta 2-3 secondi spingendo le ginocchia in fuori, risali.'),
+    d(
+      'squat-pausa',
+      'Squat profondo con pausa',
+      40,
+      'Scendi il più in basso che puoi con la schiena dritta, resta 2-3 secondi spingendo le ginocchia in fuori, risali.',
+    ),
   ],
   affondo: [
     d('affondi-dinamici', 'Affondi alternati', 40, 'Passo lungo avanti, ginocchio dietro verso terra, torna su e cambia gamba.', true),
@@ -83,10 +93,28 @@ const CALM = d('respiro', 'Camminata lenta e respiro', 60, 'Cammina piano, inspi
 const RUN_CALM = d('camminata-lenta', 'Camminata lenta', 180, 'Tre minuti a passo tranquillo, finché il fiato torna normale.')
 const QUAD = d('quadricipiti', 'Allungamento quadricipiti', 60, 'In piedi, tallone verso il gluteo con la mano, ginocchia vicine. 30 secondi per gamba.', true)
 const HAMS = d('femorali', 'Allungamento femorali', 60, 'Gamba tesa su un rialzo basso, busto avanti a schiena dritta. 30 secondi per gamba.', true)
-const GLUTES = d('figura-4', 'Allungamento glutei (figura 4)', 60, 'Supino, caviglia sul ginocchio opposto, tira la coscia verso il petto. 30 secondi per lato.', true)
-const HIPS = d('flessori-anca', 'Allungamento flessori dell’anca', 60, 'In affondo con il ginocchio dietro a terra, spingi il bacino avanti. 30 secondi per lato.', true)
+const GLUTES = d(
+  'figura-4',
+  'Allungamento glutei (figura 4)',
+  60,
+  'Supino, caviglia sul ginocchio opposto, tira la coscia verso il petto. 30 secondi per lato.',
+  true,
+)
+const HIPS = d(
+  'flessori-anca',
+  'Allungamento flessori dell’anca',
+  60,
+  'In affondo con il ginocchio dietro a terra, spingi il bacino avanti. 30 secondi per lato.',
+  true,
+)
 const CALVES = d('polpacci', 'Allungamento polpacci', 60, 'Mani al muro, gamba dietro tesa e tallone a terra. 30 secondi per gamba.', true)
-const CHEST = d('pettorali', 'Allungamento pettorali alla porta', 60, 'Avambraccio sullo stipite, ruota il busto dalla parte opposta. 30 secondi per lato.', true)
+const CHEST = d(
+  'pettorali',
+  'Allungamento pettorali alla porta',
+  60,
+  'Avambraccio sullo stipite, ruota il busto dalla parte opposta. 30 secondi per lato.',
+  true,
+)
 const LATS = d('bambino', 'Posizione del bambino', 45, 'Seduto sui talloni, braccia lunghe avanti a terra, respira e lascia scendere il petto.')
 const SHOULDERS = d('spalle', 'Allungamento spalle', 60, 'Braccio teso davanti al petto, tiralo verso di te con l’altro. 30 secondi per lato.', true)
 const TRICEPS = d('tricipiti', 'Allungamento tricipiti', 60, 'Mano dietro la nuca, spingi il gomito con l’altra mano. 30 secondi per lato.', true)
@@ -139,7 +167,13 @@ export function routinesFor(day: ExLike[], level: 1 | 2 | 3 = 2): Routines | nul
 
   const warmDrills = running
     ? [RUN_PULSE, ...RUN_WARM.slice(0, level === 1 ? 2 : 3)]
-    : [PULSE, ...pick(patterns.map((p) => WARM[p] ?? []), WARM_MAX[level])]
+    : [
+        PULSE,
+        ...pick(
+          patterns.map((p) => WARM[p] ?? []),
+          WARM_MAX[level],
+        ),
+      ]
   const firstLift = day.find((e) => e.kind === 'pesi')
   const tip = running
     ? 'Poi parti dal ritmo più lento della corsa: i primi minuti sono ancora riscaldamento.'

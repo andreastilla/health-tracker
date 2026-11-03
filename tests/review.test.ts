@@ -15,17 +15,20 @@ function seed(kcal: number | null, startKg: number, perWeek: number, today = TOD
   for (let i = 1; i <= 14; i++) {
     const date = addDays(today, -i)
     if (kcal !== null) db.insert(diaryEntries).values({ date, mealSlot: 'pranzo', kind: 'quick', label: 'x', kcal, protein: 170 }).run()
-    db.insert(bodyWeights).values({ date, weightKg: startKg + (perWeek * (14 - i)) / 7 }).run()
+    db.insert(bodyWeights)
+      .values({ date, weightKg: startKg + (perWeek * (14 - i)) / 7 })
+      .run()
   }
 }
 const eat = (kcal: number, today = TODAY) => {
-  for (let i = 1; i <= 14; i++) db.insert(diaryEntries).values({ date: addDays(today, -i), mealSlot: 'pranzo', kind: 'quick', label: 'x', kcal, protein: 170 }).run()
+  for (let i = 1; i <= 14; i++)
+    db.insert(diaryEntries)
+      .values({ date: addDays(today, -i), mealSlot: 'pranzo', kind: 'quick', label: 'x', kcal, protein: 170 })
+      .run()
 }
 
 beforeEach(() => {
-  db.insert(userProfile)
-    .values({ birthDate: '1990-01-01', sex: 'm', heightCm: 180, activityLevel: 'moderato', goal: 'dimagrire', rateKgPerWeek: 0.5 })
-    .run()
+  db.insert(userProfile).values({ birthDate: '1990-01-01', sex: 'm', heightCm: 180, activityLevel: 'moderato', goal: 'dimagrire', rateKgPerWeek: 0.5 }).run()
 })
 
 afterEach(() => {
@@ -54,7 +57,9 @@ describe('weekly review facts', () => {
     ] as const) {
       const date = addDays(TODAY, -i)
       db.insert(diaryEntries).values({ date, mealSlot: 'pranzo', kind: 'quick', label: 'x', kcal, protein: 120 }).run()
-      db.insert(diaryDays).values({ date, kcalTarget: 2000, skippedSlots: ['colazione'] }).run()
+      db.insert(diaryDays)
+        .values({ date, kcalTarget: 2000, skippedSlots: ['colazione'] })
+        .run()
     }
     const short = reviewFacts(TODAY)
     expect(short.lastWeek.skippedMeals).toEqual({ colazione: 2 })
@@ -138,7 +143,13 @@ describe('chat quick actions', () => {
       body: JSON.stringify({ action: 'revisione', request: 'a cena ho sempre fame' }),
     })
     expect(res.status).toBe(202)
-    type Msg = { role: string; kind: string; content: string; data: { notes: string[] } | null; proposal: { kind: string; status: string; origin: string } | null }
+    type Msg = {
+      role: string
+      kind: string
+      content: string
+      data: { notes: string[] } | null
+      proposal: { kind: string; status: string; origin: string } | null
+    }
     const all = (await res.json()) as Msg[]
     expect(all.map((m) => `${m.role}:${m.kind}`)).toEqual(['user:action', 'assistant:review', 'assistant:proposal', 'assistant:proposal'])
     expect(all[0]!.content).toBe('Revisione settimanale: a cena ho sempre fame')

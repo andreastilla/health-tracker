@@ -12,7 +12,7 @@ const req = (method: string, path: string, body?: unknown) =>
     headers: body ? { 'content-type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   })
-const json = async <T,>(r: Response | Promise<Response>) => (await (await r).json()) as T
+const json = async <T>(r: Response | Promise<Response>) => (await (await r).json()) as T
 
 const exId = (name: string) => db.select().from(exercises).where(eq(exercises.name, name)).get()!.id
 
@@ -26,12 +26,32 @@ describe('training rules', () => {
     const all10 = [1, 2, 3].map(() => ({ reps: 10, loadKg: 60 }))
     expect(progression('pesi', false, t, all10)).toMatchObject({ loadKg: 62.5, reps: 6 })
     // Compound: +5% rounded to 2.5 kg, at least 2.5.
-    expect(progression('pesi', true, t, all10.map((s) => ({ ...s, loadKg: 100 })))).toMatchObject({ loadKg: 105 })
-    expect(progression('pesi', true, t, [{ reps: 10, loadKg: 60 }, { reps: 9, loadKg: 60 }, { reps: 8, loadKg: 60 }])).toMatchObject({
+    expect(
+      progression(
+        'pesi',
+        true,
+        t,
+        all10.map((s) => ({ ...s, loadKg: 100 })),
+      ),
+    ).toMatchObject({ loadKg: 105 })
+    expect(
+      progression('pesi', true, t, [
+        { reps: 10, loadKg: 60 },
+        { reps: 9, loadKg: 60 },
+        { reps: 8, loadKg: 60 },
+      ]),
+    ).toMatchObject({
       loadKg: 60,
       reps: 10,
     })
-    expect(progression('corpo_libero', true, t, all10.map((s) => ({ ...s, loadKg: null })))).toMatchObject({ loadKg: null, reps: 12 })
+    expect(
+      progression(
+        'corpo_libero',
+        true,
+        t,
+        all10.map((s) => ({ ...s, loadKg: null })),
+      ),
+    ).toMatchObject({ loadKg: null, reps: 12 })
     expect(progression('pesi', false, t, []).loadKg).toBeNull()
   })
 
@@ -71,7 +91,18 @@ describe('training rules', () => {
     expect(progression('corpo_libero', false, { ...hold, repsMin: null, repsMax: null }, [], true).reps).toBe(30)
     const all45 = [1, 2, 3].map(() => ({ reps: 45, loadKg: null }))
     expect(progression('corpo_libero', false, hold, all45, true)).toMatchObject({ reps: 50 })
-    expect(progression('corpo_libero', false, hold, [{ reps: 45, loadKg: null }, { reps: 30, loadKg: null }], true).reps).toBe(45)
+    expect(
+      progression(
+        'corpo_libero',
+        false,
+        hold,
+        [
+          { reps: 45, loadKg: null },
+          { reps: 30, loadKg: null },
+        ],
+        true,
+      ).reps,
+    ).toBe(45)
   })
 
   test('estimates', () => {
@@ -278,7 +309,18 @@ describe('versions, places and alternatives', () => {
     const pike = exId('Pike push-up')
     const pushup = exId('Piegamenti')
     const prog = await json<{ id: number }>(
-      req('POST', '/training/programs', { name: 'P', days: [{ name: 'A', exercises: [{ exerciseId: press, sets: 2, repsMin: 8, repsMax: 10 }, { exerciseId: pike, sets: 2, repsMin: 6, repsMax: 8 }] }] }),
+      req('POST', '/training/programs', {
+        name: 'P',
+        days: [
+          {
+            name: 'A',
+            exercises: [
+              { exerciseId: press, sets: 2, repsMin: 8, repsMax: 10 },
+              { exerciseId: pike, sets: 2, repsMin: 6, repsMax: 8 },
+            ],
+          },
+        ],
+      }),
     )
     const dayId = (await json<{ days: { id: number }[] }>(req('GET', `/training/programs/${prog.id}`))).days[0]!.id
     const s = await json<{ id: number }>(req('POST', '/training/sessions', { date: '2026-10-26', programDayId: dayId, place: 'palestra' }))
@@ -314,7 +356,12 @@ describe('versions, places and alternatives', () => {
     const pike = db.select().from(exercises).where(eq(exercises.name, 'Pike push-up')).get()!
     expect(pike.media).toBeNull()
     expect(pike.notes).toContain('V rovesciata')
-    const sided = db.select().from(exercises).all().filter((e) => e.sided).map((e) => e.name)
+    const sided = db
+      .select()
+      .from(exercises)
+      .all()
+      .filter((e) => e.sided)
+      .map((e) => e.name)
     expect(sided).toEqual(expect.arrayContaining(['Plank laterale', 'Affondi', 'Squat bulgaro']))
     expect(sided).not.toContain('Plank')
   })

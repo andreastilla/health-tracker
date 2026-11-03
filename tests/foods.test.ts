@@ -3,7 +3,7 @@ import { app } from '@/server/app'
 import { db } from '@/server/db/client'
 import { products } from '@/server/db/schema'
 
-const json = async <T,>(r: Response | Promise<Response>) => (await (await r).json()) as T
+const json = async <T>(r: Response | Promise<Response>) => (await (await r).json()) as T
 
 afterEach(() => {
   db.delete(products).run()

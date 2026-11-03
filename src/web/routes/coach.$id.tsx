@@ -172,7 +172,7 @@ function Summary({ p, open }: { p: Proposal; open: (s: { title: string; body: Re
       {warnings.length > 0 && (
         <button
           type="button"
-          className="shrink-0 block w-full space-y-1 rounded-2xl bg-amber-50 p-4 text-left text-sm text-amber-700"
+          className="block w-full shrink-0 space-y-1 rounded-2xl bg-amber-50 p-4 text-left text-sm text-amber-700"
           onClick={() =>
             open({
               title: 'Avvisi',
@@ -203,7 +203,7 @@ function Summary({ p, open }: { p: Proposal; open: (s: { title: string; body: Re
       {n && n.missingProducts.length > 0 && (
         <button
           type="button"
-          className="shrink-0 block w-full rounded-2xl bg-neutral-50 p-4 text-left text-sm"
+          className="block w-full shrink-0 rounded-2xl bg-neutral-50 p-4 text-left text-sm"
           onClick={() =>
             open({
               title: 'Alimenti che il coach non ha trovato',

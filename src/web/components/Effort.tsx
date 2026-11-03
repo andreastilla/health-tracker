@@ -4,7 +4,9 @@ import { effortOf } from '@/shared/effort'
 export function Effort({ rpe, size = 'md' }: { rpe: number | null | undefined; size?: 'sm' | 'md' }) {
   const e = effortOf(rpe)
   if (!e)
-    return <p className="text-xs text-neutral-500">{size === 'sm' ? 'Fatica non indicata' : 'Fatica non indicata: puoi aggiungerla da “Modifica fatica e note”.'}</p>
+    return (
+      <p className="text-xs text-neutral-500">{size === 'sm' ? 'Fatica non indicata' : 'Fatica non indicata: puoi aggiungerla da “Modifica fatica e note”.'}</p>
+    )
   // From calm to hard: accent up to 6, then amber, then red at the limit.
   const fill = e.value >= 9 ? 'bg-red-600' : e.value >= 7 ? 'bg-amber-500' : 'bg-accent-600'
   const ink = e.value >= 9 ? 'text-red-600' : e.value >= 7 ? 'text-amber-500' : 'text-accent-600'

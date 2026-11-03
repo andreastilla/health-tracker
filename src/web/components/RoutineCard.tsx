@@ -75,7 +75,8 @@ export function RoutineCard({
     unlockAudio()
     setRun({ i, endAt: Date.now() + routine.drills[i]!.sec * 1000, pausedLeft: null })
   }
-  const pause = () => run && setRun(run.pausedLeft === null ? { ...run, pausedLeft: left } : { ...run, endAt: Date.now() + run.pausedLeft * 1000, pausedLeft: null })
+  const pause = () =>
+    run && setRun(run.pausedLeft === null ? { ...run, pausedLeft: left } : { ...run, endAt: Date.now() + run.pausedLeft * 1000, pausedLeft: null })
   const skipDrill = () => run && setRun({ ...run, endAt: Date.now(), pausedLeft: null })
 
   if (run && drill) {
@@ -95,8 +96,13 @@ export function RoutineCard({
         </div>
         <p className="text-sm text-neutral-600">{drill.how}</p>
         <div className="flex flex-1 flex-col items-center justify-center text-center">
-          {side && <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">{side === 1 ? 'Primo lato' : 'Cambia lato · secondo lato'}</p>}
-          <p key={ending ? left : 'run'} className={`font-display text-[7rem] leading-none font-extrabold tabular-nums ${ending ? 'beat text-accent-600' : ''}`}>
+          {side && (
+            <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">{side === 1 ? 'Primo lato' : 'Cambia lato · secondo lato'}</p>
+          )}
+          <p
+            key={ending ? left : 'run'}
+            className={`font-display text-[7rem] leading-none font-extrabold tabular-nums ${ending ? 'beat text-accent-600' : ''}`}
+          >
             {left >= 60 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : left}
           </p>
           {run.pausedLeft !== null && <p className="text-xs font-bold tracking-wider text-neutral-500 uppercase">In pausa</p>}
@@ -128,7 +134,11 @@ export function RoutineCard({
       <ol className="no-scrollbar min-h-0 flex-1 divide-y divide-neutral-200 overflow-y-auto text-sm">
         {routine.drills.map((x, i) => (
           <li key={x.id}>
-            <button type="button" className="flex w-full items-baseline justify-between gap-3 py-2 text-left" onClick={() => setOpen(open === x.id ? null : x.id)}>
+            <button
+              type="button"
+              className="flex w-full items-baseline justify-between gap-3 py-2 text-left"
+              onClick={() => setOpen(open === x.id ? null : x.id)}
+            >
               <span className="min-w-0">
                 <span className="mr-2 text-xs font-bold text-neutral-400 tabular-nums">{i + 1}</span>
                 {x.name}

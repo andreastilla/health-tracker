@@ -10,7 +10,11 @@ import { productFor } from '../food-products'
 const USER_ID = 1
 
 // Search ignores case and accents ("caffe" finds "Caffè").
-const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+const fold = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
 
 // The everyday supermarket foods (coach/foods.ts) the user can add to a meal or a plan option.
 export const foodRoutes = new Hono()
@@ -26,5 +30,12 @@ export const foodRoutes = new Hono()
     const food = FOOD_BY_ID.get(c.req.valid('param').id)
     if (!food) return c.json({ error: 'not_found' }, 404)
     const id = db.transaction((tx) => productFor(tx, food))
-    return c.json(db.select().from(products).where(and(eq(products.userId, USER_ID), eq(products.id, id))).get()!, 200)
+    return c.json(
+      db
+        .select()
+        .from(products)
+        .where(and(eq(products.userId, USER_ID), eq(products.id, id)))
+        .get()!,
+      200,
+    )
   })

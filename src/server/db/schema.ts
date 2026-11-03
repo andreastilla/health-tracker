@@ -8,8 +8,12 @@ const isoDate = (name: string) => text(name).notNull() // YYYY-MM-DD, local to t
 // Single user today; the column exists so going multi-user is a data change, not a rewrite.
 const userId = () => integer('user_id').notNull().default(1)
 const timestamps = () => ({
-  createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
-  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(unixepoch())`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(unixepoch())`),
 })
 
 export const products = sqliteTable(
@@ -20,8 +24,12 @@ export const products = sqliteTable(
     name: text('name').notNull(),
     brand: text('brand'),
     barcode: text('barcode'),
-    source: text('source', { enum: ['openfoodfacts', 'manual'] }).notNull().default('manual'),
-    baseUnit: text('base_unit', { enum: ['g', 'ml'] }).notNull().default('g'),
+    source: text('source', { enum: ['openfoodfacts', 'manual'] })
+      .notNull()
+      .default('manual'),
+    baseUnit: text('base_unit', { enum: ['g', 'ml'] })
+      .notNull()
+      .default('g'),
     // Nutrition values are per 100 base_unit.
     kcal: real('kcal').notNull(),
     protein: real('protein').notNull(),
@@ -126,11 +134,16 @@ export const diaryDays = sqliteTable(
     id: integer('id').primaryKey({ autoIncrement: true }),
     userId: userId(),
     date: isoDate('date'),
-    dayType: text('day_type', { enum: ['normale', 'allenamento'] }).notNull().default('normale'),
+    dayType: text('day_type', { enum: ['normale', 'allenamento'] })
+      .notNull()
+      .default('normale'),
     // Target of the active plan, refreshed on every change to the day: history keeps it after the plan moves on.
     kcalTarget: real('kcal_target'),
     // Meals deliberately skipped that day ("Salto"): their kcal go to the other meals.
-    skippedSlots: text('skipped_slots', { mode: 'json' }).$type<MealSlot[]>().notNull().default(sql`'[]'`),
+    skippedSlots: text('skipped_slots', { mode: 'json' })
+      .$type<MealSlot[]>()
+      .notNull()
+      .default(sql`'[]'`),
     ...timestamps(),
   },
   (t) => [uniqueIndex('diary_days_user_date').on(t.userId, t.date)],
@@ -186,10 +199,7 @@ export const userProfile = sqliteTable('user_profile', {
   sessionMinutes: integer('session_minutes').notNull().default(60),
   trainingPlaces: text('training_places', { mode: 'json' }).$type<(typeof TRAINING_PLACES)[number][]>().notNull().default([]),
   // What is available where the user trains. A gym has everything, so only home and outdoors are listed.
-  equipmentByPlace: text('equipment_by_place', { mode: 'json' })
-    .$type<Partial<Record<'casa' | 'aperto', string[]>>>()
-    .notNull()
-    .default({}),
+  equipmentByPlace: text('equipment_by_place', { mode: 'json' }).$type<Partial<Record<'casa' | 'aperto', string[]>>>().notNull().default({}),
   injuries: text('injuries'),
   trainingNotes: text('training_notes'),
   // Correction to the computed daily kcal set by an approved coach review (0 = none), and why.
@@ -235,7 +245,9 @@ export const trainingPrograms = sqliteTable('training_programs', {
   goal: text('goal'),
   weeks: integer('weeks'),
   notes: text('notes'),
-  source: text('source', { enum: ['manuale', 'ai'] }).notNull().default('manuale'),
+  source: text('source', { enum: ['manuale', 'ai'] })
+    .notNull()
+    .default('manuale'),
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(false),
   ...timestamps(),
 })
@@ -338,7 +350,9 @@ export const workoutSets = sqliteTable(
     // in its place; 0 for exercises added off-plan; null for sets logged before 2026-11-02 (matched
     // by exercise). Keeps an exercise done twice in one session (off-plan and as a swap) as two cards.
     plannedExerciseId: integer('planned_exercise_id'),
-    createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
+    createdAt: integer('created_at', { mode: 'timestamp' })
+      .notNull()
+      .default(sql`(unixepoch())`),
   },
   (t) => [index('workout_sets_session').on(t.sessionId), index('workout_sets_exercise').on(t.exerciseId)],
 )
@@ -353,8 +367,12 @@ export const aiProposals = sqliteTable(
     id: integer('id').primaryKey({ autoIncrement: true }),
     userId: userId(),
     kind: text('kind', { enum: ['piano_alimentare', 'scheda'] }).notNull(),
-    origin: text('origin', { enum: ['generazione', 'revisione', 'chat'] }).notNull().default('generazione'),
-    status: text('status', { enum: ['in_corso', 'bozza', 'errore', 'approvata', 'scartata'] }).notNull().default('in_corso'),
+    origin: text('origin', { enum: ['generazione', 'revisione', 'chat'] })
+      .notNull()
+      .default('generazione'),
+    status: text('status', { enum: ['in_corso', 'bozza', 'errore', 'approvata', 'scartata'] })
+      .notNull()
+      .default('in_corso'),
     model: text('model').notNull(),
     // What the user asked for in their own words (optional).
     request: text('request'),
@@ -383,13 +401,17 @@ export const coachMessages = sqliteTable(
     role: text('role', { enum: ['user', 'assistant'] }).notNull(),
     // text = a normal message; action = a quick action the user tapped (review, new plan/program);
     // proposal = card tracking a draft (see proposalId); review = card with the computed review facts (data).
-    kind: text('kind', { enum: ['text', 'action', 'proposal', 'review'] }).notNull().default('text'),
+    kind: text('kind', { enum: ['text', 'action', 'proposal', 'review'] })
+      .notNull()
+      .default('text'),
     // Readable text for every kind: it is also what the model sees in the conversation history.
     content: text('content').notNull(),
     data: text('data', { mode: 'json' }).$type<unknown>(),
     // Set when the message is about a draft (plan or program change) to approve.
     proposalId: integer('proposal_id').references(() => aiProposals.id, { onDelete: 'set null' }),
-    createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
+    createdAt: integer('created_at', { mode: 'timestamp' })
+      .notNull()
+      .default(sql`(unixepoch())`),
   },
   (t) => [index('coach_messages_user').on(t.userId, t.id)],
 )
@@ -423,7 +445,9 @@ export const aiCalls = sqliteTable(
     id: integer('id').primaryKey({ autoIncrement: true }),
     userId: userId(),
     kind: text('kind', { enum: ['stima_pasto'] }).notNull(),
-    createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
+    createdAt: integer('created_at', { mode: 'timestamp' })
+      .notNull()
+      .default(sql`(unixepoch())`),
   },
   (t) => [index('ai_calls_user_created').on(t.userId, t.createdAt)],
 )
@@ -437,7 +461,9 @@ export const pushSubscriptions = sqliteTable(
     endpoint: text('endpoint').notNull(),
     p256dh: text('p256dh').notNull(),
     auth: text('auth').notNull(),
-    createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
+    createdAt: integer('created_at', { mode: 'timestamp' })
+      .notNull()
+      .default(sql`(unixepoch())`),
   },
   (t) => [uniqueIndex('push_subscriptions_endpoint').on(t.endpoint)],
 )

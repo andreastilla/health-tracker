@@ -13,7 +13,7 @@ const req = (method: string, path: string, body?: unknown) =>
     headers: body ? { 'content-type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   })
-const json = async <T,>(r: Response | Promise<Response>) => (await (await r).json()) as T
+const json = async <T>(r: Response | Promise<Response>) => (await (await r).json()) as T
 
 type Entry = { id: number; kcal: number; protein: number; quantity: number | null; label: string }
 type Day = {
@@ -113,9 +113,9 @@ describe('diary API', () => {
 
   test('validation', async () => {
     expect((await req('POST', `/diary/day/${DATE}/entries`, { mealSlot: 'pranzo', items: [] })).status).toBe(400)
-    expect(
-      (await req('POST', `/diary/day/${DATE}/entries`, { mealSlot: 'pranzo', items: [{ kind: 'product', productId: 999999, quantity: 1 }] })).status,
-    ).toBe(400)
+    expect((await req('POST', `/diary/day/${DATE}/entries`, { mealSlot: 'pranzo', items: [{ kind: 'product', productId: 999999, quantity: 1 }] })).status).toBe(
+      400,
+    )
     expect((await req('GET', '/diary/day/26-10-2026')).status).toBe(400)
     expect((await req('DELETE', '/diary/entries/999999')).status).toBe(404)
   })
@@ -152,11 +152,10 @@ describe('history API', () => {
     db.update(userProfile).set({ goal: 'dimagrire' }).run()
     expect(profileSnapshot().targets!.kcalTarget).not.toBe(base)
 
-    const history = await json<{ date: string; kcal: number; protein: number; kcalTarget: number }[]>(
-      req('GET', `/diary/history?from=${DATE}&to=2026-11-01`),
-    )
+    const history = await json<{ date: string; kcal: number; protein: number; kcalTarget: number }[]>(req('GET', `/diary/history?from=${DATE}&to=2026-11-01`))
     expect(history).toEqual([
       expect.objectContaining({ date: DATE, kcal: 600, protein: 16, kcalTarget: base }),
       expect.objectContaining({ date: '2026-10-28', kcal: 900, kcalTarget: base }),
     ])
-  })})
+  })
+})

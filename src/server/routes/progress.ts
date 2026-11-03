@@ -56,12 +56,7 @@ export function progressSummary(today = serverToday()) {
       const withValue = rows.filter((r) => r[m] != null)
       const first = withValue[0]
       const last = withValue.at(-1)
-      return [
-        m,
-        first && last
-          ? { first: first[m], firstDate: first.date, last: last[m], lastDate: last.date, change: r1(last[m]! - first[m]!) }
-          : null,
-      ]
+      return [m, first && last ? { first: first[m], firstDate: first.date, last: last[m], lastDate: last.date, change: r1(last[m]! - first[m]!) } : null]
     }),
   ) as Record<Measure, { first: number | null; firstDate: string; last: number | null; lastDate: string; change: number | null } | null>
 
@@ -144,9 +139,7 @@ export function progressSummary(today = serverToday()) {
 
 export const progressRoutes = new Hono()
   .get('/', (c) => c.json(progressSummary()))
-  .get('/measurements', (c) =>
-    c.json(db.select().from(bodyMeasurements).where(eq(bodyMeasurements.userId, USER_ID)).orderBy(asc(bodyMeasurements.date)).all()),
-  )
+  .get('/measurements', (c) => c.json(db.select().from(bodyMeasurements).where(eq(bodyMeasurements.userId, USER_ID)).orderBy(asc(bodyMeasurements.date)).all()))
   // One set of measurements per day: a second save that day overwrites it.
   .put(
     '/measurements/:date',

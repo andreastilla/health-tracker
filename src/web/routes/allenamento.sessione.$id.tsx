@@ -504,7 +504,10 @@ function ExerciseCard({
           {target && (
             <button type="button" onClick={() => setExplain(true)} className="flex min-w-0 items-center gap-1.5 text-left font-semibold">
               <span className="truncate">{targetLabel({ ...target, exercise }, { long: true })}</span>
-              <span aria-label="Cosa significa" className="flex size-4 shrink-0 items-center justify-center rounded-full border border-neutral-400 text-[10px] font-bold text-neutral-500">
+              <span
+                aria-label="Cosa significa"
+                className="flex size-4 shrink-0 items-center justify-center rounded-full border border-neutral-400 text-[10px] font-bold text-neutral-500"
+              >
                 i
               </span>
             </button>
@@ -673,7 +676,7 @@ function SetTrack({ item, onDelete }: { item: SessionItem; onDelete?: (setId: nu
   if (!sets.length) return null
   const isCardio = exercise.kind === 'cardio'
   return (
-    <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1">
+    <div className="-mx-1 no-scrollbar flex gap-1.5 overflow-x-auto px-1">
       {sets.map((s, i) => (
         <button
           key={s.id}
@@ -736,8 +739,7 @@ function RestTimer({ until, total, next, onDone }: { until: number; total: numbe
   const [notify, setNotify] = useState(pushEnabled)
   useEffect(() => {
     if (!notify) return
-    const onVisibility = () =>
-      document.hidden ? scheduleTimerPush('rest', end, 'Recupero finito', `Tocca a te: ${next}`) : cancelTimerPush('rest')
+    const onVisibility = () => (document.hidden ? scheduleTimerPush('rest', end, 'Recupero finito', `Tocca a te: ${next}`) : cancelTimerPush('rest'))
     document.addEventListener('visibilitychange', onVisibility)
     return () => {
       document.removeEventListener('visibilitychange', onVisibility)
@@ -893,7 +895,9 @@ function Hold({
   if (phase === 'count')
     return (
       <div className="space-y-3 text-center">
-        <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">{side === 2 ? 'Cambia lato' : sideLabel ? `In posizione · ${sideLabel}` : 'In posizione'}</p>
+        <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">
+          {side === 2 ? 'Cambia lato' : sideLabel ? `In posizione · ${sideLabel}` : 'In posizione'}
+        </p>
         <p key={countLeft} className="beat font-display text-[8rem] leading-none font-extrabold text-accent-600 tabular-nums">
           {Math.max(1, countLeft)}
         </p>
@@ -915,7 +919,7 @@ function Hold({
             {reached ? 'Obiettivo raggiunto ✓ · fermati quando vuoi' : `Tieni · ${sideLabel ? `${sideLabel} · ` : ''}${set}`}
           </p>
           <p className="font-display leading-none font-extrabold tabular-nums">
-            <span key={closing ? held : 'run'} className={closing ? 'beat inline-block text-[7rem] text-accent-600' : 'text-[7rem]'}>
+            <span key={closing ? held : 'run'} className={closing ? 'inline-block beat text-[7rem] text-accent-600' : 'text-[7rem]'}>
               {held}
             </span>
             <span className="text-3xl text-neutral-400">/{goal} s</span>
@@ -1049,27 +1053,27 @@ function SwapSheet({ sessionId, item, onClose }: { sessionId: number; item: Sess
         <p>Nessuna alternativa per lo stesso movimento con l'attrezzatura di qui: cercane uno qualsiasi.</p>
       )}
       {item.alternatives.length > 0 && (
-      <ul className="divide-y divide-neutral-200 rounded-2xl bg-neutral-100">
-        {item.alternatives.map((a) => (
-          <li key={a.id}>
-            <button
-              type="button"
-              className="flex w-full items-center justify-between px-4 py-3 text-left text-neutral-900"
-              disabled={swap.isPending}
-              onClick={() =>
-                swap.mutate({ plannedExerciseId: target.exerciseId, exerciseId: a.id === target.exerciseId ? null : a.id }, { onSuccess: onClose })
-              }
-            >
-              <span>{a.name}</span>
-              {a.id === item.exercise.id ? (
-                <span className="text-xs font-semibold text-accent-700">attuale</span>
-              ) : (
-                a.id === target.exerciseId && <span className="text-xs text-neutral-500">come da scheda</span>
-              )}
-            </button>
-          </li>
-        ))}
-      </ul>
+        <ul className="divide-y divide-neutral-200 rounded-2xl bg-neutral-100">
+          {item.alternatives.map((a) => (
+            <li key={a.id}>
+              <button
+                type="button"
+                className="flex w-full items-center justify-between px-4 py-3 text-left text-neutral-900"
+                disabled={swap.isPending}
+                onClick={() =>
+                  swap.mutate({ plannedExerciseId: target.exerciseId, exerciseId: a.id === target.exerciseId ? null : a.id }, { onSuccess: onClose })
+                }
+              >
+                <span>{a.name}</span>
+                {a.id === item.exercise.id ? (
+                  <span className="text-xs font-semibold text-accent-700">attuale</span>
+                ) : (
+                  a.id === target.exerciseId && <span className="text-xs text-neutral-500">come da scheda</span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       {/* Any exercise of the catalog, also one already done today: its sets count for this card. */}
       <div className="space-y-1">
@@ -1171,7 +1175,9 @@ function SessionSummary({ view, cards, onEditEffort }: { view: SessionView; card
         </p>
         <p className="mt-1 line-clamp-2 font-display text-4xl leading-[0.95] font-extrabold uppercase">{session.label}</p>
         <p className="mt-1 text-xs text-neutral-500">
-          {session.activity ? 'Sessione libera' : [LEVEL_LABELS[session.level as Level], session.place && PLACE_LABELS[session.place]].filter(Boolean).join(' · ')}
+          {session.activity
+            ? 'Sessione libera'
+            : [LEVEL_LABELS[session.level as Level], session.place && PLACE_LABELS[session.place]].filter(Boolean).join(' · ')}
         </p>
       </div>
       <div className="grid grid-cols-4 gap-2">
@@ -1262,7 +1268,11 @@ function PrescriptionSheet({ item, onClose }: { item: SessionItem; onClose: () =
             ],
       )
     if (t.targetLoadKg) rows.push([`${t.targetLoadKg} kg`, 'Carico consigliato.'])
-    if (t.targetRpe) rows.push([`RPE ${t.targetRpe}`, `Fatica a fine serie (10 = non ne fai un’altra): ${t.targetRpe} vuol dire circa ${Math.max(0, 10 - t.targetRpe)} ripetizioni di margine.`])
+    if (t.targetRpe)
+      rows.push([
+        `RPE ${t.targetRpe}`,
+        `Fatica a fine serie (10 = non ne fai un’altra): ${t.targetRpe} vuol dire circa ${Math.max(0, 10 - t.targetRpe)} ripetizioni di margine.`,
+      ])
     if (t.restSec) rows.push([`rec ${t.restSec}″`, 'Secondi di recupero tra una serie e l’altra: il timer parte da solo.'])
   }
   return (
@@ -1294,7 +1304,9 @@ function ActivityCard({ view, icon }: { view: SessionView; icon: string }) {
         </span>
         <p className="font-display text-4xl leading-none font-extrabold uppercase">{session.label}</p>
         <Clock since={session.createdAt} className="text-7xl text-accent-600" />
-        <p className="max-w-64 text-sm text-neutral-500">Il tempo corre da quando hai iniziato. Alla fine dimmi com'è andata: le kcal si stimano da durata e fatica.</p>
+        <p className="max-w-64 text-sm text-neutral-500">
+          Il tempo corre da quando hai iniziato. Alla fine dimmi com'è andata: le kcal si stimano da durata e fatica.
+        </p>
       </div>
       {finish.error && <p className="text-sm text-red-600">{finish.error.message}</p>}
       <Button
@@ -1325,4 +1337,3 @@ function ActivityCard({ view, icon }: { view: SessionView; icon: string }) {
     </Card>
   )
 }
-

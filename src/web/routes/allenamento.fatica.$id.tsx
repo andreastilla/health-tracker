@@ -9,7 +9,6 @@ import { buzz } from '@/web/lib/haptics'
 
 export const Route = createFileRoute('/allenamento/fatica/$id')({ component: EffortPage })
 
-
 /*
   After the session (the clock already stopped): how hard was it? A big number with its meaning
   and a full-width slider at the bottom to drag across 1–10. ✕ skips, ✓ saves. Duration and a
@@ -59,7 +58,12 @@ function Effort({ view }: { view: SessionView }) {
   return (
     <div className="mx-auto flex h-dvh max-w-xl flex-col bg-white pt-[max(0.75rem,env(safe-area-inset-top))]">
       <header className="flex items-center gap-3 px-4 pb-2">
-        <button type="button" aria-label="Salta" onClick={leave} className="flex size-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-lg">
+        <button
+          type="button"
+          aria-label="Salta"
+          onClick={leave}
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-lg"
+        >
           ✕
         </button>
         <p className="min-w-0 flex-1 truncate text-center text-sm font-bold tracking-wider uppercase">{session.label}</p>

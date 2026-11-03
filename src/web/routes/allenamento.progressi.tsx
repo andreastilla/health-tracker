@@ -50,7 +50,7 @@ function Progress() {
               <p className="text-xs text-neutral-500">Serie per gruppo muscolare</p>
               {muscles.map(([m, n]) => (
                 <div key={m} className="flex items-center gap-2 text-sm">
-                  <span className="w-24 shrink-0 capitalize text-neutral-600">{m}</span>
+                  <span className="w-24 shrink-0 text-neutral-600 capitalize">{m}</span>
                   <span className="h-3 flex-1 rounded bg-neutral-50">
                     <span className="block h-full rounded bg-accent-600" style={{ width: `${(n / max) * 100}%` }} />
                   </span>
@@ -109,10 +109,14 @@ function RecentSessions() {
                       <p className="truncate font-display text-2xl leading-none font-extrabold uppercase">{s.label}</p>
                       <p className="mt-1 text-xs text-neutral-500">
                         <span className="capitalize">{formatDay(s.date)}</span>
-                        {s.activity ? ` · ${activityOf(s.activity)?.icon ?? ''}` : [LEVEL_LABELS[s.level as Level], s.place && PLACE_LABELS[s.place]].filter(Boolean).map((x) => ` · ${x}`)}
+                        {s.activity
+                          ? ` · ${activityOf(s.activity)?.icon ?? ''}`
+                          : [LEVEL_LABELS[s.level as Level], s.place && PLACE_LABELS[s.place]].filter(Boolean).map((x) => ` · ${x}`)}
                       </p>
                     </div>
-                    {!s.finishedAt && <span className="shrink-0 rounded-full bg-accent-600 px-2.5 py-1 text-[10px] font-bold text-white uppercase">In corso</span>}
+                    {!s.finishedAt && (
+                      <span className="shrink-0 rounded-full bg-accent-600 px-2.5 py-1 text-[10px] font-bold text-white uppercase">In corso</span>
+                    )}
                   </div>
                   {facts.length > 0 && <p className="text-sm font-semibold text-neutral-700">{facts.join(' · ')}</p>}
                   {s.finishedAt && <Effort rpe={s.rpe} size="sm" />}

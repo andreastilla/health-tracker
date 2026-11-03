@@ -8,8 +8,7 @@ import { formatDay, todayISO, useDay, useSaveWeight, useSetDayType, type DayView
 import { parseDecimal } from '@/web/lib/num'
 
 export const Route = createFileRoute('/alimentazione')({
-  validateSearch: (s: Record<string, unknown>): { d?: string } =>
-    typeof s.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.d) ? { d: s.d } : {},
+  validateSearch: (s: Record<string, unknown>): { d?: string } => (typeof s.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.d) ? { d: s.d } : {}),
   component: Today,
 })
 
@@ -31,20 +30,14 @@ function Today() {
         </button>
         <div className="text-center">
           <h1 className="text-4xl">{date === todayISO() ? 'Oggi' : date === addDays(todayISO(), -1) ? 'Ieri' : 'Diario'}</h1>
-          <p className="text-sm capitalize text-neutral-500">{formatDay(date)}</p>
+          <p className="text-sm text-neutral-500 capitalize">{formatDay(date)}</p>
         </div>
         <button type="button" className="px-2 py-1 text-xl text-neutral-400" onClick={() => go(1)} aria-label="Giorno successivo">
           ›
         </button>
       </header>
 
-      {isLoading ? (
-        <Loading />
-      ) : error || !data ? (
-        <p className="text-sm text-red-600">{error?.message ?? 'Errore'}</p>
-      ) : (
-        <Day day={data} />
-      )}
+      {isLoading ? <Loading /> : error || !data ? <p className="text-sm text-red-600">{error?.message ?? 'Errore'}</p> : <Day day={data} />}
     </section>
   )
 }
@@ -88,7 +81,11 @@ function Day({ day }: { day: DayView }) {
         <div className="space-y-3 rounded-3xl bg-neutral-50 p-4">
           <div className="flex items-center gap-4">
             <Ring value={eaten.kcal / target.kcal} size={92}>
-              <p className={remaining! < 0 ? 'font-display text-3xl leading-none font-extrabold text-amber-500' : 'font-display text-3xl leading-none font-extrabold'}>
+              <p
+                className={
+                  remaining! < 0 ? 'font-display text-3xl leading-none font-extrabold text-amber-500' : 'font-display text-3xl leading-none font-extrabold'
+                }
+              >
                 {Math.abs(remaining!)}
               </p>
               <p className="mt-0.5 text-[9px] font-semibold tracking-wider text-neutral-500 uppercase">{remaining! < 0 ? 'oltre' : 'rimaste'}</p>
@@ -110,7 +107,11 @@ function Day({ day }: { day: DayView }) {
                 key={value}
                 type="button"
                 onClick={() => setType.mutate(value)}
-                className={day.dayType === value ? 'flex-1 rounded-full bg-neutral-900 py-1.5 font-semibold text-neutral-50' : 'flex-1 rounded-full py-1.5 font-semibold text-neutral-500'}
+                className={
+                  day.dayType === value
+                    ? 'flex-1 rounded-full bg-neutral-900 py-1.5 font-semibold text-neutral-50'
+                    : 'flex-1 rounded-full py-1.5 font-semibold text-neutral-500'
+                }
               >
                 {label}
               </button>
@@ -189,7 +190,7 @@ function ReviewReminder() {
   if (!data?.enabled || !data.hasTargets) return null
   if (data.lastReviewAt && Date.now() - new Date(data.lastReviewAt).getTime() < 6 * 86_400_000) return null
   return (
-    <Link to="/coach/chat" className="block rounded-2xl bg-accent-50 p-4 ring-1 ring-accent-200 text-sm text-accent-800">
+    <Link to="/coach/chat" className="block rounded-2xl bg-accent-50 p-4 text-sm text-accent-800 ring-1 ring-accent-200">
       È domenica: fai la <b>revisione settimanale</b> con il coach →
     </Link>
   )
@@ -208,7 +209,10 @@ function MiniBar({ label, value, target }: { label: string; value: number; targe
         </span>
       </p>
       <div className="h-1 overflow-hidden rounded-full bg-neutral-200">
-        <div className={over ? 'h-full rounded-full bg-amber-500' : 'h-full rounded-full bg-accent-600'} style={{ width: `${Math.min(100, (value / target) * 100)}%` }} />
+        <div
+          className={over ? 'h-full rounded-full bg-amber-500' : 'h-full rounded-full bg-accent-600'}
+          style={{ width: `${Math.min(100, (value / target) * 100)}%` }}
+        />
       </div>
     </div>
   )

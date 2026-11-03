@@ -53,7 +53,6 @@ export const mondayOf = (date: string) => addDays(date, 1 - weekdayOf(date))
 
 export type DayType = 'normale' | 'allenamento'
 
-
 type SlotOptions = { slot: MealSlot; options: { id: number; kcal: number }[] }
 
 // Daily range a plan allows: cheapest and richest option of every slot (empty slots count 0).

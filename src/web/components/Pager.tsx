@@ -81,7 +81,7 @@ export function Pager({ pages, maxTabs = 4 }: { pages: Page[]; maxTabs?: number 
       <div
         ref={track}
         onScroll={(e) => setActive(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}
-        className="no-scrollbar -mx-4 flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+        className="-mx-4 no-scrollbar flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
       >
         {pages.map((p) => (
           <div key={p.key} className="h-full w-full shrink-0 snap-center snap-always px-4">

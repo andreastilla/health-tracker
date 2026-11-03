@@ -68,15 +68,18 @@ function ProfileForm({ snap, save, onSaved }: { snap: ProfileSnapshot; save: Ret
     e.preventDefault()
     const heightCm = parseDecimal(f.heightCm)
     if (!plausibleBirthDate(f.birthDate, todayISO()) || !heightCm) return
-    save.mutate({
-      ...f,
-      heightCm,
-      rateKgPerWeek: parseDecimal(f.rateKgPerWeek),
-      targetWeightKg: parseDecimal(f.targetWeightKg),
-      trainingDaysPerWeek: Number(f.trainingDaysPerWeek) || 0,
-      sessionMinutes: Number(f.sessionMinutes) || 60,
-      trainingPlaces: f.trainingPlaces as ProfileInput['trainingPlaces'],
-    }, { onSuccess: onSaved })
+    save.mutate(
+      {
+        ...f,
+        heightCm,
+        rateKgPerWeek: parseDecimal(f.rateKgPerWeek),
+        targetWeightKg: parseDecimal(f.targetWeightKg),
+        trainingDaysPerWeek: Number(f.trainingDaysPerWeek) || 0,
+        sessionMinutes: Number(f.sessionMinutes) || 60,
+        trainingPlaces: f.trainingPlaces as ProfileInput['trainingPlaces'],
+      },
+      { onSuccess: onSaved },
+    )
   }
 
   return (
@@ -193,7 +196,12 @@ function AdjustmentNotice({ kcal, note }: { kcal: number; note: string | null })
   return (
     <div className="space-y-2 rounded-2xl bg-neutral-50 p-4 text-sm">
       <p>
-        Il target include <b>{kcal > 0 ? '+' : ''}{kcal} kcal</b> decise dalla revisione del coach.
+        Il target include{' '}
+        <b>
+          {kcal > 0 ? '+' : ''}
+          {kcal} kcal
+        </b>{' '}
+        decise dalla revisione del coach.
       </p>
       {note && <p className="text-xs text-neutral-500">{note}</p>}
       {reset.error && <p className="text-red-600">{reset.error.message}</p>}

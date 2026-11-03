@@ -80,7 +80,9 @@ function ActivePlan({ full, onNew }: { full: FullPlan; onNew: () => void }) {
             variant="danger"
             className="w-full"
             disabled={remove.isPending}
-            onClick={() => ask(`Eliminare il piano "${plan.name}"?`, { message: 'Con tutte le sue opzioni.' }).then((ok) => void (ok && remove.mutate(plan.id)))}
+            onClick={() =>
+              ask(`Eliminare il piano "${plan.name}"?`, { message: 'Con tutte le sue opzioni.' }).then((ok) => void (ok && remove.mutate(plan.id)))
+            }
           >
             Elimina piano
           </Button>
@@ -138,11 +140,7 @@ function SlotOptions({ planId, slot, options }: { planId: number; slot: FullPlan
         <ul className="divide-y divide-neutral-200">
           {options.map((o) => (
             <li key={o.id}>
-              <Link
-                to="/piano/$planId/opzioni/$optionId"
-                params={{ planId: String(planId), optionId: String(o.id) }}
-                className="block py-2.5"
-              >
+              <Link to="/piano/$planId/opzioni/$optionId" params={{ planId: String(planId), optionId: String(o.id) }} className="block py-2.5">
                 <p className="font-medium">{o.name}</p>
                 <Macros {...o.totals} />
                 <span className="text-xs text-neutral-400"> · {o.items.map((i) => i.name).join(', ') || 'vuota'}</span>
@@ -166,9 +164,7 @@ function OtherPlans({ activeId, onNew }: { activeId: number; onNew: () => void }
         <ul className="divide-y divide-neutral-200 text-sm">
           {others.map((p) => (
             <li key={p.id} className="flex items-center justify-between py-2">
-              <span>
-                {p.name}
-              </span>
+              <span>{p.name}</span>
               <button type="button" className="text-accent-700" disabled={activate.isPending} onClick={() => activate.mutate(p.id)}>
                 Attiva
               </button>

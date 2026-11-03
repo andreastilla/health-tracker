@@ -58,7 +58,11 @@ export function QuantityInput({
                 key={u.key}
                 type="button"
                 onClick={() => pick(u.key)}
-                className={u.key === unit.key ? 'rounded-full bg-neutral-900 px-2 py-1 font-semibold text-neutral-50' : 'rounded-full px-2 py-1 font-semibold text-neutral-500'}
+                className={
+                  u.key === unit.key
+                    ? 'rounded-full bg-neutral-900 px-2 py-1 font-semibold text-neutral-50'
+                    : 'rounded-full px-2 py-1 font-semibold text-neutral-500'
+                }
               >
                 {u.label}
               </button>

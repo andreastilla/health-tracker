@@ -35,7 +35,11 @@ export async function chat(
   })
   if (!res.ok) {
     // Error bodies can be HTML pages: keep only a short plain-text hint for the user.
-    const hint = (await res.text()).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120)
+    const hint = (await res.text())
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 120)
     throw new CoachError(`Il servizio AI ha risposto con un errore (${res.status})${hint ? `: ${hint}` : ''}`)
   }
   const body = (await res.json()) as { choices?: { message?: { content?: string } }[]; usage?: unknown }

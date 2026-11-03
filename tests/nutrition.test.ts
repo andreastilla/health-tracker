@@ -17,7 +17,13 @@ describe('nutrition helpers', () => {
 
   test('daily range ignores empty slots', () => {
     const range = dailyRange([
-      { slot: 'colazione', options: [{ id: 1, kcal: 300 }, { id: 2, kcal: 400 }] },
+      {
+        slot: 'colazione',
+        options: [
+          { id: 1, kcal: 300 },
+          { id: 2, kcal: 400 },
+        ],
+      },
       { slot: 'pranzo', options: [{ id: 3, kcal: 600 }] },
       { slot: 'cena', options: [] },
     ])
@@ -26,8 +32,20 @@ describe('nutrition helpers', () => {
 
   test('ranking: closest to the slot share first, flags options that break the target', () => {
     const ranked = rankOptions(1000, [
-      { slot: 'pranzo', options: [{ id: 1, kcal: 900 }, { id: 2, kcal: 500 }] },
-      { slot: 'cena', options: [{ id: 3, kcal: 400 }, { id: 4, kcal: 800 }] },
+      {
+        slot: 'pranzo',
+        options: [
+          { id: 1, kcal: 900 },
+          { id: 2, kcal: 500 },
+        ],
+      },
+      {
+        slot: 'cena',
+        options: [
+          { id: 3, kcal: 400 },
+          { id: 4, kcal: 800 },
+        ],
+      },
     ])
     // Shares: pranzo 700/1300 of 1000 ≈ 538, cena ≈ 462.
     expect(ranked.get('pranzo')!.map((o) => o.id)).toEqual([2, 1])

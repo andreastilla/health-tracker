@@ -24,8 +24,7 @@ function useDiaryMutation<V, R>(fn: (v: V) => Promise<R>) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: fn,
-    onSuccess: () =>
-      Promise.all(['day', 'history', 'weights', 'progress', 'profile'].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
+    onSuccess: () => Promise.all(['day', 'history', 'weights', 'progress', 'profile'].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
   })
 }
 
@@ -36,17 +35,12 @@ export const useAddEntries = (date: string) =>
   useDiaryMutation(async (json: NewEntries) => unwrap(await api.diary.day[':date'].entries.$post({ param: { date }, json })))
 
 export const useUpdateEntry = () =>
-  useDiaryMutation(async ({ id, json }: { id: number; json: EntryUpdate }) =>
-    unwrap(await api.diary.entries[':id'].$put({ param: { id: String(id) }, json })),
-  )
+  useDiaryMutation(async ({ id, json }: { id: number; json: EntryUpdate }) => unwrap(await api.diary.entries[':id'].$put({ param: { id: String(id) }, json })))
 
-export const useDeleteEntry = () =>
-  useDiaryMutation(async (id: number) => unwrap(await api.diary.entries[':id'].$delete({ param: { id: String(id) } })))
+export const useDeleteEntry = () => useDiaryMutation(async (id: number) => unwrap(await api.diary.entries[':id'].$delete({ param: { id: String(id) } })))
 
 export const useSaveWeight = (date: string) =>
-  useDiaryMutation(async (json: { weightKg: number; note?: string | null }) =>
-    unwrap(await api.weights[':date'].$put({ param: { date }, json })),
-  )
+  useDiaryMutation(async (json: { weightKg: number; note?: string | null }) => unwrap(await api.weights[':date'].$put({ param: { date }, json })))
 
 export const useSkipMeal = (date: string) =>
   useDiaryMutation(async (json: { mealSlot: DiaryEntry['mealSlot']; skipped: boolean }) =>

@@ -47,8 +47,8 @@ describe('coach limits', () => {
 
   test('daily cap on chat; a chat action does not start a draft while one is running', async () => {
     db.insert(aiProposals).values({ kind: 'scheda', model: 'm', status: 'in_corso' }).run()
-    fetchSpy.mockImplementation(async () =>
-      new Response(JSON.stringify({ choices: [{ message: { content: 'Ok.\nAZIONE: {"kind":"scheda","request":"meno squat"}' } }] })),
+    fetchSpy.mockImplementation(
+      async () => new Response(JSON.stringify({ choices: [{ message: { content: 'Ok.\nAZIONE: {"kind":"scheda","request":"meno squat"}' } }] })),
     )
     const msg = (await (await post('/chat', { message: 'cambia la scheda' })).json()) as { content: string; proposalId: number | null }
     expect(msg.proposalId).toBeNull()

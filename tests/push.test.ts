@@ -23,7 +23,9 @@ describe('rest timer push', () => {
   })
 
   test('a timer is scheduled and cancelled by tag; past or far times are refused', async () => {
-    const ok = (await (await post('/push/timer', { tag: 'rest', at: Date.now() + 60_000, title: 'Recupero finito', body: 'Tocca a te' })).json()) as { scheduled: boolean }
+    const ok = (await (await post('/push/timer', { tag: 'rest', at: Date.now() + 60_000, title: 'Recupero finito', body: 'Tocca a te' })).json()) as {
+      scheduled: boolean
+    }
     expect(ok.scheduled).toBe(true)
     expect(pendingRests()).toEqual(['rest'])
     const cancelled = (await (await app.request('/api/push/timer/rest', { method: 'DELETE' })).json()) as { cancelled: boolean }
@@ -41,7 +43,13 @@ describe('rest timer push', () => {
       return { statusCode: 201, body: '', headers: {} }
     }) as never)
     expect(sent).toBe(1)
-    expect(db.select().from(pushSubscriptions).all().map((s) => s.endpoint)).toEqual(['https://push.example/live'])
+    expect(
+      db
+        .select()
+        .from(pushSubscriptions)
+        .all()
+        .map((s) => s.endpoint),
+    ).toEqual(['https://push.example/live'])
   })
 })
 

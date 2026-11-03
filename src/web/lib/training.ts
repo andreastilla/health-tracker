@@ -129,7 +129,13 @@ export function targetLabel(e: Prescribed & { exercise: { kind: string; timed?: 
   // Held positions: the range is seconds, so the rest gets its own word ("3×30–45 s · rec 45″").
   // Sided exercises: the numbers are the total, half per side.
   const perSide = e.exercise.sided && reps ? (long ? 'metà per lato' : '½ per lato') : null
-  return [head, perSide, e.targetLoadKg && `${e.targetLoadKg} kg`, e.targetRpe && `RPE ${e.targetRpe}`, e.restSec && `${long || timed ? 'rec ' : ''}${e.restSec}″`]
+  return [
+    head,
+    perSide,
+    e.targetLoadKg && `${e.targetLoadKg} kg`,
+    e.targetRpe && `RPE ${e.targetRpe}`,
+    e.restSec && `${long || timed ? 'rec ' : ''}${e.restSec}″`,
+  ]
     .filter(Boolean)
     .join(' · ')
 }

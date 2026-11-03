@@ -8,8 +8,7 @@ import { api } from './api'
 
 const KEY = 'ht.push'
 
-export const pushSupported = () =>
-  typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+export const pushSupported = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 
 export const pushEnabled = () => {
   if (!pushSupported() || Notification.permission !== 'granted') return false
@@ -33,7 +32,8 @@ export async function enablePush(): Promise<'ok' | 'denied' | 'unsupported'> {
   if (permission !== 'granted') return 'denied'
   const reg = await navigator.serviceWorker.ready
   const { publicKey } = await (await api.push.key.$get()).json()
-  const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) }))
+  const sub =
+    (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) }))
   const json = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } }
   await api.push.subscribe.$post({ json: { endpoint: json.endpoint, keys: json.keys } })
   localStorage.setItem(KEY, '1')

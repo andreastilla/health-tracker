@@ -66,9 +66,7 @@ function Week() {
                       style={{ width: `${(d.kcal / scale) * 100}%` }}
                     />
                   )}
-                  {d?.kcalTarget && (
-                    <span className="absolute -inset-y-0.5 w-0.5 bg-neutral-800" style={{ left: `${(d.kcalTarget / scale) * 100}%` }} />
-                  )}
+                  {d?.kcalTarget && <span className="absolute -inset-y-0.5 w-0.5 bg-neutral-800" style={{ left: `${(d.kcalTarget / scale) * 100}%` }} />}
                 </span>
                 <span className="w-20 shrink-0 text-right tabular-nums">
                   {d ? (

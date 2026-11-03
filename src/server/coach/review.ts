@@ -125,15 +125,17 @@ export function reviewFacts(today = serverToday()) {
         `Peso ${weeklyChangeKg > 0 ? '+' : ''}${weeklyChangeKg} kg/settimana contro ${expected > 0 ? '+' : ''}${expected} attesi con buona aderenza: target ${step > 0 ? '+' : ''}${suggestedKcalTarget - targets.kcalTarget} kcal.`,
       )
     } else {
-      notes.push('Andamento del peso in linea con l\'obiettivo: il target resta invariato.')
+      notes.push("Andamento del peso in linea con l'obiettivo: il target resta invariato.")
     }
   } else {
-    notes.push('Servono pesate in entrambe le ultime due settimane per valutare l\'andamento del peso.')
+    notes.push("Servono pesate in entrambe le ultime due settimane per valutare l'andamento del peso.")
   }
   if (targets && last.avgProtein !== null && last.avgProtein < targets.protein * 0.85)
     notes.push(`Proteine medie ${last.avgProtein} g contro ${targets.protein} g di target.`)
   if (last.estimatedMeals > 0)
-    notes.push(`${last.estimatedMeals} ${last.estimatedMeals === 1 ? 'pasto stimato' : 'pasti stimati'} dall'AI (ristorante o simili): le kcal di quei pasti sono approssimate.`)
+    notes.push(
+      `${last.estimatedMeals} ${last.estimatedMeals === 1 ? 'pasto stimato' : 'pasti stimati'} dall'AI (ristorante o simili): le kcal di quei pasti sono approssimate.`,
+    )
   if (last.daysWithSkip > 0) {
     const which = Object.entries(last.skippedMeals)
       .map(([slot, n]) => `${slot} ×${n}`)

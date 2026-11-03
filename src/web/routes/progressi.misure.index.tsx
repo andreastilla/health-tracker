@@ -26,9 +26,7 @@ function Measures() {
         </p>
       </Screen>
     )
-  const pages = data
-    .map((r, i) => ({ key: r.date, label: shortDate(r.date), content: <Entry row={r} prev={data.slice(0, i)} first={data[0]!} /> }))
-    .reverse()
+  const pages = data.map((r, i) => ({ key: r.date, label: shortDate(r.date), content: <Entry row={r} prev={data.slice(0, i)} first={data[0]!} /> })).reverse()
   return (
     <Screen title="Misure" action={add}>
       <Pager pages={pages} />
@@ -52,7 +50,9 @@ function Entry({ row, prev, first }: { row: Measurement; prev: Measurement[]; fi
                 {MEASURE_LABELS[k].label} {MEASURE_LABELS[k].unit}
               </p>
               {before !== null && <p className="text-xs text-accent-700">{signed(row[k]! - before)} dalla volta prima</p>}
-              {start != null && first.date !== row.date && before !== start && <p className="text-xs text-neutral-500">{signed(row[k]! - start)} dall'inizio</p>}
+              {start != null && first.date !== row.date && before !== start && (
+                <p className="text-xs text-neutral-500">{signed(row[k]! - start)} dall'inizio</p>
+              )}
             </div>
           )
         })}

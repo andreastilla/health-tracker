@@ -34,12 +34,20 @@ const ownOption = (id: number) =>
     .where(and(eq(mealOptions.userId, USER_ID), eq(mealOptions.id, id)))
     .get()
 
-const ownPlan = (id: number) => db.select().from(plans).where(and(mine, eq(plans.id, id))).get()
+const ownPlan = (id: number) =>
+  db
+    .select()
+    .from(plans)
+    .where(and(mine, eq(plans.id, id)))
+    .get()
 
 function activate(id: number) {
   db.transaction((tx) => {
     tx.update(plans).set({ isActive: false }).where(mine).run()
-    tx.update(plans).set({ isActive: true }).where(and(mine, eq(plans.id, id))).run()
+    tx.update(plans)
+      .set({ isActive: true })
+      .where(and(mine, eq(plans.id, id)))
+      .run()
   })
 }
 
@@ -68,7 +76,11 @@ export const planRoutes = new Hono()
   .get('/', (c) => c.json(db.select().from(plans).where(mine).orderBy(desc(plans.isActive), asc(plans.name)).all()))
   // The active plan in full, or null when none exists yet.
   .get('/active', (c) => {
-    const active = db.select({ id: plans.id }).from(plans).where(and(mine, eq(plans.isActive, true))).get()
+    const active = db
+      .select({ id: plans.id })
+      .from(plans)
+      .where(and(mine, eq(plans.isActive, true)))
+      .get()
     return c.json(active ? loadPlan(active.id) : null)
   })
   .get('/:id', zValidator('param', idParam), (c) => {
@@ -79,7 +91,15 @@ export const planRoutes = new Hono()
   .get(
     '/:id/shopping',
     zValidator('param', idParam),
-    zValidator('query', z.object({ days: z.string().regex(/^[1-7](,[1-7])*$/).optional() })),
+    zValidator(
+      'query',
+      z.object({
+        days: z
+          .string()
+          .regex(/^[1-7](,[1-7])*$/)
+          .optional(),
+      }),
+    ),
     (c) => {
       const full = loadPlan(c.req.valid('param').id)
       if (!full) return c.json({ error: 'not_found' }, 404)
@@ -103,7 +123,11 @@ export const planRoutes = new Hono()
   )
   // The first plan becomes active automatically.
   .post('/', zValidator('json', planInput), (c) => {
-    const hasActive = db.select({ id: plans.id }).from(plans).where(and(mine, eq(plans.isActive, true))).get()
+    const hasActive = db
+      .select({ id: plans.id })
+      .from(plans)
+      .where(and(mine, eq(plans.isActive, true)))
+      .get()
     const row = db
       .insert(plans)
       .values({ ...c.req.valid('json'), userId: USER_ID, isActive: !hasActive })
@@ -128,30 +152,29 @@ export const planRoutes = new Hono()
   })
   // Deleting the active plan hands "active" to the most recently updated remaining one.
   .delete('/:id', zValidator('param', idParam), (c) => {
-    const row = db.delete(plans).where(and(mine, eq(plans.id, c.req.valid('param').id))).returning().get()
+    const row = db
+      .delete(plans)
+      .where(and(mine, eq(plans.id, c.req.valid('param').id)))
+      .returning()
+      .get()
     if (!row) return c.json({ error: 'not_found' }, 404)
     const next = row.isActive && db.select({ id: plans.id }).from(plans).where(mine).orderBy(desc(plans.updatedAt), desc(plans.id)).get()
     if (next) activate(next.id)
     return c.json({ ok: true }, 200)
   })
-  .post(
-    '/:id/options',
-    zValidator('param', idParam),
-    zValidator('json', optionInput.extend(itemsInput.partial().shape)),
-    (c) => {
-      const { id } = c.req.valid('param')
-      const { items = [], ...option } = c.req.valid('json')
-      if (!ownPlan(id)) return c.json({ error: 'not_found' }, 404)
-      if (missingProducts(items)) return c.json({ error: 'product_not_found' }, 400)
-      const row = db
-        .insert(mealOptions)
-        .values({ ...option, planId: id, userId: USER_ID })
-        .returning()
-        .get()
-      replaceItems(row.id, items)
-      return c.json(row, 201)
-    },
-  )
+  .post('/:id/options', zValidator('param', idParam), zValidator('json', optionInput.extend(itemsInput.partial().shape)), (c) => {
+    const { id } = c.req.valid('param')
+    const { items = [], ...option } = c.req.valid('json')
+    if (!ownPlan(id)) return c.json({ error: 'not_found' }, 404)
+    if (missingProducts(items)) return c.json({ error: 'product_not_found' }, 400)
+    const row = db
+      .insert(mealOptions)
+      .values({ ...option, planId: id, userId: USER_ID })
+      .returning()
+      .get()
+    replaceItems(row.id, items)
+    return c.json(row, 201)
+  })
   // Set (or clear, with null) the suggested option of one cell of the weekly grid.
   .put('/:id/schedule', zValidator('param', idParam), zValidator('json', cellInput), (c) => {
     const { id } = c.req.valid('param')
@@ -175,7 +198,10 @@ export const planRoutes = new Hono()
     const { name, items } = c.req.valid('json')
     if (!ownOption(id)) return c.json({ error: 'not_found' }, 404)
     if (missingProducts(items)) return c.json({ error: 'product_not_found' }, 400)
-    db.update(mealOptions).set({ name, updatedAt: sql`(unixepoch())` }).where(eq(mealOptions.id, id)).run()
+    db.update(mealOptions)
+      .set({ name, updatedAt: sql`(unixepoch())` })
+      .where(eq(mealOptions.id, id))
+      .run()
     replaceItems(id, items)
     return c.json({ ok: true }, 200)
   })

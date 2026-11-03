@@ -108,9 +108,7 @@ export function WeightChart({
           </div>
         )}
       </div>
-      <figcaption className="sr-only">
-        {weights.map((w, i) => `${w.date}: ${w.weightKg} kg, media ${avg[i]!.value}`).join('; ')}
-      </figcaption>
+      <figcaption className="sr-only">{weights.map((w, i) => `${w.date}: ${w.weightKg} kg, media ${avg[i]!.value}`).join('; ')}</figcaption>
     </figure>
   )
 }

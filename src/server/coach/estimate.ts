@@ -21,7 +21,16 @@ Rules:
 const n = (max: number) => z.coerce.number().min(0).max(max)
 const output = z.object({
   items: z
-    .array(z.object({ label: z.string().trim().min(1).max(80), portion: z.string().trim().max(80).default(''), kcal: n(3000), protein: n(300), carbs: n(500), fat: n(300) }))
+    .array(
+      z.object({
+        label: z.string().trim().min(1).max(80),
+        portion: z.string().trim().max(80).default(''),
+        kcal: n(3000),
+        protein: n(300),
+        carbs: n(500),
+        fat: n(300),
+      }),
+    )
     .max(15),
   note: z.string().default(''),
 })

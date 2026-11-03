@@ -40,7 +40,14 @@ export const chatToday = () =>
     .select({ n: sql<number>`count(*)` })
     .from(coachMessages)
     // Only typed messages cost a model call; quick actions are counted as proposals.
-    .where(and(eq(coachMessages.userId, USER_ID), eq(coachMessages.role, 'user'), eq(coachMessages.kind, 'text'), sql`date(${coachMessages.createdAt}, 'unixepoch', 'localtime') = ${today}`))
+    .where(
+      and(
+        eq(coachMessages.userId, USER_ID),
+        eq(coachMessages.role, 'user'),
+        eq(coachMessages.kind, 'text'),
+        sql`date(${coachMessages.createdAt}, 'unixepoch', 'localtime') = ${today}`,
+      ),
+    )
     .get()?.n ?? 0
 
 // Meal estimates ("Descrivi") share the chat's daily cap: both are short calls.

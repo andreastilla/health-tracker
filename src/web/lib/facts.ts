@@ -6,9 +6,15 @@ export type FactTopic = 'cibo' | 'allenamento'
 export const FACTS: { topic: FactTopic; text: string }[] = [
   // Food
   { topic: 'cibo', text: 'Un grammo di grassi vale 9 kcal, proteine e carboidrati 4, l’alcol 7.' },
-  { topic: 'cibo', text: 'Digerire le proteine costa energia: circa il 20–30% delle loro calorie se ne va nella digestione, contro il 5–10% dei carboidrati e lo 0–3% dei grassi.' },
+  {
+    topic: 'cibo',
+    text: 'Digerire le proteine costa energia: circa il 20–30% delle loro calorie se ne va nella digestione, contro il 5–10% dei carboidrati e lo 0–3% dei grassi.',
+  },
   { topic: 'cibo', text: 'A parità di calorie, le proteine saziano più di carboidrati e grassi: per questo il piano parte da loro.' },
-  { topic: 'cibo', text: 'Il peso sulla bilancia può cambiare di 1–2 kg da un giorno all’altro solo per acqua e sale: per questo l’app guarda la media di 7 giorni.' },
+  {
+    topic: 'cibo',
+    text: 'Il peso sulla bilancia può cambiare di 1–2 kg da un giorno all’altro solo per acqua e sale: per questo l’app guarda la media di 7 giorni.',
+  },
   { topic: 'cibo', text: 'Per perdere un chilo di grasso serve un deficit di circa 7700 kcal: è il numero che usa l’app per i target.' },
   { topic: 'cibo', text: 'Legumi e cereali si completano: insieme, come in pasta e fagioli, danno tutti gli aminoacidi essenziali.' },
   { topic: 'cibo', text: 'Lo yogurt greco viene filtrato: per questo ha due o tre volte le proteine di uno yogurt normale.' },
@@ -35,8 +41,14 @@ export const FACTS: { topic: FactTopic; text: string }[] = [
   { topic: 'allenamento', text: 'A parità di peso il muscolo occupa meno volume del grasso: per questo le misure contano quanto la bilancia.' },
   { topic: 'allenamento', text: 'Correndo si brucia circa 1 kcal per ogni kg di peso per ogni km, quasi indipendentemente dalla velocità.' },
   { topic: 'allenamento', text: 'Una regola pratica per la corsa: non aumentare i km settimanali di più del 10% circa alla volta.' },
-  { topic: 'allenamento', text: 'I 10.000 passi al giorno nascono da un contapassi giapponese degli anni ’60 chiamato “manpo-kei”, cioè “misuratore di 10.000 passi”.' },
-  { topic: 'allenamento', text: 'Le calorie del movimento quotidiano (passi, scale, stare in piedi) possono variare di diverse centinaia al giorno tra una persona e l’altra.' },
+  {
+    topic: 'allenamento',
+    text: 'I 10.000 passi al giorno nascono da un contapassi giapponese degli anni ’60 chiamato “manpo-kei”, cioè “misuratore di 10.000 passi”.',
+  },
+  {
+    topic: 'allenamento',
+    text: 'Le calorie del movimento quotidiano (passi, scale, stare in piedi) possono variare di diverse centinaia al giorno tra una persona e l’altra.',
+  },
   { topic: 'allenamento', text: 'Prima dei pesi, qualche serie leggera dello stesso esercizio scalda meglio di un lungo stretching statico.' },
   { topic: 'allenamento', text: 'Chi è all’inizio o torna ad allenarsi può perdere grasso e mettere muscolo insieme: è la ricomposizione.' },
 ]

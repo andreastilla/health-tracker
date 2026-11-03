@@ -10,7 +10,7 @@ const req = (method: string, path: string, body?: unknown) =>
     headers: body ? { 'content-type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   })
-const json = async <T,>(r: Response | Promise<Response>) => (await (await r).json()) as T
+const json = async <T>(r: Response | Promise<Response>) => (await (await r).json()) as T
 
 let pasta: number
 let tonno: number
@@ -88,9 +88,7 @@ describe('plans API', () => {
     expect((await req('POST', '', { name: '  ' })).status).toBe(400)
     const plan = await json<{ id: number }>(req('POST', '', { name: 'P' }))
     expect((await req('POST', `/${plan.id}/options`, { mealSlot: 'brunch', name: 'x' })).status).toBe(400)
-    expect(
-      (await req('POST', `/${plan.id}/options`, { mealSlot: 'cena', name: 'x', items: [{ productId: 999999, quantity: 1 }] })).status,
-    ).toBe(400)
+    expect((await req('POST', `/${plan.id}/options`, { mealSlot: 'cena', name: 'x', items: [{ productId: 999999, quantity: 1 }] })).status).toBe(400)
     expect(await json(req('GET', '/active'))).not.toBeNull()
   })
 

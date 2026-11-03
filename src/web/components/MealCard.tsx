@@ -27,7 +27,9 @@ type Props = {
 }
 
 const scaled = (t: PlanOption['totals'], k: number) =>
-  k === 1 ? t : { kcal: t.kcal * k, protein: Math.round(t.protein * k * 10) / 10, carbs: Math.round(t.carbs * k * 10) / 10, fat: Math.round(t.fat * k * 10) / 10 }
+  k === 1
+    ? t
+    : { kcal: t.kcal * k, protein: Math.round(t.protein * k * 10) / 10, carbs: Math.round(t.carbs * k * 10) / 10, fat: Math.round(t.fat * k * 10) / 10 }
 
 // One meal of the day: what was eaten, the plan's options ranked by fit, and off-plan additions.
 export function MealCard({ date, slot, entries, options, suggestedId, fits, defaultOpen, skipped, scale }: Props) {
@@ -41,9 +43,7 @@ export function MealCard({ date, slot, entries, options, suggestedId, fits, defa
 
   // Open slot: suggested option first, then the others by fit. Closed slot: plan order.
   const fitOf = (id: number) => fits?.find((f) => f.id === id)
-  const ordered = fits
-    ? fits.map((f) => options.find((o) => o.id === f.id)!).filter(Boolean)
-    : options
+  const ordered = fits ? fits.map((f) => options.find((o) => o.id === f.id)!).filter(Boolean) : options
   const featured = entries.length ? null : (options.find((o) => o.id === suggestedId) ?? ordered[0] ?? null)
   const others = ordered.filter((o) => o.id !== featured?.id)
 
@@ -51,7 +51,13 @@ export function MealCard({ date, slot, entries, options, suggestedId, fits, defa
     <div className="rounded-2xl bg-neutral-50">
       <button type="button" aria-expanded={open} className="flex w-full items-center gap-3 p-3.5 text-left" onClick={() => setOpen((v) => !v)}>
         <span className="min-w-0 flex-1">
-          <span className={skipped ? 'block font-display text-xl leading-none font-extrabold text-neutral-400 uppercase' : 'block font-display text-xl leading-none font-extrabold uppercase'}>
+          <span
+            className={
+              skipped
+                ? 'block font-display text-xl leading-none font-extrabold text-neutral-400 uppercase'
+                : 'block font-display text-xl leading-none font-extrabold uppercase'
+            }
+          >
             {SLOT_LABELS[slot]}
           </span>
           {!open && (
@@ -111,7 +117,14 @@ export function MealCard({ date, slot, entries, options, suggestedId, fits, defa
             <>
               {k > 1 && <p className="text-xs font-medium text-accent-700">Porzioni +{Math.round((k - 1) * 100)}%: recuperi quello che hai saltato</p>}
               {featured && (
-                <OptionLine option={featured} scale={k} fit={fitOf(featured.id)} suggested={featured.id === suggestedId} onEat={() => setEating(featured)} highlight />
+                <OptionLine
+                  option={featured}
+                  scale={k}
+                  fit={fitOf(featured.id)}
+                  suggested={featured.id === suggestedId}
+                  onEat={() => setEating(featured)}
+                  highlight
+                />
               )}
               <div className="flex items-center gap-4 text-sm">
                 {others.length > 0 && (
@@ -290,8 +303,8 @@ function OffPlan({ date, slot, onClose }: { date: string; slot: MealSlot; onClos
               <QuantityInput
                 compact
                 key={row.key}
-              product={row}
-              initial={row.quantity ? { amount: row.quantity, unit: 'base' } : undefined}
+                product={row}
+                initial={row.quantity ? { amount: row.quantity, unit: 'base' } : undefined}
                 onChange={(quantity) => setRow((r) => r && { ...r, quantity })}
                 autoFocus
               />
@@ -323,26 +336,26 @@ function OffPlan({ date, slot, onClose }: { date: string; slot: MealSlot; onClos
       )}
       {mode !== 'describe' && add.error && <p className="text-sm text-red-600">{add.error.message}</p>}
       {mode !== 'describe' && (
-      <div className="flex gap-2">
-        <Button variant="secondary" onClick={onClose}>
-          Annulla
-        </Button>
-        {mode === 'product' ? (
-          <Button
-            className="flex-1"
-            disabled={!row || !rowsValid([row]) || add.isPending}
-            onClick={() =>
-              row && add.mutate({ mealSlot: slot, items: [{ kind: 'product', productId: row.productId, quantity: row.quantity! }] }, { onSuccess: onClose })
-            }
-          >
-            Aggiungi
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={onClose}>
+            Annulla
           </Button>
-        ) : (
-          <Button type="submit" form={`quick-${slot}`} className="flex-1" disabled={add.isPending}>
-            Aggiungi
-          </Button>
-        )}
-      </div>
+          {mode === 'product' ? (
+            <Button
+              className="flex-1"
+              disabled={!row || !rowsValid([row]) || add.isPending}
+              onClick={() =>
+                row && add.mutate({ mealSlot: slot, items: [{ kind: 'product', productId: row.productId, quantity: row.quantity! }] }, { onSuccess: onClose })
+              }
+            >
+              Aggiungi
+            </Button>
+          ) : (
+            <Button type="submit" form={`quick-${slot}`} className="flex-1" disabled={add.isPending}>
+              Aggiungi
+            </Button>
+          )}
+        </div>
       )}
     </div>
   )
@@ -357,7 +370,9 @@ function EntryRow({ entry }: { entry: DiaryEntry }) {
       <div className="flex items-start justify-between gap-2">
         <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setEditing((v) => !v)}>
           <p className="truncate text-sm">
-            {entry.estimated && <span className="mr-1.5 rounded-full bg-neutral-200 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-600 uppercase">stima</span>}
+            {entry.estimated && (
+              <span className="mr-1.5 rounded-full bg-neutral-200 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-600 uppercase">stima</span>
+            )}
             {entry.label}
             {entry.kind === 'product' && entry.quantity !== null && (
               <span className="text-neutral-500">

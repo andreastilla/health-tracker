@@ -44,7 +44,21 @@ export function exercisesForCoach() {
     .all()
     .flatMap((e) => {
       const where = places.filter((p) => doableWith(e, p.available)).map((p) => p.place)
-      return where.length ? [{ id: e.id, name: e.name, kind: e.kind, pattern: e.pattern, compound: e.compound, ...(e.timed && { timed: true }), ...(e.sided && { sided: true }), muscles: e.muscles, places: where }] : []
+      return where.length
+        ? [
+            {
+              id: e.id,
+              name: e.name,
+              kind: e.kind,
+              pattern: e.pattern,
+              compound: e.compound,
+              ...(e.timed && { timed: true }),
+              ...(e.sided && { sided: true }),
+              muscles: e.muscles,
+              places: where,
+            },
+          ]
+        : []
     })
 }
 

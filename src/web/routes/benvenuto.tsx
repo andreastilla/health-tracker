@@ -7,7 +7,16 @@ import { todayISO, useSaveWeight } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
 import { useRequestProposal } from '@/web/lib/coach'
 import { EquipmentByPlaceInput } from '@/web/components/EquipmentByPlace'
-import { EXPERIENCE_LABELS, ONBOARDING_SKIPPED, PLACES, useProfile, useSaveProfile, type EquipmentByPlace, type ProfileInput, type ProfileSnapshot } from '@/web/lib/profile'
+import {
+  EXPERIENCE_LABELS,
+  ONBOARDING_SKIPPED,
+  PLACES,
+  useProfile,
+  useSaveProfile,
+  type EquipmentByPlace,
+  type ProfileInput,
+  type ProfileSnapshot,
+} from '@/web/lib/profile'
 import { levelMinutes } from '@/shared/training'
 
 export const Route = createFileRoute('/benvenuto')({ component: Onboarding })
@@ -163,7 +172,7 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
             </button>
           )}
         </div>
-        <p className="mt-3 px-4 text-xs font-semibold uppercase tracking-wide text-accent-700">
+        <p className="mt-3 px-4 text-xs font-semibold tracking-wide text-accent-700 uppercase">
           {id !== 'welcome' && id !== 'done' ? `Passo ${step} di ${QUESTIONS} · ` : ''}
           {STEPS[step]!.label}
         </p>
@@ -173,9 +182,16 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
           {id === 'welcome' && (
             <>
               <h1 className="text-[2.75rem] [@media(max-height:700px)]:text-4xl">Ciao! Prepariamo l'app per te.</h1>
-              <p className="text-neutral-600 [@media(max-height:700px)]:text-sm">Qualche domanda (2 minuti): l'app calcola i tuoi target e il coach costruisce piano e scheda.</p>
+              <p className="text-neutral-600 [@media(max-height:700px)]:text-sm">
+                Qualche domanda (2 minuti): l'app calcola i tuoi target e il coach costruisce piano e scheda.
+              </p>
               <Feature icon={<IconMeal />} title="Alimentazione" text="Pasti rispetto al target, piano settimanale e lista della spesa." />
-              <Feature icon={<IconDumbbell />} title="Allenamento" text="Scheda corta, media o lunga, adatta a palestra, casa o corsa e all'attrezzatura che hai." tone="allenamento" />
+              <Feature
+                icon={<IconDumbbell />}
+                title="Allenamento"
+                text="Scheda corta, media o lunga, adatta a palestra, casa o corsa e all'attrezzatura che hai."
+                tone="allenamento"
+              />
               <Feature icon={<IconSparkle />} title="Coach AI" text="Propone piano e scheda e li rivede ogni settimana. Niente cambia senza il tuo ok." />
             </>
           )}
@@ -240,7 +256,9 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
                   <Input inputMode="decimal" placeholder="facoltativo" {...text('targetWeightKg')} />
                 </Field>
               </div>
-              {s.goal === 'dimagrire' && <p className="text-xs text-neutral-500">Consigliato 0,3–0,7 kg a settimana. L'app non scende mai sotto il tuo metabolismo basale.</p>}
+              {s.goal === 'dimagrire' && (
+                <p className="text-xs text-neutral-500">Consigliato 0,3–0,7 kg a settimana. L'app non scende mai sotto il tuo metabolismo basale.</p>
+              )}
             </>
           )}
 
@@ -279,8 +297,8 @@ function Wizard({ snap }: { snap: ProfileSnapshot }) {
               </div>
               {!!parseDecimal(s.sessionMinutes) && (
                 <p className="text-xs text-neutral-500">
-                  Ogni allenamento in tre versioni: corta ~{levelMinutes(parseDecimal(s.sessionMinutes)!)[1]}', media ~{levelMinutes(parseDecimal(s.sessionMinutes)!)[2]}', lunga ~
-                  {levelMinutes(parseDecimal(s.sessionMinutes)!)[3]}'.
+                  Ogni allenamento in tre versioni: corta ~{levelMinutes(parseDecimal(s.sessionMinutes)!)[1]}', media ~
+                  {levelMinutes(parseDecimal(s.sessionMinutes)!)[2]}', lunga ~{levelMinutes(parseDecimal(s.sessionMinutes)!)[3]}'.
                 </p>
               )}
               <Field label="Dove ti alleni" hint="anche più di uno; la corsa è all'aperto">
@@ -352,7 +370,9 @@ function Done({ snap }: { snap: ProfileSnapshot }) {
       ))}
       <div className="space-y-2 rounded-xl bg-accent-50 p-4 text-sm text-accent-900">
         <p className="font-semibold">Prossimo passo</p>
-        <p>Questi target sono già attivi in tutta l'app. Ora chiedo al coach una scheda di allenamento su misura: in 1–2 minuti avrai una bozza da approvare.</p>
+        <p>
+          Questi target sono già attivi in tutta l'app. Ora chiedo al coach una scheda di allenamento su misura: in 1–2 minuti avrai una bozza da approvare.
+        </p>
       </div>
       {ask.error && <p className="text-sm text-red-600">{ask.error.message}</p>}
       <Button className="w-full py-3 text-base" disabled={ask.isPending} onClick={start}>
@@ -406,7 +426,9 @@ function Feature({ icon, title, text, tone }: { icon: ReactNode; title: string; 
 function Num({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
   return (
     <div className="rounded-xl bg-neutral-50 p-2">
-      <p className={strong ? 'font-display text-4xl leading-none font-extrabold text-accent-600' : 'font-display text-4xl leading-none font-extrabold'}>{value}</p>
+      <p className={strong ? 'font-display text-4xl leading-none font-extrabold text-accent-600' : 'font-display text-4xl leading-none font-extrabold'}>
+        {value}
+      </p>
       <p className="text-xs text-neutral-500">{label}</p>
     </div>
   )

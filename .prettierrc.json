@@ -1,0 +1,1 @@
+{"semi":false,"singleQuote":true,"printWidth":160,"trailingComma":"all","plugins":["prettier-plugin-tailwindcss"],"tailwindStylesheet":"./src/web/styles.css"}

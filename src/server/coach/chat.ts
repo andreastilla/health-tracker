@@ -26,7 +26,11 @@ Not medical advice: for pain that persists, sharp pain, or medical conditions, r
 const action = z.object({ kind: z.enum(['piano_alimentare', 'scheda']), request: z.string().min(1) })
 
 // The chat shows plain text: drop Markdown emphasis and headings if the model uses them anyway.
-export const plain = (t: string) => t.replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s*/gm, '').trim()
+export const plain = (t: string) =>
+  t
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/^#+\s*/gm, '')
+    .trim()
 
 // Pull the optional "AZIONE: {...}" line off the end of a reply.
 export function splitAction(reply: string) {
@@ -44,7 +48,14 @@ export const listMessages = () =>
   db
     .select({
       message: coachMessages,
-      proposal: { id: aiProposals.id, kind: aiProposals.kind, status: aiProposals.status, error: aiProposals.error, origin: aiProposals.origin, createdAt: aiProposals.createdAt },
+      proposal: {
+        id: aiProposals.id,
+        kind: aiProposals.kind,
+        status: aiProposals.status,
+        error: aiProposals.error,
+        origin: aiProposals.origin,
+        createdAt: aiProposals.createdAt,
+      },
     })
     .from(coachMessages)
     .leftJoin(aiProposals, eq(aiProposals.id, coachMessages.proposalId))
@@ -88,14 +99,7 @@ export function runAction(act: ChatAction, request: string | null) {
 }
 
 export async function sendMessage(content: string, fetchFn?: typeof fetch) {
-  const history = db
-    .select()
-    .from(coachMessages)
-    .where(eq(coachMessages.userId, USER_ID))
-    .orderBy(desc(coachMessages.id))
-    .limit(HISTORY)
-    .all()
-    .reverse()
+  const history = db.select().from(coachMessages).where(eq(coachMessages.userId, USER_ID)).orderBy(desc(coachMessages.id)).limit(HISTORY).all().reverse()
   db.insert(coachMessages).values({ userId: USER_ID, role: 'user', content }).run()
 
   const ctx = userContext()
@@ -117,7 +121,7 @@ export async function sendMessage(content: string, fetchFn?: typeof fetch) {
       content:
         (text || '…') +
         (blocked === 'coach_busy'
-          ? '\n\n(Non preparo la bozza ora: ce n\'è già una in preparazione. Chiedimelo di nuovo tra un paio di minuti.)'
+          ? "\n\n(Non preparo la bozza ora: ce n'è già una in preparazione. Chiedimelo di nuovo tra un paio di minuti.)"
           : blocked === 'coach_daily_limit'
             ? '\n\n(Per oggi è stato raggiunto il limite di proposte: chiedimelo di nuovo domani.)'
             : ''),

@@ -126,14 +126,13 @@ function sessionView(id: number) {
   const slotOf = (s: (typeof sets)[number]) =>
     s.plannedExerciseId === 0 ? null : (s.plannedExerciseId ?? fromPlan.find((p) => p.exercise.id === s.exerciseId)?.target.exerciseId ?? null)
   // Anything logged off-plan (added during the session), one card per exercise.
-  const extra = [...new Set([...lead, ...sets.filter((s) => slotOf(s) === null).map((s) => s.exerciseId)])]
-    .map((x) => ({
-      target: null,
-      original: null,
-      exercise: byId.get(x)!,
-      missing: false,
-      alternatives: [] as { id: number; name: string }[],
-    }))
+  const extra = [...new Set([...lead, ...sets.filter((s) => slotOf(s) === null).map((s) => s.exerciseId)])].map((x) => ({
+    target: null,
+    original: null,
+    exercise: byId.get(x)!,
+    missing: false,
+    alternatives: [] as { id: number; name: string }[],
+  }))
 
   const weekKm = kmBetween(addDays(session.date, -7), addDays(session.date, -1))
   const items = [...fromPlan, ...extra].map((item) => {
@@ -164,7 +163,12 @@ function sessionView(id: number) {
   })
 
   // Warm-up and cool-down for a program day, from what will actually be done (swaps included).
-  const routines = day ? routinesFor(items.filter((i) => !i.missing).map((i) => i.exercise), level) : null
+  const routines = day
+    ? routinesFor(
+        items.filter((i) => !i.missing).map((i) => i.exercise),
+        level,
+      )
+    : null
 
   return {
     session,
@@ -301,7 +305,12 @@ export const trainingRoutes = new Hono()
               km: sql<number>`coalesce(sum(${workoutSets.distanceKm}), 0)`,
             })
             .from(workoutSets)
-            .where(inArray(workoutSets.sessionId, recent.map((r) => r.id)))
+            .where(
+              inArray(
+                workoutSets.sessionId,
+                recent.map((r) => r.id),
+              ),
+            )
             .groupBy(workoutSets.sessionId)
             .all()
         : []

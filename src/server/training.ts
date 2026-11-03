@@ -51,7 +51,17 @@ export const programInput = z.object({
 
 export type ProgramInput = z.infer<typeof programInput>
 
-type DayLike = { exercises: { exerciseId: number; sets?: number | null; restSec?: number | null; durationMin?: number | null; distanceKm?: number | null; minLevel?: number; maxLevel?: number }[] }
+type DayLike = {
+  exercises: {
+    exerciseId: number
+    sets?: number | null
+    restSec?: number | null
+    durationMin?: number | null
+    distanceKm?: number | null
+    minLevel?: number
+    maxLevel?: number
+  }[]
+}
 
 // Rough session length of one version of a day: ~45 s per set plus rest, cardio as planned, plus
 // 10 min for the warm-up and cool-down the app adds (shared/routines.ts: ~4–6 min each).
@@ -98,7 +108,11 @@ export function writeDays(tx: Tx, programId: number, days: ProgramInput['days'])
       tx.update(programDays).set(values).where(eq(programDays.id, dayId)).run()
       tx.delete(programExercises).where(eq(programExercises.dayId, dayId)).run()
     } else {
-      dayId = tx.insert(programDays).values({ ...values, userId: USER_ID, programId }).returning().get().id
+      dayId = tx
+        .insert(programDays)
+        .values({ ...values, userId: USER_ID, programId })
+        .returning()
+        .get().id
     }
     if (d.exercises.length)
       tx.insert(programExercises)
@@ -215,11 +229,7 @@ export function lastPerformance(exerciseId: number, excludeSessionId?: number) {
     .from(workoutSets)
     .innerJoin(workoutSessions, eq(workoutSessions.id, workoutSets.sessionId))
     .where(
-      and(
-        eq(workoutSets.userId, USER_ID),
-        eq(workoutSets.exerciseId, exerciseId),
-        excludeSessionId ? ne(workoutSessions.id, excludeSessionId) : undefined,
-      ),
+      and(eq(workoutSets.userId, USER_ID), eq(workoutSets.exerciseId, exerciseId), excludeSessionId ? ne(workoutSessions.id, excludeSessionId) : undefined),
     )
     .orderBy(desc(workoutSessions.date), desc(workoutSessions.id))
     .get()

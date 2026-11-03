@@ -14,11 +14,9 @@ const id = (n: number) => ({ param: { id: String(n) } })
 
 export const usePlans = () => useQuery({ queryKey: ['plans', 'list'], queryFn: async () => unwrap(await api.plans.$get()) })
 
-export const useActivePlan = () =>
-  useQuery({ queryKey: ['plans', 'active'], queryFn: async () => unwrap(await api.plans.active.$get()) })
+export const useActivePlan = () => useQuery({ queryKey: ['plans', 'active'], queryFn: async () => unwrap(await api.plans.active.$get()) })
 
-export const usePlan = (planId: number) =>
-  useQuery({ queryKey: ['plans', planId], queryFn: async () => unwrap(await api.plans[':id'].$get(id(planId))) })
+export const usePlan = (planId: number) => useQuery({ queryKey: ['plans', planId], queryFn: async () => unwrap(await api.plans[':id'].$get(id(planId))) })
 
 // Plans feed the day view too, so every change refreshes both.
 function usePlanMutation<V, R>(fn: (v: V) => Promise<R>) {
@@ -30,9 +28,7 @@ function usePlanMutation<V, R>(fn: (v: V) => Promise<R>) {
 }
 
 export const useSavePlan = (planId?: number) =>
-  usePlanMutation(async (json: PlanInput) =>
-    planId ? unwrap(await api.plans[':id'].$put({ ...id(planId), json })) : unwrap(await api.plans.$post({ json })),
-  )
+  usePlanMutation(async (json: PlanInput) => (planId ? unwrap(await api.plans[':id'].$put({ ...id(planId), json })) : unwrap(await api.plans.$post({ json }))))
 
 export const useActivatePlan = () => usePlanMutation(async (planId: number) => unwrap(await api.plans[':id'].activate.$post(id(planId))))
 
@@ -48,11 +44,9 @@ export const useSaveOption = (optionId: number) =>
     unwrap(await api.plans.options[':id'].$put({ ...id(optionId), json })),
   )
 
-export const useDuplicateOption = () =>
-  usePlanMutation(async (optionId: number) => unwrap(await api.plans.options[':id'].duplicate.$post(id(optionId))))
+export const useDuplicateOption = () => usePlanMutation(async (optionId: number) => unwrap(await api.plans.options[':id'].duplicate.$post(id(optionId))))
 
-export const useDeleteOption = () =>
-  usePlanMutation(async (optionId: number) => unwrap(await api.plans.options[':id'].$delete(id(optionId))))
+export const useDeleteOption = () => usePlanMutation(async (optionId: number) => unwrap(await api.plans.options[':id'].$delete(id(optionId))))
 
 export const useSetCell = (planId: number) =>
   usePlanMutation(async (json: InferRequestType<(typeof api.plans)[':id']['schedule']['$put']>['json']) =>

@@ -2,19 +2,7 @@ import { Link, Outlet, createRootRoute, useNavigate, useRouterState } from '@tan
 import { useEffect, type ComponentType } from 'react'
 import { ONBOARDING_SKIPPED, useProfile } from '@/web/lib/profile'
 import { SECTION_HOME, isAreaNeutral, lastSection, rememberSection, sectionOf, type Section } from '@/web/lib/section'
-import {
-  IconChat,
-  IconChart,
-  IconCart,
-  IconList,
-  IconPlan,
-  IconRuler,
-  IconSettings,
-  IconTarget,
-  IconToday,
-  IconTrend,
-  IconUser,
-} from '@/web/components/icons'
+import { IconChat, IconChart, IconCart, IconList, IconPlan, IconRuler, IconSettings, IconTarget, IconToday, IconTrend, IconUser } from '@/web/components/icons'
 import { ConfirmHost } from '@/web/components/Confirm'
 
 type NavItem = { to: string; label: string; Icon: ComponentType<{ className?: string }>; exact?: boolean }

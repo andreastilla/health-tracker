@@ -76,7 +76,13 @@ function Settings() {
                 .then(async (r) => {
                   setPushState(r === 'ok')
                   if (r === 'ok') await testPush()
-                  setPushNote(r === 'ok' ? 'Attive: ti ho mandato una prova' : r === 'denied' ? 'Permesso negato: abilitalo nelle impostazioni del telefono' : 'Aggiungi l’app alla schermata Home')
+                  setPushNote(
+                    r === 'ok'
+                      ? 'Attive: ti ho mandato una prova'
+                      : r === 'denied'
+                        ? 'Permesso negato: abilitalo nelle impostazioni del telefono'
+                        : 'Aggiungi l’app alla schermata Home',
+                  )
                 })
                 .catch(() => setPushNote('Non riuscito: riprova'))
             }}

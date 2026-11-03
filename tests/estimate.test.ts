@@ -54,7 +54,10 @@ describe('meal estimate ("Descrivi")', () => {
     })
     const [entry] = (await res.json()) as { id: number; estimated: boolean }[]
     expect(entry!.estimated).toBe(true)
-    const edited = (await (await post(`/diary/entries/${entry!.id}`, { label: 'Frittura mista', kcal: 800 }, 'PUT')).json()) as { estimated: boolean; kcal: number }
+    const edited = (await (await post(`/diary/entries/${entry!.id}`, { label: 'Frittura mista', kcal: 800 }, 'PUT')).json()) as {
+      estimated: boolean
+      kcal: number
+    }
     expect(edited).toMatchObject({ estimated: true, kcal: 800 })
   })
 })

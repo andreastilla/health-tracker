@@ -96,7 +96,10 @@ export const coachRoutes = new Hono()
   .post('/proposals/:id/discard', zValidator('param', idParam), (c) => {
     const p = getProposal(c.req.valid('param').id)
     if (!p) return c.json({ error: 'not_found' }, 404)
-    db.update(aiProposals).set({ status: 'scartata', updatedAt: sql`(unixepoch())` }).where(eq(aiProposals.id, p.id)).run()
+    db.update(aiProposals)
+      .set({ status: 'scartata', updatedAt: sql`(unixepoch())` })
+      .where(eq(aiProposals.id, p.id))
+      .run()
     return c.json({ ok: true }, 200)
   })
 

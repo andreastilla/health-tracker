@@ -26,7 +26,12 @@ export function ProductPicker({ onPick, placeholder = 'Aggiungi un alimento' }: 
         <ul className="divide-y divide-neutral-200 rounded-xl bg-neutral-100">
           {hits.map((f) => (
             <li key={f.id}>
-              <button type="button" disabled={busy} className="flex w-full items-baseline justify-between gap-3 px-3 py-2.5 text-left" onClick={() => void pick(f.id)}>
+              <button
+                type="button"
+                disabled={busy}
+                className="flex w-full items-baseline justify-between gap-3 px-3 py-2.5 text-left"
+                onClick={() => void pick(f.id)}
+              >
                 <span className="min-w-0 truncate">{f.name}</span>
                 <span className="shrink-0 text-xs text-neutral-500">
                   {f.kcal} kcal/100 {f.unit}

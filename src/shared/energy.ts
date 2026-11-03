@@ -67,8 +67,7 @@ export const plausibleBirthDate = (birthDate: string, today: string) => {
 }
 
 // Mifflin-St Jeor.
-export const bmrOf = (sex: 'm' | 'f', weightKg: number, heightCm: number, age: number) =>
-  10 * weightKg + 6.25 * heightCm - 5 * age + (sex === 'm' ? 5 : -161)
+export const bmrOf = (sex: 'm' | 'f', weightKg: number, heightCm: number, age: number) => 10 * weightKg + 6.25 * heightCm - 5 * age + (sex === 'm' ? 5 : -161)
 
 /**
  * Daily target with safety limits enforced here, not left to the user or the AI:

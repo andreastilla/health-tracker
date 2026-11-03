@@ -14,7 +14,12 @@ afterEach(() => {
 
 describe('progress helpers', () => {
   test('slope of a dated series', () => {
-    expect(slopePerDay([{ date: '2026-10-01', value: 80 }, { date: '2026-10-11', value: 79 }])).toBeCloseTo(-0.1)
+    expect(
+      slopePerDay([
+        { date: '2026-10-01', value: 80 },
+        { date: '2026-10-11', value: 79 },
+      ]),
+    ).toBeCloseTo(-0.1)
     expect(slopePerDay([{ date: '2026-10-01', value: 80 }])).toBeNull()
   })
 
@@ -28,11 +33,12 @@ describe('progress helpers', () => {
 
 describe('progress summary', () => {
   test('weight path, trend, measurements', async () => {
-    db.insert(userProfile)
-      .values({ birthDate: '1990-01-01', sex: 'm', heightCm: 180, goal: 'dimagrire', rateKgPerWeek: 0.5, targetWeightKg: 80 })
-      .run()
+    db.insert(userProfile).values({ birthDate: '1990-01-01', sex: 'm', heightCm: 180, goal: 'dimagrire', rateKgPerWeek: 0.5, targetWeightKg: 80 }).run()
     // 90 kg 8 weeks ago, then losing 0.5 kg/week.
-    for (let i = 56; i >= 1; i--) db.insert(bodyWeights).values({ date: addDays(TODAY, -i), weightKg: 90 - ((56 - i) * 0.5) / 7 }).run()
+    for (let i = 56; i >= 1; i--)
+      db.insert(bodyWeights)
+        .values({ date: addDays(TODAY, -i), weightKg: 90 - ((56 - i) * 0.5) / 7 })
+        .run()
 
     const put = (date: string, body: object) =>
       app.request(`/api/progress/measurements/${date}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })

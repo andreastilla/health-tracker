@@ -6,19 +6,22 @@ import { MEAL_SLOTS, macrosFor, sumMacros } from '../shared/nutrition'
 export const USER_ID = 1
 
 export const activePlan = () =>
-  db.select().from(plans).where(and(eq(plans.userId, USER_ID), eq(plans.isActive, true))).get()
+  db
+    .select()
+    .from(plans)
+    .where(and(eq(plans.userId, USER_ID), eq(plans.isActive, true)))
+    .get()
 
 // A plan with its options grouped by slot (items, per-item and total macros) and the weekly schedule.
 export function loadPlan(planId: number) {
-  const plan = db.select().from(plans).where(and(eq(plans.userId, USER_ID), eq(plans.id, planId))).get()
+  const plan = db
+    .select()
+    .from(plans)
+    .where(and(eq(plans.userId, USER_ID), eq(plans.id, planId)))
+    .get()
   if (!plan) return null
 
-  const options = db
-    .select()
-    .from(mealOptions)
-    .where(eq(mealOptions.planId, planId))
-    .orderBy(asc(mealOptions.name), asc(mealOptions.id))
-    .all()
+  const options = db.select().from(mealOptions).where(eq(mealOptions.planId, planId)).orderBy(asc(mealOptions.name), asc(mealOptions.id)).all()
   const items = options.length
     ? db
         .select({
@@ -47,9 +50,7 @@ export function loadPlan(planId: number) {
     : []
 
   const withMacros = options.map((o) => {
-    const own = items
-      .filter((i) => i.mealOptionId === o.id)
-      .map((i) => ({ ...i, macros: macrosFor(i.per100, i.quantity) }))
+    const own = items.filter((i) => i.mealOptionId === o.id).map((i) => ({ ...i, macros: macrosFor(i.per100, i.quantity) }))
     return { id: o.id, mealSlot: o.mealSlot, name: o.name, prep: o.prep, items: own, totals: sumMacros(own.map((i) => i.macros)) }
   })
 

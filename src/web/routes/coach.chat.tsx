@@ -226,13 +226,18 @@ function Welcome({ onPick }: { onPick: (q: string) => void }) {
       <div className="space-y-1">
         <p className="font-display text-4xl leading-none font-extrabold uppercase">Ciao!</p>
         <p className="text-[15px] text-neutral-600">
-          Conosco il tuo profilo, il piano, la scheda e le ultime settimane. Chiedimi qualsiasi cosa, oppure tocca <b>+</b> per una revisione, un nuovo piano o una
-          nuova scheda.
+          Conosco il tuo profilo, il piano, la scheda e le ultime settimane. Chiedimi qualsiasi cosa, oppure tocca <b>+</b> per una revisione, un nuovo piano o
+          una nuova scheda.
         </p>
       </div>
       <div className="space-y-2">
         {EXAMPLES.map((q) => (
-          <button key={q} type="button" onClick={() => onPick(q)} className="block w-full rounded-2xl border border-neutral-200 px-4 py-3 text-left text-sm text-neutral-700">
+          <button
+            key={q}
+            type="button"
+            onClick={() => onPick(q)}
+            className="block w-full rounded-2xl border border-neutral-200 px-4 py-3 text-left text-sm text-neutral-700"
+          >
             {q}
           </button>
         ))}
@@ -278,7 +283,12 @@ function RetryLine({ id, error }: { id: number; error: string | null }) {
   return (
     <div className="flex items-start justify-between gap-3 px-4 pt-1">
       <p className="min-w-0 text-xs text-red-600">{retry.error?.message ?? error ?? 'Qualcosa è andato storto.'}</p>
-      <button type="button" disabled={retry.isPending} onClick={() => retry.mutate(id)} className="shrink-0 rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold uppercase">
+      <button
+        type="button"
+        disabled={retry.isPending}
+        onClick={() => retry.mutate(id)}
+        className="shrink-0 rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold uppercase"
+      >
         {retry.isPending ? '…' : 'Riprova'}
       </button>
     </div>
@@ -289,7 +299,11 @@ function RetryLine({ id, error }: { id: number; error: string | null }) {
 function ProposalCard({ p }: { p: NonNullable<ChatMessage['proposal']> }) {
   return (
     <li>
-      <Link to="/coach/$id" params={{ id: String(p.id) }} className="flex items-center justify-between gap-3 rounded-2xl bg-neutral-50 px-4 py-3 text-sm ring-1 ring-neutral-200">
+      <Link
+        to="/coach/$id"
+        params={{ id: String(p.id) }}
+        className="flex items-center justify-between gap-3 rounded-2xl bg-neutral-50 px-4 py-3 text-sm ring-1 ring-neutral-200"
+      >
         <span className="font-semibold">
           {KIND_LABELS[p.kind]}
           {p.origin === 'revisione' && <span className="font-normal text-neutral-500"> · revisione</span>}
@@ -328,9 +342,7 @@ function ReviewCard({ facts: f }: { facts: ReviewFacts }) {
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-xl bg-neutral-100 p-2.5">
           <p className="font-display text-2xl leading-none font-extrabold">{f.weeklyChangeKg === null ? '—' : `${kg(f.weeklyChangeKg)} kg`}</p>
-          <p className="mt-1 text-[11px] text-neutral-500">
-            peso/sett.{f.expectedWeeklyChangeKg !== null ? ` (atteso ${kg(f.expectedWeeklyChangeKg)})` : ''}
-          </p>
+          <p className="mt-1 text-[11px] text-neutral-500">peso/sett.{f.expectedWeeklyChangeKg !== null ? ` (atteso ${kg(f.expectedWeeklyChangeKg)})` : ''}</p>
         </div>
         <div className="rounded-xl bg-neutral-100 p-2.5">
           <p className="font-display text-2xl leading-none font-extrabold">{w.avgKcal === null ? '—' : Math.round(w.avgKcal)}</p>
@@ -374,7 +386,9 @@ function ProposalsSheet({ onClose }: { onClose: () => void }) {
                     {p.request ? ` · ${p.request}` : ''}
                   </span>
                 </span>
-                <span className={p.status === 'bozza' ? 'shrink-0 font-semibold text-accent-700' : p.status === 'errore' ? 'shrink-0 text-red-600' : 'shrink-0'}>
+                <span
+                  className={p.status === 'bozza' ? 'shrink-0 font-semibold text-accent-700' : p.status === 'errore' ? 'shrink-0 text-red-600' : 'shrink-0'}
+                >
                   {STATUS_LABELS[p.status]}
                 </span>
               </Link>

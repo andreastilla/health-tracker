@@ -18,8 +18,7 @@ export type MeasureKey = keyof typeof MEASURE_LABELS
 
 export const useProgress = () => useQuery({ queryKey: ['progress'], queryFn: async () => unwrap(await api.progress.$get()) })
 
-export const useMeasurements = () =>
-  useQuery({ queryKey: ['progress', 'measurements'], queryFn: async () => unwrap(await api.progress.measurements.$get()) })
+export const useMeasurements = () => useQuery({ queryKey: ['progress', 'measurements'], queryFn: async () => unwrap(await api.progress.measurements.$get()) })
 
 export function useSaveMeasurements(date: string) {
   const qc = useQueryClient()
@@ -38,5 +37,4 @@ export function useDeleteMeasurements() {
 }
 
 // "+1,5" / "−0,8" with Italian decimals.
-export const signed = (n: number, digits = 1) =>
-  `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(n).toLocaleString('it-IT', { maximumFractionDigits: digits })}`
+export const signed = (n: number, digits = 1) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(n).toLocaleString('it-IT', { maximumFractionDigits: digits })}`

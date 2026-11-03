@@ -53,15 +53,7 @@ export function Macros({ kcal, protein, carbs, fat }: { kcal: number; protein: n
 }
 
 // Small segmented control, for short fixed lists (locations, units).
-export function Segmented<T extends string>({
-  value,
-  options,
-  onChange,
-}: {
-  value: T
-  options: { value: T; label: string }[]
-  onChange: (v: T) => void
-}) {
+export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
     <div className="flex rounded-full bg-neutral-100 p-1 text-sm">
       {options.map((o) => (
@@ -69,10 +61,7 @@ export function Segmented<T extends string>({
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
-          className={cx(
-            'flex-1 rounded-full px-2 py-2 font-semibold transition',
-            o.value === value ? 'bg-neutral-900 text-neutral-50' : 'text-neutral-500',
-          )}
+          className={cx('flex-1 rounded-full px-2 py-2 font-semibold transition', o.value === value ? 'bg-neutral-900 text-neutral-50' : 'text-neutral-500')}
         >
           {o.label}
         </button>
@@ -131,7 +120,7 @@ export function Chips({
         fill
           ? 'grid auto-cols-fr grid-flow-col gap-2'
           : scroll
-            ? 'no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 [&>*]:shrink-0 [&>*]:whitespace-nowrap'
+            ? '-mx-4 no-scrollbar flex gap-2 overflow-x-auto px-4 [&>*]:shrink-0 [&>*]:whitespace-nowrap'
             : size === 'sm'
               ? 'flex flex-wrap gap-1.5'
               : 'flex flex-wrap gap-2'
@@ -173,7 +162,19 @@ export function TextArea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
 }
 
 // Big display number with a small uppercase caption: the app's main way to show a metric.
-export function Metric({ value, label, unit, tone, size = 'md' }: { value: ReactNode; label: string; unit?: string; tone?: 'accent' | 'warn'; size?: 'md' | 'lg' }) {
+export function Metric({
+  value,
+  label,
+  unit,
+  tone,
+  size = 'md',
+}: {
+  value: ReactNode
+  label: string
+  unit?: string
+  tone?: 'accent' | 'warn'
+  size?: 'md' | 'lg'
+}) {
   return (
     <div>
       <p
@@ -228,10 +229,7 @@ export function Kicker({ children }: { children: ReactNode }) {
 export function Loading({ size = 'md', className }: { size?: 'sm' | 'md'; className?: string }) {
   const px = size === 'sm' ? 28 : 44
   return (
-    <div
-      role="status"
-      className={cx('flex flex-1 items-center justify-center', size === 'md' ? 'min-h-[60dvh]' : 'min-h-24', className)}
-    >
+    <div role="status" className={cx('flex flex-1 items-center justify-center', size === 'md' ? 'min-h-[60dvh]' : 'min-h-24', className)}>
       <svg width={px} height={px} viewBox="0 0 44 44" className="loading-in" aria-hidden>
         <circle cx="22" cy="22" r="18" fill="none" strokeWidth="4" className="stroke-neutral-200" />
         <circle

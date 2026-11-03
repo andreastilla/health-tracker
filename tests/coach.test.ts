@@ -33,7 +33,11 @@ beforeEach(() => {
   db.insert(bodyWeights).values({ date: '2026-10-30', weightKg: 80 }).run()
   pasta = db.insert(products).values({ name: 'Pasta', kcal: 350, protein: 12, carbs: 70, fat: 2 }).returning().get().id
   pollo = db.insert(products).values({ name: 'Petto di pollo', kcal: 110, protein: 23, carbs: 0, fat: 1.5 }).returning().get().id
-  yogurt = db.insert(products).values({ name: 'Yogurt greco', kcal: 97, protein: 9, carbs: 3, fat: 5, pieceLabel: 'vasetto', pieceSize: 170 }).returning().get().id
+  yogurt = db
+    .insert(products)
+    .values({ name: 'Yogurt greco', kcal: 97, protein: 9, carbs: 3, fat: 5, pieceLabel: 'vasetto', pieceSize: 170 })
+    .returning()
+    .get().id
 })
 
 afterEach(() => {
@@ -59,9 +63,18 @@ describe('coach', () => {
         name: 'Piano coach',
         slots: ['colazione', 'pranzo', 'cena'],
         options: [
-          meal('colazione', 'Yogurt e avena', [['yogurt-greco', 340], ['avena', 60]]),
-          meal('pranzo', 'Pasta e pollo', [['pasta', 100], ['pollo', 150]]),
-          meal('cena', 'Pollo e pasta', [['pollo', 250], ['pasta', 120]]),
+          meal('colazione', 'Yogurt e avena', [
+            ['yogurt-greco', 340],
+            ['avena', 60],
+          ]),
+          meal('pranzo', 'Pasta e pollo', [
+            ['pasta', 100],
+            ['pollo', 150],
+          ]),
+          meal('cena', 'Pollo e pasta', [
+            ['pollo', 250],
+            ['pasta', 120],
+          ]),
         ],
         schedule: [],
       },
@@ -75,7 +88,12 @@ describe('coach', () => {
     expect(retryBody.messages.at(-1).content).toContain('Unknown food id(s): boh')
     fetchSpy.mockRestore()
 
-    const d = r.draft as { budgets: Record<string, number>; kcalTarget: number; options: { mealSlot: string; totals: { kcal: number }; items: { quantity: number }[] }[]; schedule: unknown[] }
+    const d = r.draft as {
+      budgets: Record<string, number>
+      kcalTarget: number
+      options: { mealSlot: string; totals: { kcal: number }; items: { quantity: number }[] }[]
+      schedule: unknown[]
+    }
     expect(r.attempts).toBeGreaterThanOrEqual(2)
     // Every option lands near its budget; yogurt stays in whole pots.
     for (const o of d.options) expect(Math.abs(o.totals.kcal - d.budgets[o.mealSlot]!)).toBeLessThan(d.budgets[o.mealSlot]! * 0.1)
@@ -84,13 +102,31 @@ describe('coach', () => {
   })
 
   test('nutrition: a week needs several options per main meal, and no same lunch/dinner two days in a row', async () => {
-    const one = { explanation: 'x', plan: { name: 'P', slots: ['pranzo'], options: [meal('pranzo', 'Pasta e pollo', [['pasta', 100], ['pollo', 150]])], schedule: [] } }
+    const one = {
+      explanation: 'x',
+      plan: {
+        name: 'P',
+        slots: ['pranzo'],
+        options: [
+          meal('pranzo', 'Pasta e pollo', [
+            ['pasta', 100],
+            ['pollo', 150],
+          ]),
+        ],
+        schedule: [],
+      },
+    }
     const week = {
       explanation: 'Settimana varia.',
       plan: {
         name: 'Settimana',
         slots: ['pranzo'],
-        options: ['A', 'B', 'C', 'D'].map((n) => meal('pranzo', `Pranzo ${n}`, [['pasta', 100], ['pollo', 150]])),
+        options: ['A', 'B', 'C', 'D'].map((n) =>
+          meal('pranzo', `Pranzo ${n}`, [
+            ['pasta', 100],
+            ['pollo', 150],
+          ]),
+        ),
         // The model repeats option 0 on Monday and Tuesday: the app moves Tuesday on.
         schedule: [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, mealSlot: 'pranzo', option: weekday === 2 ? 0 : (weekday - 1) % 4 })),
       },
@@ -108,7 +144,14 @@ describe('coach', () => {
   })
 
   test('nutrition: the same food in two meals of a day goes back to the model', async () => {
-    const twice = { explanation: 'x', plan: { name: 'P', slots: ['spuntino', 'merenda'], options: [meal('spuntino', 'Yogurt', [['yogurt-greco', 170]]), meal('merenda', 'Ancora yogurt', [['yogurt-greco', 170]])] } }
+    const twice = {
+      explanation: 'x',
+      plan: {
+        name: 'P',
+        slots: ['spuntino', 'merenda'],
+        options: [meal('spuntino', 'Yogurt', [['yogurt-greco', 170]]), meal('merenda', 'Ancora yogurt', [['yogurt-greco', 170]])],
+      },
+    }
     const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async () => reply(twice))
     await generate('piano_alimentare', buildMessages('piano_alimentare', null, 'generazione'))
     const retryBody = JSON.parse((fetchSpy.mock.calls[1]![1] as RequestInit).body as string)
@@ -119,7 +162,18 @@ describe('coach', () => {
   test('nutrition: fruit and vegetables must be in season', () => {
     const plan = (food: string) => ({
       explanation: 'x',
-      plan: { name: 'P', slots: ['pranzo' as const], options: [meal('pranzo', 'Pasta e verdura', [['pasta', 80], ['pollo', 150], [food, 150]])], schedule: [] },
+      plan: {
+        name: 'P',
+        slots: ['pranzo' as const],
+        options: [
+          meal('pranzo', 'Pasta e verdura', [
+            ['pasta', 80],
+            ['pollo', 150],
+            [food, 150],
+          ]),
+        ],
+        schedule: [],
+      },
       missingProducts: [],
     })
     const targets = { bmr: 1800, tdee: 2500, kcalTarget: 2200, protein: 150, carbs: 250, fat: 70 }
@@ -134,7 +188,17 @@ describe('coach', () => {
     const tonno = db.insert(products).values({ name: 'Tonno al naturale', kcal: 103, protein: 24, carbs: 0, fat: 1 }).returning().get().id
     const withTuna = {
       explanation: 'x',
-      plan: { name: 'P', slots: ['pranzo'], options: [meal('pranzo', 'Tonno', [['tonno-naturale', 300], ['pasta', 200]])], schedule: [] },
+      plan: {
+        name: 'P',
+        slots: ['pranzo'],
+        options: [
+          meal('pranzo', 'Tonno', [
+            ['tonno-naturale', 300],
+            ['pasta', 200],
+          ]),
+        ],
+        schedule: [],
+      },
     }
     const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async () => reply(withTuna))
     const r = await generate('piano_alimentare', buildMessages('piano_alimentare', null, 'generazione'))
@@ -174,7 +238,19 @@ describe('coach', () => {
       plan: {
         name: 'Dal coach',
         slots: ['pranzo', 'cena'],
-        options: [{ ...meal('pranzo', 'A', [['pasta', 100], ['pollo', 200]]), prep: 'Cuoci la pasta.\nRosola il pollo.' }, meal('cena', 'B', [['pollo', 250], ['pasta', 120]])],
+        options: [
+          {
+            ...meal('pranzo', 'A', [
+              ['pasta', 100],
+              ['pollo', 200],
+            ]),
+            prep: 'Cuoci la pasta.\nRosola il pollo.',
+          },
+          meal('cena', 'B', [
+            ['pollo', 250],
+            ['pasta', 120],
+          ]),
+        ],
       },
     }
     const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async () => reply(good))
@@ -200,8 +276,15 @@ describe('coach', () => {
     expect(plan).toMatchObject({ name: 'Dal coach', isActive: true })
     // The preparation travels with the dish into the plan.
     expect(db.select().from(mealOptions).where(eq(mealOptions.name, 'A')).get()!.prep).toBe('Cuoci la pasta.\nRosola il pollo.')
-        // Foods become products on approval: an existing product with the same name is reused…
-    expect(db.select().from(products).where(eq(products.name, 'Petto di pollo')).all().map((x) => x.id)).toEqual([pollo])
+    // Foods become products on approval: an existing product with the same name is reused…
+    expect(
+      db
+        .select()
+        .from(products)
+        .where(eq(products.name, 'Petto di pollo'))
+        .all()
+        .map((x) => x.id),
+    ).toEqual([pollo])
     // …a new one gets the reference values.
     expect(db.select().from(products).where(eq(products.name, 'Pasta di semola')).get()).toMatchObject({ kcal: 353, protein: 12.5, baseUnit: 'g' })
     expect((await app.request(`/api/coach/proposals/${id}/approve`, { method: 'POST' })).status).toBe(409)
@@ -212,7 +295,20 @@ describe('coach retry', () => {
   test('a failed draft can be asked again: new draft, old one discarded, chat card follows the new one', async () => {
     const good = {
       explanation: 'ok',
-      plan: { name: 'Dal coach', slots: ['pranzo', 'cena'], options: [meal('pranzo', 'A', [['pasta', 100], ['pollo', 200]]), meal('cena', 'B', [['pollo', 250], ['pasta', 120]])] },
+      plan: {
+        name: 'Dal coach',
+        slots: ['pranzo', 'cena'],
+        options: [
+          meal('pranzo', 'A', [
+            ['pasta', 100],
+            ['pollo', 200],
+          ]),
+          meal('cena', 'B', [
+            ['pollo', 250],
+            ['pasta', 120],
+          ]),
+        ],
+      },
     }
     const poll = async (id: number) => {
       let p = { status: 'in_corso' } as { status: string; error?: string }
@@ -223,7 +319,11 @@ describe('coach retry', () => {
       return p
     }
     // A draft that failed (provider down), with its card in the chat…
-    const failed = db.insert(aiProposals).values({ kind: 'piano_alimentare', model: 'm', status: 'errore', error: 'giù', request: 'pranzi veloci' }).returning().get()
+    const failed = db
+      .insert(aiProposals)
+      .values({ kind: 'piano_alimentare', model: 'm', status: 'errore', error: 'giù', request: 'pranzi veloci' })
+      .returning()
+      .get()
     db.insert(coachMessages).values({ role: 'assistant', kind: 'proposal', proposalId: failed.id, content: 'Ho avviato la bozza' }).run()
     // …and "Riprova" when the provider is back.
     const spy = spyOn(globalThis, 'fetch').mockImplementation(async () => reply(good))

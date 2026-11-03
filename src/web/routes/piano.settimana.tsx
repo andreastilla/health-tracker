@@ -42,7 +42,8 @@ function WeekGrid({ full }: { full: FullPlan }) {
             <div className="flex items-baseline justify-between">
               <h2 className="font-semibold">{label}</h2>
               <span className="text-sm">
-                <b>{Math.round(total)}</b>{target !== null ? ` / ${target}` : ''} kcal{' '}
+                <b>{Math.round(total)}</b>
+                {target !== null ? ` / ${target}` : ''} kcal{' '}
                 {total > 0 && target !== null && (
                   <span className={Math.abs(delta) <= (target ?? 0) * 0.05 ? 'text-accent-700' : 'text-amber-600'}>
                     ({delta > 0 ? '+' : ''}

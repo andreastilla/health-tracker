@@ -8,7 +8,12 @@ import { ACTIVITY_LEVELS, GOALS, plausibleBirthDate } from '../../shared/energy'
 import { profileSnapshot, serverToday } from '../profile'
 
 const USER_ID = 1
-const optText = z.string().trim().max(2000).nullish().transform((v) => v || null)
+const optText = z
+  .string()
+  .trim()
+  .max(2000)
+  .nullish()
+  .transform((v) => v || null)
 
 const profileInput = z.object({
   birthDate: z.string().refine((d) => plausibleBirthDate(d, serverToday()), 'birth_date_implausible'),
