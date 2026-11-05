@@ -19,7 +19,7 @@ export const Route = createFileRoute('/impostazioni')({ component: Settings })
 
 /*
   Device preferences (theme, sounds, vibration) plus shortcuts to the profile and app upkeep.
-  Reached from the gear next to the area tabs; one screen, no scrolling.
+  Reached from "Opzioni", the last item of the bottom bar; one screen, no scrolling.
 */
 function Settings() {
   const [theme, setTheme] = useState<ThemeMode>(themeMode)
@@ -33,7 +33,8 @@ function Settings() {
   return (
     <Screen title="Impostazioni">
       {/* Fits a phone screen; on very short ones the groups scroll above the bottom bar. */}
-      <div className="no-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto">
+      {/* The list runs down under the bottom bar (main's pb-28), so it scrolls behind it instead of stopping at a black strip. */}
+      <div className="-mb-28 no-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto pb-[calc(7rem+env(safe-area-inset-bottom))]">
         <Group title="Aspetto">
           <Segmented
             value={theme}
