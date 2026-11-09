@@ -1,9 +1,8 @@
 import { intl } from '@/web/lib/i18n'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { shortDate } from '@/web/components/WeekPicker'
-import { Pager, Screen } from '@/web/components/Pager'
+import { Pager, PagerSkeleton, Screen } from '@/web/components/Pager'
 import { MEASURE_LABELS, measurementsQuery, signed, useMeasurements, type MeasureKey, type Measurement } from '@/web/lib/progress'
-import { Loading } from '@/web/components/ui'
 import { prefetch } from '@/web/lib/query'
 
 export const Route = createFileRoute('/progressi/misure/')({ loader: () => prefetch(measurementsQuery()), component: Measures })
@@ -19,7 +18,12 @@ function Measures() {
       + Aggiungi
     </Link>
   )
-  if (!data) return <Loading />
+  if (!data)
+    return (
+      <Screen title="Misure" action={add}>
+        <PagerSkeleton tabs={0} />
+      </Screen>
+    )
   if (!data.length)
     return (
       <Screen title="Misure" action={add}>

@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { programsQuery, useActivateProgram, usePrograms } from '@/web/lib/training'
-import { Loading } from '@/web/components/ui'
+import { Skeleton, SkeletonGroup } from '@/web/components/ui'
 import { prefetch } from '@/web/lib/query'
 
 export const Route = createFileRoute('/allenamento/schede/')({ loader: () => prefetch(programsQuery()), component: Programs })
@@ -22,7 +22,17 @@ function Programs() {
         </Link>
       </header>
       {isLoading ? (
-        <Loading size="sm" />
+        <SkeletonGroup className="divide-y divide-neutral-200">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex items-center justify-between gap-2 py-3">
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-3 w-24" />
+              </div>
+              <Skeleton className="h-8 w-20" />
+            </div>
+          ))}
+        </SkeletonGroup>
       ) : !data?.length ? (
         <p className="text-sm text-neutral-500">Nessuna scheda. Creala a mano o fattela proporre dal Coach.</p>
       ) : (

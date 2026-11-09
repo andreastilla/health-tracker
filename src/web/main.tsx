@@ -5,6 +5,7 @@ import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { registerSW } from 'virtual:pwa-register'
 import { routeTree } from './routeTree.gen'
 import { reloadOnStaleBuild } from './lib/stale-build'
+import { transitionTypes } from './lib/section'
 import { queryClient } from './lib/query'
 // Fonts here and not in styles.css: bun fmt's Tailwind class sorter reads styles.css and cannot follow
 // CSS imports from packages.
@@ -34,6 +35,8 @@ const router = createRouter({
   // what is fresh: the router keeps no cache of its own.
   defaultPreload: 'intent',
   defaultPreloadStaleTime: 0,
+  // Page changes animate (View Transitions; browsers without them just switch). See styles.css.
+  defaultViewTransition: { types: ({ fromLocation, toLocation, pathChanged }) => transitionTypes(fromLocation?.pathname, toLocation.pathname, pathChanged) },
   defaultErrorComponent: ({ error }) => {
     if (reloadOnStaleBuild(error)) return null
     return (
