@@ -53,6 +53,10 @@ function useTrainingMutation<V, R>(fn: (v: V) => Promise<R>) {
   })
 }
 
+// Incline bench: the back rest angle, saved on the exercise so it is there next time.
+export const useBenchAngle = (exerciseId: number) =>
+  useTrainingMutation(async (deg: number) => unwrap(await t.exercises[':id']['bench-angle'].$put({ ...id(exerciseId), json: { deg } })))
+
 export const useCreateExercise = () =>
   useTrainingMutation(async (json: InferRequestType<typeof t.exercises.$post>['json']) => unwrap(await t.exercises.$post({ json })))
 
@@ -76,6 +80,9 @@ export const useAddSet = (sessionId: number) =>
   useTrainingMutation(async (json: SetInput) => unwrap(await t.sessions[':id'].sets.$post({ ...id(sessionId), json })))
 
 export const useDeleteSet = () => useTrainingMutation(async (setId: number) => unwrap(await t.sets[':id'].$delete(id(setId))))
+
+// "Inizia" on a program day opened as a preview: the session clock starts.
+export const useBeginSession = (sessionId: number) => useTrainingMutation(async () => unwrap(await t.sessions[':id'].start.$post(id(sessionId))))
 
 export const useFinishSession = (sessionId: number) =>
   useTrainingMutation(async (json: InferRequestType<(typeof t.sessions)[':id']['finish']['$post']>['json']) =>

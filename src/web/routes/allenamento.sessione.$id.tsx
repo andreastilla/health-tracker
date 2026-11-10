@@ -8,7 +8,7 @@ import { ExerciseMedia } from '@/web/components/ExerciseMedia'
 import { ExercisePicker } from '@/web/components/ExercisePicker'
 import { RoutineCard } from '@/web/components/RoutineCard'
 import { Sheet } from '@/web/components/Sheet'
-import { Button, Loading, Metric } from '@/web/components/ui'
+import { Button, Loading, Metric, Segmented } from '@/web/components/ui'
 import { DEFAULT_HOLD_SEC, activityOf, pace, type Level } from '@/shared/training'
 import { formatDay } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
@@ -21,8 +21,10 @@ import {
   sessionLabel,
   targetLabel,
   useAddSet,
+  useBenchAngle,
   useDeleteSession,
   useDeleteSet,
+  useBeginSession,
   useFinishSession,
   useRoutineDone,
   useSession,
@@ -139,6 +141,14 @@ function Story({ view }: { view: SessionView }) {
   const cool = routines ? pre + cards.length : -1
   const last = pre + cards.length + (routines ? 1 : 0) + (intro ? 1 : 0) // index of the closing card
   const routineDone = useRoutineDone(session.id)
+  // The card the running rest belongs to (story index), -1 when none.
+  const restCard = rest ? cards.findIndex((c) => itemKey(c) === rest.key) : -1
+  const restAt = restCard >= 0 ? pre + restCard : -1
+  // A program day opens as a preview, clock still: "Inizia" on the warm-up starts both.
+  const begin = useBeginSession(session.id)
+  const startClock = () => {
+    if (!session.startedAt && !begin.isPending) begin.mutate()
+  }
 
   const track = useRef<HTMLDivElement>(null)
   // Open on the warm-up of a fresh session, else on the first exercise still to do, then the
@@ -181,11 +191,16 @@ function Story({ view }: { view: SessionView }) {
           >
             ✕
           </Link>
-          <p className="min-w-0 flex-1 truncate text-xs font-bold tracking-wider uppercase">{sessionLabel(session)}</p>
+          {/* Resting while looking at another card: the rest stays in sight here, a tap goes back to it. */}
+          {rest && restAt >= 0 && restAt !== active ? (
+            <RestPill until={rest.until} name={cards[restAt - pre]!.exercise.name} onClick={() => go(restAt)} />
+          ) : (
+            <p className="min-w-0 flex-1 truncate text-xs font-bold tracking-wider uppercase">{sessionLabel(session)}</p>
+          )}
           {finished ? (
             <span className="text-xs font-semibold text-neutral-500 capitalize">{formatDay(session.date)}</span>
           ) : (
-            <Clock since={session.createdAt} />
+            <Clock since={session.startedAt} />
           )}
           {!finished && <SoundToggle />}
         </div>
@@ -228,6 +243,7 @@ function Story({ view }: { view: SessionView }) {
                 routine={routines.warmup}
                 done={session.warmupDone}
                 readOnly={finished}
+                onStart={startClock}
                 onFinish={() => {
                   routineDone.mutate({ part: 'warmup', done: true })
                   go(1)
@@ -249,6 +265,7 @@ function Story({ view }: { view: SessionView }) {
               rest={rest?.key === itemKey(item) ? rest : null}
               onRest={(sec) => setRest({ key: itemKey(item), until: Date.now() + sec * 1000, total: sec })}
               onRestEnd={() => setRest(null)}
+              onRestExtend={() => rest && setRest({ ...rest, until: rest.until + 15000, total: rest.total + 15 })}
               onNext={() => go(pre + i + 1)}
               // Last planned set done: on to the next exercise, resting there before its first set.
               onComplete={(sec) => {
@@ -257,7 +274,7 @@ function Story({ view }: { view: SessionView }) {
                 else setRest(null)
                 go(pre + i + 1)
               }}
-              startedAt={session.createdAt}
+              startedAt={session.startedAt}
             />
           </div>
         ))}
@@ -332,6 +349,27 @@ function RoutineSegment({ label, done, active, onClick }: { label: string; done:
   )
 }
 
+function RestPill({ until, name, onClick }: { until: number; name: string; onClick: () => void }) {
+  const now = useNow(250)
+  const left = Math.max(0, Math.ceil((until - now) / 1000))
+  const ending = left > 0 && left <= 3
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-accent-600 py-1.5 pr-3 pl-1.5 text-left text-white"
+    >
+      <span
+        key={ending ? left : 'run'}
+        className={`rounded-full bg-black/15 px-2 py-0.5 font-display text-lg leading-none font-extrabold tabular-nums ${ending ? 'beat' : ''}`}
+      >
+        {left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : w.go}
+      </span>
+      <span className="min-w-0 truncate text-xs font-bold tracking-wider uppercase">{name}</span>
+    </button>
+  )
+}
+
 function SoundToggle() {
   const [muted, setState] = useState(isMuted)
   return (
@@ -377,13 +415,14 @@ function useNow(ms: number) {
   return now
 }
 
-function Clock({ since, className = 'text-xl' }: { since: string; className?: string }) {
+// Not started yet (a program day in preview): a still 0:00, dimmed.
+function Clock({ since, className = 'text-xl' }: { since: string | null; className?: string }) {
   const now = useNow(1000)
-  const sec = Math.max(0, Math.floor((now - new Date(since).getTime()) / 1000))
+  const sec = since ? Math.max(0, Math.floor((now - new Date(since).getTime()) / 1000)) : 0
   const h = Math.floor(sec / 3600)
   const mm = String(Math.floor((sec % 3600) / 60)).padStart(h ? 2 : 1, '0')
   return (
-    <span className={`font-display leading-none font-extrabold tabular-nums ${className}`}>
+    <span className={`font-display leading-none font-extrabold tabular-nums ${className} ${since ? '' : 'opacity-40'}`}>
       {h ? `${h}:` : ''}
       {mm}:{String(sec % 60).padStart(2, '0')}
     </span>
@@ -408,11 +447,12 @@ function ExerciseCard({
   rest,
   onRest,
   onRestEnd,
+  onRestExtend,
   onNext,
   onComplete,
   startedAt,
 }: {
-  startedAt: string
+  startedAt: string | null
   sessionId: number
   item: SessionItem
   index: number
@@ -422,6 +462,7 @@ function ExerciseCard({
   rest: Rest | null
   onRest: (sec: number) => void
   onRestEnd: () => void
+  onRestExtend: () => void
   onNext: () => void
   onComplete: (restSec: number) => void
 }) {
@@ -446,6 +487,9 @@ function ExerciseCard({
   const [minutes, setMinutes] = useState(String(target?.durationMin ?? ''))
   const [km, setKm] = useState(String(target?.distanceKm ?? ''))
   const [hr, setHr] = useState('')
+  // Cardio: the run timer is going (or paused); saving waits for its "Fine".
+  const runKey = `ht.run.${sessionId}.${itemKey(item)}`
+  const [running, setRunning] = useState(() => isCardio && !!loadRun(runKey))
   // Reps and load are shown as a summary; the steppers open only on "Modifica".
   const [editing, setEditing] = useState(false)
 
@@ -512,7 +556,9 @@ function ExerciseCard({
           )}
           <SetDots item={item} />
         </div>
+        {exercise.benchAngle != null && <BenchAngle exerciseId={exercise.id} deg={exercise.benchAngle} readOnly={readOnly} />}
         {target?.notes && <p className="truncate text-xs text-neutral-500">{target.notes}</p>}
+        {!readOnly && !done && <LastTime item={item} />}
         {suggestion && !readOnly && !done && <p className="line-clamp-2 text-xs text-accent-700">{progressionNote(suggestion.note)}</p>}
         {isCardio && !readOnly && cardio.lastWeekKm > 0 && <p className="text-xs text-neutral-500">{w.weekCap(cardio.lastWeekKm, cardio.weekCapKm)}</p>}
       </div>
@@ -534,7 +580,7 @@ function ExerciseCard({
 
       <div className="space-y-3">
         {rest ? (
-          <RestTimer key={rest.until} until={rest.until} total={rest.total} next={planned ? w.setOf(n, planned) : w.set(n)} onDone={onRestEnd} />
+          <RestTimer until={rest.until} total={rest.total} next={planned ? w.setOf(n, planned) : w.set(n)} onDone={onRestEnd} onExtend={onRestExtend} />
         ) : done && !more ? (
           <Completed sets={sets.length} planned={planned} readOnly={readOnly} />
         ) : null}
@@ -553,13 +599,18 @@ function ExerciseCard({
         {showInputs &&
           !timed &&
           (isCardio ? (
-            <div className="grid grid-cols-3 gap-2">
-              <NumberField label={w.minutes} value={minutes} onChange={setMinutes} placeholder={String(elapsedSince(startedAt))} />
-              <NumberField label={w.km} value={km} onChange={setKm} />
-              <NumberField label={w.avgHr} value={hr} onChange={setHr} numeric />
-            </div>
-          ) : editing || !reps ? (
-            // Editing (or nothing to suggest): reps first and bigger, the load beside it.
+            <>
+              <RunTimer storageKey={runKey} goalMin={target?.durationMin ?? null} onRunning={setRunning} onStop={(min) => setMinutes(String(min))} />
+              {!running && (
+                <div className="grid grid-cols-3 gap-2">
+                  <NumberField label={w.minutes} value={minutes} onChange={setMinutes} placeholder={String(elapsedSince(startedAt))} />
+                  <NumberField label={w.km} value={km} onChange={setKm} />
+                  <NumberField label={w.avgHr} value={hr} onChange={setHr} numeric />
+                </div>
+              )}
+            </>
+          ) : editing || !reps || (exercise.kind === 'pesi' && !parseDecimal(load)) ? (
+            // Editing (or nothing to suggest, or weights with no kg yet): reps first and bigger, the load beside it.
             <div className="space-y-1.5">
               <div className="grid grid-cols-[3fr_2fr] gap-2">
                 <Stepper label={w.reps} value={reps} onChange={setReps} step={1} />
@@ -596,7 +647,8 @@ function ExerciseCard({
         {!readOnly && !rest && (
           <>
             {showInputs ? (
-              !timed && (
+              !timed &&
+              !running && (
                 <Button className="w-full py-4 text-base" disabled={add.isPending} onClick={() => log()}>
                   {setLabel} ✓
                 </Button>
@@ -624,6 +676,57 @@ function ExerciseCard({
       {swapping && target && <SwapSheet sessionId={sessionId} item={item} onClose={() => setSwapping(false)} />}
       {explain && target && <PrescriptionSheet item={item} onClose={() => setExplain(false)} />}
     </Card>
+  )
+}
+
+// Weights: what was lifted last time, the floor for today ("10 · 10 · 9 × 20 kg").
+function LastTime({ item }: { item: SessionItem }) {
+  const sets = item.last?.sets.filter((s) => s.reps != null || s.loadKg != null) ?? []
+  if (item.exercise.kind !== 'pesi' || !sets.length) return null
+  const num = (n: number) => n.toLocaleString(intl)
+  const loads = new Set(sets.map((s) => s.loadKg ?? 0))
+  const text =
+    loads.size === 1
+      ? `${sets.map((s) => s.reps ?? '?').join(' · ')}${sets[0]!.loadKg ? ` × ${num(sets[0]!.loadKg)} kg` : ''}`
+      : sets.map((s) => `${s.reps ?? '?'}×${num(s.loadKg ?? 0)}`).join(' · ') + ' kg'
+  return (
+    <p className="truncate text-xs text-neutral-500">
+      {w.lastTime}: <span className="font-semibold text-neutral-700 tabular-nums">{text}</span>
+    </p>
+  )
+}
+
+// Incline bench: the back rest angle, tap to set it to your bench (saved on the exercise).
+const BENCH_ANGLES = [15, 30, 45, 60]
+function BenchAngle({ exerciseId, deg, readOnly }: { exerciseId: number; deg: number; readOnly: boolean }) {
+  const [open, setOpen] = useState(false)
+  const save = useBenchAngle(exerciseId)
+  if (readOnly) return <p className="text-xs font-semibold text-neutral-600">{w.benchAt(deg)}</p>
+  return (
+    <>
+      <button type="button" className="flex items-center gap-1.5 text-xs font-semibold text-neutral-600" onClick={() => setOpen(true)}>
+        {w.benchAt(deg)}
+        <span className="text-accent-700">{t.common.edit}</span>
+      </button>
+      {open && (
+        <Sheet title={w.benchAngle} onClose={() => setOpen(false)}>
+          <div className="space-y-3">
+            <Segmented
+              value={String(deg)}
+              options={[...new Set([...BENCH_ANGLES, deg])].sort((a, b) => a - b).map((d) => ({ value: String(d), label: `${d}°` }))}
+              onChange={(v) =>
+                save.mutateAsync(Number(v)).then(
+                  () => setOpen(false),
+                  () => {},
+                )
+              }
+            />
+            <p className="text-sm text-neutral-500">{w.benchHint}</p>
+            {save.error && <p className="text-sm text-red-600">{save.error.message}</p>}
+          </div>
+        </Sheet>
+      )}
+    </>
   )
 }
 
@@ -702,9 +805,9 @@ function Completed({ sets, planned, readOnly }: { sets: number; planned: number 
   )
 }
 
-function RestTimer({ until, total, next, onDone }: { until: number; total: number; next: string; onDone: () => void }) {
+// The rest lives in the story (`until`), so "+15″" moves it there too: the header pill shows the same time.
+function RestTimer({ until: end, total, next, onDone, onExtend }: { until: number; total: number; next: string; onDone: () => void; onExtend: () => void }) {
   const [now, setNow] = useState(() => Date.now())
-  const [end, setEnd] = useState(until)
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 250)
     return () => clearInterval(timer)
@@ -756,7 +859,7 @@ function RestTimer({ until, total, next, onDone }: { until: number; total: numbe
         <div className="h-full bg-black transition-[width] duration-200" style={{ width: `${Math.min(1, left / total) * 100}%` }} />
       </div>
       <div className="flex gap-2">
-        <button type="button" className="flex-1 rounded-full bg-black/15 py-2.5 text-xs font-bold uppercase" onClick={() => setEnd((e) => e + 15000)}>
+        <button type="button" className="flex-1 rounded-full bg-black/15 py-2.5 text-xs font-bold uppercase" onClick={onExtend}>
           +15″
         </button>
         <button type="button" className="flex-1 rounded-full bg-black py-2.5 text-xs font-bold text-accent-500 uppercase" onClick={onDone}>
@@ -772,6 +875,143 @@ function RestTimer({ until, total, next, onDone }: { until: number; total: numbe
           {w.notifyMe}
         </button>
       )}
+    </div>
+  )
+}
+
+/*
+  Run timer on cardio cards: start, pause, finish. It follows timestamps saved on the device, so it
+  keeps time with the phone locked or the page reloaded. With a planned duration it counts towards
+  it (bar, "mancano…", beeps in the last 3 seconds, a long one and a notification when the app is
+  in background at the goal) and keeps going after it. "Fine" puts the minutes in the field.
+*/
+type Run = { acc: number; since: number | null }
+const r = w.run
+
+function loadRun(key: string): Run | null {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? 'null') as Run | null
+  } catch {
+    return null
+  }
+}
+function saveRun(key: string, run: Run | null) {
+  try {
+    if (run) localStorage.setItem(key, JSON.stringify(run))
+    else localStorage.removeItem(key)
+  } catch {
+    // Storage unavailable: the timer lives in memory only.
+  }
+}
+const clock = (sec: number) => {
+  const h = Math.floor(sec / 3600)
+  const m = Math.floor((sec % 3600) / 60)
+  const s = String(sec % 60).padStart(2, '0')
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
+}
+
+function RunTimer({
+  storageKey,
+  goalMin,
+  onRunning,
+  onStop,
+}: {
+  storageKey: string
+  goalMin: number | null
+  onRunning: (on: boolean) => void
+  onStop: (minutes: number) => void
+}) {
+  const [run, setRunState] = useState<Run | null>(() => loadRun(storageKey))
+  const setRun = (x: Run | null) => {
+    setRunState(x)
+    saveRun(storageKey, x)
+    onRunning(!!x)
+  }
+  const now = useNow(run?.since ? 250 : 60_000)
+  const ms = run ? run.acc + (run.since ? now - run.since : 0) : 0
+  const sec = Math.floor(ms / 1000)
+  const goalSec = goalMin ? Math.round(goalMin * 60) : null
+  const left = goalSec ? goalSec - sec : null
+  const ending = !!run?.since && left !== null && left > 0 && left <= 3
+
+  useEffect(() => {
+    if (ending) tick()
+  }, [ending, left])
+  // The goal reached while watching: a long beep, once.
+  const reached = left !== null && left <= 0
+  const [beeped, setBeeped] = useState(reached)
+  useEffect(() => {
+    if (!reached || beeped || !run?.since) return
+    goSound()
+    buzz([200, 100, 200])
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the beep fires once, when the clock gets there
+    setBeeped(true)
+  }, [reached, beeped, run?.since])
+  // In another app (or the phone locked) the page sleeps: the goal arrives as a notification.
+  const goalAt = run?.since && goalSec && !reached ? run.since + goalSec * 1000 - run.acc : null
+  useEffect(() => {
+    if (!goalAt || !goalMin) return
+    const onVisibility = () => (document.hidden ? scheduleTimerPush('run', goalAt, r.reached, r.reachedBody(goalMin)) : cancelTimerPush('run'))
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility)
+      cancelTimerPush('run')
+    }
+  }, [goalAt, goalMin])
+
+  if (!run)
+    return (
+      <Button
+        className="w-full py-4 text-base"
+        onClick={() => {
+          unlockAudio()
+          setRun({ acc: 0, since: Date.now() })
+        }}
+      >
+        {r.start}
+      </Button>
+    )
+
+  const paused = !run.since
+  return (
+    <div className="space-y-3 rounded-2xl bg-accent-600 p-4 text-white">
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold tracking-wider uppercase">{paused ? r.paused : reached ? r.reached : goalMin ? r.goal(goalMin) : w.minutes}</p>
+          {left !== null && left > 0 && <p className="text-xs font-semibold opacity-70">{r.left(clock(left))}</p>}
+        </div>
+        <p
+          key={ending ? left : 'run'}
+          className={`font-display text-6xl leading-none font-extrabold tabular-nums ${ending ? 'beat' : ''} ${paused ? 'opacity-60' : ''}`}
+        >
+          {clock(sec)}
+        </p>
+      </div>
+      {goalSec && (
+        <div className="h-1.5 overflow-hidden rounded-full bg-black/20">
+          <div className="h-full bg-black transition-[width] duration-200" style={{ width: `${Math.min(1, sec / goalSec) * 100}%` }} />
+        </div>
+      )}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className="flex-1 rounded-full bg-black/15 py-2.5 text-xs font-bold uppercase"
+          onClick={() => setRun(paused ? { acc: run.acc, since: Date.now() } : { acc: ms, since: null })}
+        >
+          {paused ? r.resume : r.pause}
+        </button>
+        <button
+          type="button"
+          className="flex-1 rounded-full bg-black py-2.5 text-xs font-bold text-accent-500 uppercase"
+          onClick={() => {
+            setRun(null)
+            onStop(Math.max(1, Math.round(ms / 6000) / 10))
+          }}
+        >
+          {r.stop}
+        </button>
+      </div>
+      <p className="text-center text-[11px] font-semibold opacity-80">{r.hint}</p>
     </div>
   )
 }
@@ -995,7 +1235,8 @@ function Stepper({ label, value, onChange, step, small }: { label: string; value
   )
 }
 
-const elapsedSince = (iso: string) => Math.min(600, Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000)))
+// Minutes since the session started (never started: 1, the least a finished session can last).
+const elapsedSince = (iso: string | null) => (iso ? Math.min(600, Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000))) : 1)
 
 function NumberField({
   label,
@@ -1075,7 +1316,7 @@ function FinishCard({ view, cards, onAdd }: { view: SessionView; cards: SessionI
   const finished = !!session.finishedAt
   // Minutes so far, kept current; "Termina" reads the clock again when tapped.
   useNow(15_000)
-  const elapsed = elapsedSince(session.createdAt)
+  const elapsed = elapsedSince(session.startedAt)
   const doneCount = cards.filter(isDone).length
   const setCount = cards.reduce((s, c) => s + c.sets.length, 0)
   const toEffort = () => navigate({ to: '/allenamento/fatica/$id', params: { id: String(session.id) }, replace: true })
@@ -1106,7 +1347,7 @@ function FinishCard({ view, cards, onAdd }: { view: SessionView; cards: SessionI
           disabled={finish.isPending}
           onClick={() =>
             finish
-              .mutateAsync({ durationMin: elapsedSince(session.createdAt), rpe: null, notes: null })
+              .mutateAsync({ durationMin: elapsedSince(session.startedAt), rpe: null, notes: null })
               .then(toEffort)
               .catch(() => {})
           }
@@ -1265,7 +1506,7 @@ function ActivityCard({ view, icon }: { view: SessionView; icon: string }) {
   const navigate = useNavigate()
   const finish = useFinishSession(session.id)
   const remove = useDeleteSession()
-  const elapsed = () => elapsedSince(session.createdAt)
+  const elapsed = () => elapsedSince(session.startedAt)
   return (
     <Card>
       <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
@@ -1273,7 +1514,7 @@ function ActivityCard({ view, icon }: { view: SessionView; icon: string }) {
           {icon}
         </span>
         <p className="font-display text-4xl leading-none font-extrabold uppercase">{sessionLabel(session)}</p>
-        <Clock since={session.createdAt} className="text-7xl text-accent-600" />
+        <Clock since={session.startedAt} className="text-7xl text-accent-600" />
         <p className="max-w-64 text-sm text-neutral-500">{w.activityHint}</p>
       </div>
       {finish.error && <p className="text-sm text-red-600">{finish.error.message}</p>}

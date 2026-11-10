@@ -234,6 +234,9 @@ export const exercises = sqliteTable(
     muscles: text('muscles', { mode: 'json' }).$type<string[]>().notNull().default([]),
     // Equipment needed (names match the profile's equipment list); empty = none.
     equipment: text('equipment', { mode: 'json' }).$type<string[]>().notNull().default([]),
+    // Incline bench exercises: the back rest angle in degrees (the user sets it to their bench).
+    // Null = not an incline bench exercise.
+    benchAngle: integer('bench_angle'),
     notes: text('notes'),
     ...timestamps(),
   },
@@ -326,6 +329,9 @@ export const workoutSessions = sqliteTable(
     cooldownDone: integer('cooldown_done', { mode: 'boolean' }).notNull().default(false),
     // Estimated kcal above resting, set when the session is finished.
     kcalEst: real('kcal_est'),
+    // When the training began: a program day opens as a preview and starts with "Inizia" (or the
+    // first logged set); free sessions start when created. Null = not started yet.
+    startedAt: integer('started_at', { mode: 'timestamp' }),
     finishedAt: integer('finished_at', { mode: 'timestamp' }),
     ...timestamps(),
   },

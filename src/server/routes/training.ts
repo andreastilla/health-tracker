@@ -230,6 +230,17 @@ export const trainingRoutes = new Hono()
       )
     },
   )
+  // The back rest angle of an incline bench exercise, as set on the user's bench.
+  .put('/exercises/:id/bench-angle', zValidator('param', idParam), zValidator('json', z.object({ deg: z.number().int().min(5).max(85) })), (c) => {
+    const { id } = c.req.valid('param')
+    const updated = db
+      .update(exercises)
+      .set({ benchAngle: c.req.valid('json').deg, updatedAt: sql`(unixepoch())` })
+      .where(and(eq(exercises.userId, uid()), eq(exercises.id, id), isNotNull(exercises.benchAngle)))
+      .returning({ id: exercises.id })
+      .get()
+    return updated ? c.json({ ok: true }, 200) : c.json({ error: 'not_found' }, 404)
+  })
   .post('/exercises', zValidator('json', exerciseInput), (c) => {
     const input = c.req.valid('json')
     const clash = db
@@ -458,6 +469,8 @@ export const trainingRoutes = new Hono()
             activity: activity?.id ?? null,
             level,
             place: place ?? null,
+            // A program day opens as a preview: its clock starts with "Inizia". A free session starts now.
+            startedAt: day ? null : new Date(),
           })
           .returning()
           .get()
@@ -507,6 +520,7 @@ export const trainingRoutes = new Hono()
             durationMin: input.durationMin,
             rpe: input.rpe ?? null,
             notes: input.notes || null,
+            startedAt: new Date(),
             finishedAt: new Date(),
           })
           .returning()
@@ -579,6 +593,22 @@ export const trainingRoutes = new Hono()
       return updated ? c.json({ ok: true }, 200) : c.json({ error: 'not_found' }, 404)
     },
   )
+  // "Inizia": the session clock starts now (once; starting again keeps the first time).
+  .post('/sessions/:id/start', zValidator('param', idParam), (c) => {
+    const { id } = c.req.valid('param')
+    const session = db.select().from(workoutSessions).where(mineSession(id)).get()
+    if (!session) return c.json({ error: 'not_found' }, 404)
+    if (session.startedAt) return c.json(session, 200)
+    return c.json(
+      db
+        .update(workoutSessions)
+        .set({ startedAt: new Date(), updatedAt: sql`(unixepoch())` })
+        .where(mineSession(id))
+        .returning()
+        .get()!,
+      200,
+    )
+  })
   .get('/sessions/:id', zValidator('param', idParam), (c) => {
     const view = sessionView(c.req.valid('param').id)
     return view ? c.json(view, 200) : c.json({ error: 'not_found' }, 404)
@@ -588,6 +618,11 @@ export const trainingRoutes = new Hono()
     const input = c.req.valid('json')
     if (!db.select({ id: workoutSessions.id }).from(workoutSessions).where(mineSession(id)).get()) return c.json({ error: 'not_found' }, 404)
     if (missingExercises([input.exerciseId])) return c.json({ error: 'exercise_not_found' }, 400)
+    // A set logged without "Inizia" (warm-up skipped): the training has begun.
+    db.update(workoutSessions)
+      .set({ startedAt: sql`coalesce(${workoutSessions.startedAt}, unixepoch())` })
+      .where(mineSession(id))
+      .run()
     return c.json(
       db
         .insert(workoutSets)
