@@ -202,40 +202,6 @@ const ACTIVITY_ICONS: Record<string, ReactNode> = {
       <path d="M6 16l3.5-6.5H15L18 16M9.5 9.5 12 16h-6M13.5 6.5H16" />
     </>
   ),
-  corda: <path d="M5 3.5v5M19 3.5v5M5 8.5c0 10 14 10 14 0" />,
-  nuoto: (
-    <>
-      <circle cx="16" cy="7" r="1.5" />
-      <path d="M3 18c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M5 13.5l5-4 3 2.5 4-1.5" />
-    </>
-  ),
-  hiit: <path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z" />,
-  padel: (
-    <>
-      <circle cx="9" cy="9" r="6" />
-      <circle cx="19.5" cy="4.5" r="1.5" />
-      <path d="M3.6 7h10.8M3.6 11h10.8M7 3.4v11.2M11 3.4v11.2M13.3 13.3 20 20" />
-    </>
-  ),
-  calcio: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 8l3 2.2-1.1 3.6h-3.8L9 10.2zM12 8V3M15 10.2l4.5-1.5M13.9 13.8l2.6 3.9M10.1 13.8l-2.6 3.9M9 10.2l-4.5-1.5" />
-    </>
-  ),
-  basket: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M3 12h18M12 3v18M5.6 5.6c3.2 3.2 3.2 9.6 0 12.8M18.4 5.6c-3.2 3.2-3.2 9.6 0 12.8" />
-    </>
-  ),
-  arrampicata: <path d="M3 20l6.5-11 4 6.5 2.5-3.5 5 8zM9.5 9V4l3 1.5-3 1.5" />,
-  yoga: (
-    <>
-      <circle cx="12" cy="5" r="1.5" />
-      <path d="M12 8v5M6 10.5l6 1.5 6-1.5M7 19l5-6 5 6M4.5 19h15" />
-    </>
-  ),
 }
 
 export const ActivityIcon = ({ id, className }: P & { id: string | null | undefined }) => {
