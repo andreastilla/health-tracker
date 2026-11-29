@@ -3,17 +3,21 @@ import { ask } from '@/web/components/Confirm'
 import { routinesFor } from '@/shared/routines'
 import { routineMinutes } from '@/web/components/RoutineCard'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { PagerSkeleton, Screen } from '@/web/components/Pager'
-import { Button, Metric, Segmented } from '@/web/components/ui'
+import { Button, Metric } from '@/web/components/ui'
 import { Effort } from '@/web/components/Effort'
 import { LEVELS, activityOf, inLevel, type ActivityId, type Level, type Place } from '@/shared/training'
 import { ActivityPicker } from '@/web/components/ActivityPicker'
+import { ExerciseThumb } from '@/web/components/ExerciseMedia'
+import { IconDumbbell } from '@/web/components/icons'
+import { Sheet } from '@/web/components/Sheet'
 import { LogActivity } from '@/web/components/LogActivity'
 import { todayISO } from '@/web/lib/diary'
 import { addDays, mondayOf, weekdayOf } from '@/shared/nutrition'
 import {
   capitalize,
+  muscleLabel,
   sessionLabel,
   targetLabel,
   trainingTodayQuery,
@@ -39,7 +43,7 @@ type WeekSession = TrainingToday['week'][number]
   Today, on one screen, in exactly one of three states:
   - a session is in progress → only "Riprendi" (no way to start another one);
   - today's training is done → a summary, with a discreet "Allenati di nuovo";
-  - nothing yet → pick time and place, then one big day card with "Inizia".
+  - nothing yet → pick the version, then one big day card (place switch inside, the gym by default) with "Inizia".
 */
 function TrainingHome() {
   const date = todayISO()
@@ -269,7 +273,7 @@ function NoProgram({ date }: { date: string }) {
 function Plan({ data, date }: { data: TrainingToday; date: string }) {
   const navigate = useNavigate()
   const start = useStartSession()
-  const { program, suggestedDayId, places, estimates, levelMinutes, fatigue, week } = data
+  const { program, suggestedDayId, places, estimates, fatigue, week } = data
   const days = program!.days
   // After a run of very hard sessions, today starts from the short version.
   const [level, setLevel] = useState<Level>(fatigue ? 1 : 2)
@@ -279,7 +283,8 @@ function Plan({ data, date }: { data: TrainingToday; date: string }) {
   const byWeekday = days.some((d) => d.weekday)
   const [weekday, setWeekday] = useState(today)
   const [dayId, setDayId] = useState<number | null>(null)
-  const place = chosenPlace ?? (places[0] as Place | undefined) ?? null
+  // The gym unless picked otherwise (on the day card).
+  const place = chosenPlace ?? ((places as Place[]).includes('palestra') ? 'palestra' : ((places[0] as Place | undefined) ?? null))
   const day = byWeekday
     ? (days.find((d) => d.id === dayId) ?? days.find((d) => d.weekday === weekday))
     : (days.find((d) => d.id === (dayId ?? suggestedDayId)) ?? days[0])
@@ -313,41 +318,8 @@ function Plan({ data, date }: { data: TrainingToday; date: string }) {
           <b>{w.fatigue(fatigue.rpes.join(', '))}</b> {w.fatigueHint}
         </p>
       )}
-      <Segmented
-        value={String(level)}
-        options={LEVELS.map((l) => ({ value: String(l.value), label: `${t.labels.levels[l.value]} ${levelMinutes[l.value]}′` }))}
-        onChange={(v) => setLevel(Number(v) as Level)}
-      />
-      {places.length > 1 && place && (
-        <Segmented value={place} options={(places as Place[]).map((p) => ({ value: p, label: t.labels.places[p] }))} onChange={(v) => setPlace(v as Place)} />
-      )}
-      {pastDone.length ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-3">
-          <DoneSummary title={w.dayDone(capitalize(weekdayName(weekday)))} sessions={pastDone} />
-        </div>
-      ) : day ? (
-        <DayCard
-          day={day}
-          meta={label(day)}
-          level={level}
-          place={place}
-          minutes={estimates[day.id]?.[level]}
-          startLabel={startLabel(day)}
-          onStart={() => begin(day.id)}
-          disabled={start.isPending}
-        />
-      ) : (
-        <RestCard
-          days={days}
-          weekday={weekday}
-          today={today}
-          past={weekday < today}
-          suggestedDayId={suggestedDayId}
-          minutes={(id) => estimates[id]?.[level]}
-          onPick={setDayId}
-        />
-      )}
-      {/* The whole week: the days the program trains are in the area color, the rest can still be picked. */}
+      {/* The week on top, like a calendar's week view: weekday and date; the days the program trains are in the
+          area color, the rest can still be picked. */}
       {byWeekday ? (
         <div className="grid grid-cols-7 gap-1.5">
           {[1, 2, 3, 4, 5, 6, 7].map((n) => {
@@ -360,25 +332,25 @@ function Plan({ data, date }: { data: TrainingToday; date: string }) {
               <button
                 key={n}
                 type="button"
+                aria-label={n === today ? t.common.today : weekdayName(n)}
                 onClick={() => {
                   setWeekday(n)
                   setDayId(null)
                 }}
                 className={[
-                  'relative rounded-full py-1.5 text-center text-xs font-bold uppercase',
-                  missed && 'line-through opacity-60',
-                  n === weekday
-                    ? trains
-                      ? 'bg-accent-600 text-white'
-                      : 'bg-neutral-900 text-neutral-50'
-                    : trains
-                      ? 'bg-accent-100 text-accent-700'
-                      : 'bg-neutral-100 font-semibold text-neutral-500',
+                  'relative flex flex-col items-center gap-0.5 rounded-2xl py-1.5',
+                  missed && n !== weekday && 'opacity-60',
+                  // Picked: solid; training days: the area color; today: a ring.
+                  n === weekday ? 'bg-neutral-900 text-neutral-50' : trains ? 'bg-accent-100 text-accent-700' : 'bg-neutral-100 text-neutral-500',
+                  n === today && n !== weekday && 'ring-2 ring-accent-600 ring-inset',
                 ]
                   .filter(Boolean)
                   .join(' ')}
               >
-                {n === today ? t.common.today : weekdayName(n, 'short')}
+                <span className="text-[10px] leading-none font-bold uppercase">{weekdayName(n, 'short')}</span>
+                <span className={`font-display text-xl leading-none font-extrabold tabular-nums ${missed ? 'line-through' : ''}`}>
+                  {Number(addDays(monday, n - 1).slice(8))}
+                </span>
                 {done && <DoneBadge />}
               </button>
             )
@@ -404,6 +376,35 @@ function Plan({ data, date }: { data: TrainingToday; date: string }) {
             ))}
           </div>
         )
+      )}
+      {pastDone.length ? (
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
+          <DoneSummary title={w.dayDone(capitalize(weekdayName(weekday)))} sessions={pastDone} />
+        </div>
+      ) : day ? (
+        <DayCard
+          day={day}
+          meta={label(day)}
+          level={level}
+          onLevel={setLevel}
+          place={place}
+          places={places as Place[]}
+          onPlace={setPlace}
+          minutes={estimates[day.id]?.[level]}
+          startLabel={startLabel(day)}
+          onStart={() => begin(day.id)}
+          disabled={start.isPending}
+        />
+      ) : (
+        <RestCard
+          days={days}
+          weekday={weekday}
+          today={today}
+          past={weekday < today}
+          suggestedDayId={suggestedDayId}
+          minutes={(id) => estimates[id]?.[level]}
+          onPick={setDayId}
+        />
       )}
       <div className="flex items-center justify-end gap-4">
         <button type="button" className="shrink-0 text-xs font-semibold text-neutral-500" disabled={start.isPending} onClick={() => setPicking(true)}>
@@ -482,7 +483,10 @@ function DayCard({
   day,
   meta: label,
   level,
+  onLevel,
   place,
+  places,
+  onPlace,
   minutes,
   startLabel,
   onStart,
@@ -491,57 +495,153 @@ function DayCard({
   day: ProgramDay
   meta: string
   level: Level
+  onLevel: (level: Level) => void
   place: Place | null
+  places: Place[]
+  onPlace: (place: Place) => void
   minutes?: number
   startLabel: string
   onStart: () => void
   disabled?: boolean
 }) {
   const rows = day.exercises.filter((e) => inLevel(e, level))
-  const resolved = usePlaceResolver(place)(rows.map((e) => ({ exerciseId: e.exerciseId, name: e.exercise.name })))
+  const resolved = usePlaceResolver(place)(rows.map((e) => ({ exerciseId: e.exerciseId, name: e.exercise.name, media: e.exercise.media })))
+  const kept = rows.filter((_, i) => !resolved[i]?.missing)
   const routines = routinesFor(
-    rows.filter((_, i) => !resolved[i]?.missing).map((e) => e.exercise),
+    kept.map((e) => e.exercise),
     level,
   )
-  const meta = [label, minutes && `~${minutes}′`].filter(Boolean).join(' · ')
+  // The muscles the day works most: each exercise's main muscle, weighted by its sets.
+  const load = new Map<string, number>()
+  for (const e of kept) {
+    const main = e.exercise.muscles[0]
+    if (main) load.set(main, (load.get(main) ?? 0) + (e.sets ?? 1))
+  }
+  const muscles = [...load.entries()].sort((a, b) => b[1] - a[1]).map(([m]) => m)
+  const meta = [label, rows.length && w.exercises(kept.length), minutes && `~${minutes}′`].filter(Boolean).join(' · ')
+  const routineLine = routines && w.routines(routineMinutes(routines.warmup), routineMinutes(routines.cooldown))
+  const [all, setAll] = useState(false)
+  const list = useRef<HTMLDivElement>(null)
+  const more = useMoreBelow(list, `${day.id}-${level}-${place}`)
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 rounded-3xl bg-neutral-50 p-5 ring-1 ring-accent-200">
       <div>
         <p className="text-[11px] font-bold tracking-wider text-accent-600 uppercase">{meta}</p>
         <p className="font-display text-4xl leading-none font-extrabold uppercase">{day.name}</p>
-      </div>
-      {/* The list takes the room left; a very long day scrolls inside the card. */}
-      <ol className="no-scrollbar min-h-0 flex-1 space-y-1.5 overflow-y-auto text-sm">
-        {routines && (
-          <li className="flex justify-between gap-3 text-neutral-500">
-            <span>{t.training.warmup}</span>
-            <span className="shrink-0">~{routineMinutes(routines.warmup)}′</span>
-          </li>
-        )}
-        {rows.map((e, i) => {
-          const here = resolved[i]!
-          return (
-            <li key={e.id} className={here.missing ? 'flex justify-between gap-3 opacity-50' : 'flex justify-between gap-3'}>
-              <span className="min-w-0">
-                <span className={here.missing ? 'block truncate line-through' : 'block truncate'}>{here.name}</span>
-                {here.insteadOf && <span className="block truncate text-xs text-accent-700">{t.training.instead(here.insteadOf)}</span>}
-                {here.missing && <span className="block truncate text-xs text-amber-600">{w.skipNoEquipment}</span>}
+        {muscles.length > 0 && (
+          // One line only: the muscles that do not fit are left out.
+          <div className="mt-2 flex h-6 flex-wrap gap-1.5 overflow-hidden">
+            {muscles.map((m) => (
+              <span key={m} className="rounded-full bg-accent-100 px-2.5 py-1 text-[11px] leading-none font-bold text-accent-700 uppercase">
+                {muscleLabel(m)}
               </span>
-              <span className="shrink-0 text-neutral-500">{targetLabel(e)}</span>
-            </li>
-          )
-        })}
-        {routines && (
-          <li className="flex justify-between gap-3 text-neutral-500">
-            <span>{t.training.cooldown}</span>
-            <span className="shrink-0">~{routineMinutes(routines.cooldown)}′</span>
-          </li>
+            ))}
+          </div>
         )}
-        {!rows.length && <li className="text-neutral-500">{w.noExercises}</li>}
-      </ol>
+      </div>
+      {/* The exercises as numbered pills; tapping opens the whole day as a grid with photos. A very long day
+          scrolls inside the card, faded at the bottom while there is more. */}
+      <div
+        ref={list}
+        className="no-scrollbar min-h-0 flex-1 overflow-y-auto"
+        style={more ? { maskImage: 'linear-gradient(to bottom, #000 calc(100% - 2rem), transparent)' } : undefined}
+      >
+        {rows.length ? (
+          <div className="flex flex-wrap gap-1.5">
+            {rows.map((e, i) => {
+              const here = resolved[i]!
+              return (
+                <button
+                  key={e.id}
+                  type="button"
+                  onClick={() => setAll(true)}
+                  className={`flex max-w-full items-center gap-1.5 rounded-full bg-neutral-100 py-0.5 pr-2.5 pl-0.5 text-left text-xs font-semibold ${here.missing ? 'opacity-50' : ''}`}
+                >
+                  <span className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-neutral-900 text-[10px] font-bold text-neutral-50 tabular-nums">
+                    {i + 1}
+                  </span>
+                  <span className={`truncate ${here.missing ? 'line-through' : ''}`}>{here.name}</span>
+                  <span className="shrink-0 text-[11px] font-medium text-neutral-500 tabular-nums">{targetLabel(e, { brief: true })}</span>
+                </button>
+              )
+            })}
+            <button type="button" onClick={() => setAll(true)} className="rounded-full px-2 py-0.5 text-xs font-semibold text-neutral-700">
+              {w.seeAll} ›
+            </button>
+          </div>
+        ) : (
+          <p className="text-sm text-neutral-500">{w.noExercises}</p>
+        )}
+      </div>
+      {/* How long and where: the version (shorter after hard sessions) and the place, the gym by default. */}
+      <div className="-my-1 flex flex-wrap items-center justify-between gap-2">
+        <MiniSwitch value={level} options={LEVELS.map((l) => ({ value: l.value, label: t.labels.levels[l.value] }))} onChange={onLevel} />
+        {places.length > 1 && place && <MiniSwitch value={place} options={places.map((p) => ({ value: p, label: t.labels.places[p] }))} onChange={onPlace} />}
+      </div>
       <Button className="w-full py-4 text-base" disabled={disabled || !rows.length} onClick={onStart}>
         {startLabel}
       </Button>
+      {all && (
+        <Sheet title={day.name} onClose={() => setAll(false)}>
+          <div className="grid grid-cols-2 gap-2">
+            {rows.map((e, i) => {
+              const here = resolved[i]!
+              return (
+                <div key={e.id} className={`flex items-center gap-2 rounded-2xl bg-neutral-100 p-1.5 ${here.missing ? 'opacity-50' : ''}`}>
+                  <ExerciseThumb media={here.media} className="size-12" fallback={<IconDumbbell className="size-5 text-neutral-400" />} />
+                  <span className="min-w-0">
+                    <span className={`line-clamp-2 text-xs leading-tight font-semibold text-neutral-900 ${here.missing ? 'line-through' : ''}`}>
+                      {here.name}
+                    </span>
+                    <span className="block text-[11px] text-neutral-500 tabular-nums">{targetLabel(e, { brief: true })}</span>
+                    {here.insteadOf && <span className="block truncate text-[11px] text-accent-700">{t.training.instead(here.insteadOf)}</span>}
+                    {here.missing && <span className="block truncate text-[11px] text-amber-600">{w.skipNoEquipment}</span>}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+          {routineLine && <p className="text-xs text-neutral-500">{routineLine}</p>}
+        </Sheet>
+      )}
     </div>
   )
+}
+
+// A small segmented switch that fits inside a card.
+function MiniSwitch<T extends string | number>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <div className="flex rounded-full bg-neutral-100 p-0.5">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          onClick={() => onChange(o.value)}
+          className={`rounded-full px-2 py-1 text-[11px] font-bold uppercase ${o.value === value ? 'bg-neutral-900 text-neutral-50' : 'text-neutral-500'}`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// True while a scrolling box has content below its visible part. `content` changes when the rows do.
+function useMoreBelow(ref: RefObject<HTMLElement | null>, content: string) {
+  const [more, setMore] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const check = () => setMore(el.scrollTop + el.clientHeight < el.scrollHeight - 4)
+    check()
+    const observer = new ResizeObserver(check)
+    observer.observe(el)
+    for (const child of el.children) observer.observe(child)
+    el.addEventListener('scroll', check, { passive: true })
+    return () => {
+      observer.disconnect()
+      el.removeEventListener('scroll', check)
+    }
+  }, [ref, content])
+  return more
 }
