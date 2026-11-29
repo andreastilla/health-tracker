@@ -36,6 +36,7 @@ import { Route as AllenamentoSchedeIdRouteImport } from './routes/allenamento.sc
 import { Route as AllenamentoSessioneIdRouteImport } from './routes/allenamento.sessione.$id'
 import { Route as ProgressiMisureIndexRouteImport } from './routes/progressi.misure.index'
 import { Route as ProgressiMisureModificaRouteImport } from './routes/progressi.misure.modifica'
+import { Route as AllenamentoSchedeIdDettagliRouteImport } from './routes/allenamento.schede.$id_.dettagli'
 import { Route as PianoPlanIdOpzioniOptionIdRouteImport } from './routes/piano.$planId.opzioni.$optionId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -173,6 +174,12 @@ const ProgressiMisureModificaRoute = ProgressiMisureModificaRouteImport.update({
   path: '/progressi/misure/modifica',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AllenamentoSchedeIdDettagliRoute =
+  AllenamentoSchedeIdDettagliRouteImport.update({
+    id: '/allenamento/schede/$id_/dettagli',
+    path: '/allenamento/schede/$id/dettagli',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const PianoPlanIdOpzioniOptionIdRoute =
   PianoPlanIdOpzioniOptionIdRouteImport.update({
     id: '/piano/$planId/opzioni/$optionId',
@@ -208,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/progressi/misure/modifica': typeof ProgressiMisureModificaRoute
   '/allenamento/schede/': typeof AllenamentoSchedeIndexRoute
   '/progressi/misure/': typeof ProgressiMisureIndexRoute
+  '/allenamento/schede/$id/dettagli': typeof AllenamentoSchedeIdDettagliRoute
   '/piano/$planId/opzioni/$optionId': typeof PianoPlanIdOpzioniOptionIdRoute
 }
 export interface FileRoutesByTo {
@@ -238,6 +246,7 @@ export interface FileRoutesByTo {
   '/progressi/misure/modifica': typeof ProgressiMisureModificaRoute
   '/allenamento/schede': typeof AllenamentoSchedeIndexRoute
   '/progressi/misure': typeof ProgressiMisureIndexRoute
+  '/allenamento/schede/$id/dettagli': typeof AllenamentoSchedeIdDettagliRoute
   '/piano/$planId/opzioni/$optionId': typeof PianoPlanIdOpzioniOptionIdRoute
 }
 export interface FileRoutesById {
@@ -269,6 +278,7 @@ export interface FileRoutesById {
   '/progressi/misure/modifica': typeof ProgressiMisureModificaRoute
   '/allenamento/schede/': typeof AllenamentoSchedeIndexRoute
   '/progressi/misure/': typeof ProgressiMisureIndexRoute
+  '/allenamento/schede/$id_/dettagli': typeof AllenamentoSchedeIdDettagliRoute
   '/piano/$planId/opzioni/$optionId': typeof PianoPlanIdOpzioniOptionIdRoute
 }
 export interface FileRouteTypes {
@@ -301,6 +311,7 @@ export interface FileRouteTypes {
     | '/progressi/misure/modifica'
     | '/allenamento/schede/'
     | '/progressi/misure/'
+    | '/allenamento/schede/$id/dettagli'
     | '/piano/$planId/opzioni/$optionId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -331,6 +342,7 @@ export interface FileRouteTypes {
     | '/progressi/misure/modifica'
     | '/allenamento/schede'
     | '/progressi/misure'
+    | '/allenamento/schede/$id/dettagli'
     | '/piano/$planId/opzioni/$optionId'
   id:
     | '__root__'
@@ -361,6 +373,7 @@ export interface FileRouteTypes {
     | '/progressi/misure/modifica'
     | '/allenamento/schede/'
     | '/progressi/misure/'
+    | '/allenamento/schede/$id_/dettagli'
     | '/piano/$planId/opzioni/$optionId'
   fileRoutesById: FileRoutesById
 }
@@ -392,6 +405,7 @@ export interface RootRouteChildren {
   ProgressiMisureModificaRoute: typeof ProgressiMisureModificaRoute
   AllenamentoSchedeIndexRoute: typeof AllenamentoSchedeIndexRoute
   ProgressiMisureIndexRoute: typeof ProgressiMisureIndexRoute
+  AllenamentoSchedeIdDettagliRoute: typeof AllenamentoSchedeIdDettagliRoute
   PianoPlanIdOpzioniOptionIdRoute: typeof PianoPlanIdOpzioniOptionIdRoute
 }
 
@@ -586,6 +600,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProgressiMisureModificaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/allenamento/schede/$id_/dettagli': {
+      id: '/allenamento/schede/$id_/dettagli'
+      path: '/allenamento/schede/$id/dettagli'
+      fullPath: '/allenamento/schede/$id/dettagli'
+      preLoaderRoute: typeof AllenamentoSchedeIdDettagliRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/piano/$planId/opzioni/$optionId': {
       id: '/piano/$planId/opzioni/$optionId'
       path: '/piano/$planId/opzioni/$optionId'
@@ -624,6 +645,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProgressiMisureModificaRoute: ProgressiMisureModificaRoute,
   AllenamentoSchedeIndexRoute: AllenamentoSchedeIndexRoute,
   ProgressiMisureIndexRoute: ProgressiMisureIndexRoute,
+  AllenamentoSchedeIdDettagliRoute: AllenamentoSchedeIdDettagliRoute,
   PianoPlanIdOpzioniOptionIdRoute: PianoPlanIdOpzioniOptionIdRoute,
 }
 export const routeTree = rootRouteImport
