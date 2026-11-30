@@ -61,7 +61,7 @@ export const coach: typeof It = {
         [total === 1 ? '1 exercise' : `${total} exercises`, fresh && `${fresh} new`, doubts && `${doubts} to check`].filter(Boolean).join(' · '),
       question: 'Did I get it right?',
       questionHint: 'Check every day: exercises, sets, reps and rest. If something is off, tell me and I will fix it.',
-      yes: 'Yes, create the program',
+      yes: 'Yes, create it',
       no: 'No, fix it',
       correctTitle: 'What did I get wrong?',
       correctHint: 'Say it as you would to your trainer: I will redo the copy with your correction.',
