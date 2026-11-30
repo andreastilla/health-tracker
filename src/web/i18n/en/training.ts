@@ -101,8 +101,7 @@ export const training: typeof It = {
     distance: 'Distance',
     logActivity: 'Log activity',
     noProgram: 'No active program.',
-    noProgramAsk: 'Ask the coach for one (bubble below) or',
-    noProgramLink: 'make one yourself',
+    noProgramAsk: 'Ask the coach for a program',
     doneOn: (weekday) => `Done ${weekday} ✓`,
     missed: (weekday) => `${weekday} · missed`,
     plannedToday: 'Planned for today',
@@ -212,8 +211,9 @@ export const training: typeof It = {
 
   programs: {
     title: 'Programs',
-    new: '+ New',
-    empty: 'No programs. Create one yourself or ask the Coach for one.',
+    new: 'Ask the coach',
+    askText: 'Make me a new training program.',
+    empty: 'No programs: the coach makes them. Tap “Ask the coach”.',
     weeks: (n) => `${n} ${n === 1 ? 'week' : 'weeks'}`,
     fromCoach: 'by the Coach',
     program: 'Program',
@@ -287,10 +287,6 @@ export const training: typeof It = {
     deleteProgram: (name) => `Delete the program "${name}"?`,
     sessionsDoneStay: 'Sessions done are kept.',
     deleteProgramButton: 'Delete program',
-    newTitle: 'New program',
-    namePlaceholder: 'e.g. Full body 3 days',
-    newHint: 'Then add days and exercises one at a time. Or ask the coach for one from the bubble below.',
-    create: 'Create',
   },
 
   // Workouts logged with no connection (lib/offline.ts).

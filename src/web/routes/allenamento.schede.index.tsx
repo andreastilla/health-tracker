@@ -1,4 +1,5 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
+import { IconSparkle } from '@/web/components/icons'
 import { programsQuery, useActivateProgram, usePrograms, weekdayName } from '@/web/lib/training'
 import { Skeleton, SkeletonGroup } from '@/web/components/ui'
 import { prefetch } from '@/web/lib/query'
@@ -26,11 +27,13 @@ function Programs() {
     <section className="space-y-3">
       <header className="flex items-center justify-between">
         <h1>{w.title}</h1>
+        {/* Programs come only from the coach: the chat opens with the request already written. */}
         <Link
-          to="/allenamento/schede/$id"
-          params={{ id: 'nuova' }}
-          className="hit rounded-full bg-accent-600 px-4 py-2 text-xs font-bold tracking-wide text-white uppercase"
+          to="/coach/chat"
+          search={{ testo: w.askText }}
+          className="hit flex items-center gap-1.5 rounded-full bg-accent-600 px-4 py-2 text-xs font-bold tracking-wide text-white uppercase"
         >
+          <IconSparkle className="size-4" />
           {w.new}
         </Link>
       </header>
