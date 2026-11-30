@@ -252,6 +252,7 @@ export const training: typeof It = {
   program: {
     notFound: 'Program not found.',
     programChip: 'Program',
+    overview: 'Overview',
     programCard: 'The program',
     back: '← Programs',
     dayName: (letter) => `Day ${letter}`,
@@ -309,6 +310,9 @@ export const training: typeof It = {
     askWeekday: (program, day) => `Which weekday is best for day ${day} of the program "${program}"?`,
     askWeekdayLabel: 'Which day?',
     askProgram: (program) => `I'd like to change the program "${program}": `,
+    routineDrills: (n) => (n === 1 ? '1 movement' : `${n} movements`),
+    routineHint:
+      'The app makes them from this day’s exercises and the length you pick: they change by themselves when the program changes. In the session they are the first and the last card, with the guided timer.',
     restShort: 'rest',
     swap: '⇄ Swap',
     swapTitle: 'Swap exercise',
@@ -397,6 +401,21 @@ export const training: typeof It = {
     benchHint:
       'The back rest angle. The higher it is, the more your shoulders work: between 15° and 30° it’s mostly the upper chest. It stays saved for next time.',
     setOf: (n, of) => `Set ${n} of ${of}`,
+    done: {
+      label: 'Done',
+      done: 'Done',
+      volume: (kg) => `Volume ${kg} kg`,
+      reps: (n) => `${n} reps in all`,
+      held: (sec) => `${sec >= 60 ? `${Math.floor(sec / 60)}′ ${String(sec % 60).padStart(2, '0')}″` : `${sec}″`} held`,
+      load: (kg) => `${kg > 0 ? '↑ +' : '↓ '}${kg} kg since last time`,
+      moreReps: (n) => `${n > 0 ? '↑ +' : '↓ '}${n} reps since last time`,
+      moreSecs: (n) => `${n > 0 ? '↑ +' : '↓ '}${n} seconds since last time`,
+      firstExercise: 'First exercise ›',
+      routineTotal: (min, n) => `~${min}′ · ${n === 1 ? '1 movement' : `${n} movements`}`,
+      next: 'Next exercise ›',
+      finish: 'To the end ›',
+      more: '+ Extra set',
+    },
     set: (n) => `Set ${n}`,
     setOfDone: (n, of) => `Set ${n} of ${of} done`,
     setDone: (n) => `Set ${n} done`,
@@ -414,9 +433,6 @@ export const training: typeof It = {
     enough: 'That’s enough',
     skipExercise: 'Skip exercise',
     setsOf: (done, of) => `${done} of ${of} sets`,
-    completed: 'Exercise complete',
-    completedHint: (sets, of) => `${sets} of ${of} sets: that’s it, move on to the next.`,
-    completedFree: 'Done: move on to the next.',
     restDone: 'Rest over',
     yourTurn: (next) => `Your turn: ${next}`,
     rest: 'Rest',
@@ -501,6 +517,7 @@ export const training: typeof It = {
   },
 
   routine: {
+    auto: 'automatic',
     perSide: (sec) => `${sec}″ per side`,
     firstSide: 'First side',
     switchSide: 'Switch sides · second side',

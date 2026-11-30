@@ -4,14 +4,15 @@ import { keepAwake } from '@/web/lib/wake-lock'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ask } from '@/web/components/Confirm'
 import { Effort } from '@/web/components/Effort'
-import { ExerciseMedia } from '@/web/components/ExerciseMedia'
+import { ExerciseMedia, HowTo } from '@/web/components/ExerciseMedia'
 import { ExercisePicker } from '@/web/components/ExercisePicker'
-import { RoutineCard } from '@/web/components/RoutineCard'
+import { RoutineCard, routineMinutes } from '@/web/components/RoutineCard'
+import type { Routine } from '@/shared/routines'
 import { SessionCoach } from '@/web/components/SessionCoach'
 import { IconChat } from '@/web/components/icons'
 import { Sheet } from '@/web/components/Sheet'
 import { Button, Loading, Metric, Segmented } from '@/web/components/ui'
-import { DEFAULT_HOLD_SEC, pace, type Level } from '@/shared/training'
+import { DEFAULT_HOLD_SEC, doneResult, pace, type ExerciseKind, type Level } from '@/shared/training'
 import { exerciseTips, type ExerciseTips } from '@/shared/exercise-tips'
 import { formatDay } from '@/web/lib/diary'
 import { numText, parseDecimal } from '@/web/lib/num'
@@ -23,6 +24,7 @@ import { cancelTimerPush, enablePush, pushEnabled, pushSupported, scheduleTimerP
 import { useOutbox, useRealId } from '@/web/lib/offline'
 import { PendingSync } from '@/web/components/PendingSync'
 import {
+  drillText,
   progressionNote,
   sessionLabel,
   muscleLabel,
@@ -177,6 +179,14 @@ function Story({ view }: { view: SessionView }) {
     return routines && !session.cooldownDone ? cool : last
   })
   const [active, setActive] = useState(start)
+  // Where "Prossimo esercizio ›" on a finished card leads: the next exercise still to do after
+  // this one (wrapping round to any left earlier), then the cool-down if not done, else the end.
+  const ahead = (from: number) => {
+    const open = cards.map((c, i) => i).filter((i) => !isDone(cards[i]!) && !cards[i]!.missing)
+    const i = open.find((i) => i > from) ?? open.find((i) => i < from)
+    if (i !== undefined) return { slide: pre + i, exercise: true }
+    return { slide: routines && !session.cooldownDone ? cool : last, exercise: false }
+  }
   const onScreen = active >= pre && active < pre + cards.length ? cards[active - pre]!.exercise : null
   const go = (i: number, behavior: ScrollBehavior = 'smooth') => track.current?.scrollTo({ left: i * track.current.clientWidth, behavior })
   useLayoutEffect(() => {
@@ -279,20 +289,20 @@ function Story({ view }: { view: SessionView }) {
       >
         {routines && (
           <div className="h-full w-full shrink-0 snap-center snap-always px-4">
-            <Card>
-              <RoutineCard
-                part="warmup"
-                routine={routines.warmup}
-                done={session.warmupDone}
-                readOnly={finished}
-                onStart={startClock}
-                onFinish={() => {
-                  routineDone.mutate({ part: 'warmup', done: true })
-                  go(1)
-                }}
-                onSkip={() => go(1)}
-              />
-            </Card>
+            <RoutineSlide
+              part="warmup"
+              routine={routines.warmup}
+              done={session.warmupDone}
+              readOnly={finished}
+              onStart={startClock}
+              onFinish={() => {
+                routineDone.mutate({ part: 'warmup', done: true })
+                go(1)
+              }}
+              onSkip={() => go(1)}
+              onDoneNext={() => go(ahead(-1).slide)}
+              doneNextLast={!ahead(-1).exercise}
+            />
           </div>
         )}
         {cards.map((item, i) => (
@@ -309,6 +319,8 @@ function Story({ view }: { view: SessionView }) {
               onRestEnd={() => setRest(null)}
               onRestExtend={() => rest && setRest({ ...rest, until: rest.until + 15000, total: rest.total + 15 })}
               onNext={() => go(pre + i + 1)}
+              onDoneNext={() => go(ahead(i).slide)}
+              doneNextLast={!ahead(i).exercise}
               // Last planned set done: on to the next exercise, resting there before its first set.
               onComplete={(sec) => {
                 const next = cards[i + 1]
@@ -323,19 +335,19 @@ function Story({ view }: { view: SessionView }) {
         ))}
         {routines && (
           <div className="h-full w-full shrink-0 snap-center snap-always px-4">
-            <Card>
-              <RoutineCard
-                part="cooldown"
-                routine={routines.cooldown}
-                done={session.cooldownDone}
-                readOnly={finished}
-                onFinish={() => {
-                  routineDone.mutate({ part: 'cooldown', done: true })
-                  go(last)
-                }}
-                onSkip={() => go(last)}
-              />
-            </Card>
+            <RoutineSlide
+              part="cooldown"
+              routine={routines.cooldown}
+              done={session.cooldownDone}
+              readOnly={finished}
+              onFinish={() => {
+                routineDone.mutate({ part: 'cooldown', done: true })
+                go(last)
+              }}
+              onSkip={() => go(last)}
+              onDoneNext={() => go(last)}
+              doneNextLast
+            />
           </div>
         )}
         <div className="h-full w-full shrink-0 snap-center snap-always px-4">
@@ -364,6 +376,86 @@ function Story({ view }: { view: SessionView }) {
             }}
           />
         </Sheet>
+      )}
+    </div>
+  )
+}
+
+/*
+  The warm-up / cool-down slide: once done it looks like a finished exercise (DoneCard: the area's colour,
+  a ticked row per drill, the way on); "▶ Rifai" brings back the card with its timer.
+*/
+function RoutineSlide({ onDoneNext, doneNextLast, ...props }: Parameters<typeof RoutineCard>[0] & { onDoneNext: () => void; doneNextLast: boolean }) {
+  const [redo, setRedo] = useState(false)
+  if (props.done && !redo)
+    return (
+      <RoutineDone part={props.part} routine={props.routine} readOnly={props.readOnly} last={doneNextLast} onNext={onDoneNext} onRedo={() => setRedo(true)} />
+    )
+  return (
+    <Card>
+      <RoutineCard
+        {...props}
+        onFinish={() => {
+          setRedo(false)
+          props.onFinish()
+        }}
+      />
+    </Card>
+  )
+}
+
+const drillTime = (d: Routine['drills'][number]) =>
+  d.sided ? t.training.routine.perSide(d.sec / 2) : d.sec >= 120 ? `${Math.round(d.sec / 60)}′` : `${d.sec}″`
+
+function RoutineDone({
+  part,
+  routine,
+  readOnly,
+  last,
+  onNext,
+  onRedo,
+}: {
+  part: 'warmup' | 'cooldown'
+  routine: Routine
+  readOnly: boolean
+  last: boolean
+  onNext: () => void
+  onRedo: () => void
+}) {
+  return (
+    <div className="no-scrollbar flex h-full flex-col gap-3 overflow-y-auto rounded-3xl bg-accent-500 p-5 text-white [@media(max-height:720px)]:gap-2 [@media(max-height:720px)]:p-4">
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <p className="truncate text-[11px] font-bold tracking-wider text-black/65 uppercase">
+            {part === 'warmup' ? t.training.routine.before : t.training.routine.after} · {w.done.label}
+          </p>
+          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-black text-lg font-black text-accent-500">
+            ✓
+          </span>
+        </div>
+        <p className="mt-0.5 font-display text-4xl leading-[0.95] font-extrabold uppercase">{part === 'warmup' ? t.training.warmup : t.training.cooldown}</p>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5">
+        <ol className="no-scrollbar min-h-0 space-y-1.5 overflow-y-auto">
+          {routine.drills.map((d) => (
+            <li key={d.id} className="flex items-center gap-3 rounded-2xl bg-black/10 px-3 py-2">
+              <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-black text-xs font-black text-accent-500">
+                ✓
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold">{drillText(d).name}</span>
+              <span className="shrink-0 font-display text-xl leading-none font-extrabold tabular-nums">{drillTime(d)}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="px-1 pt-1 text-xs font-semibold text-black/65">{w.done.routineTotal(routineMinutes(routine), routine.drills.length)}</p>
+      </div>
+      <button type="button" onClick={onNext} className="w-full rounded-full bg-black py-4 text-base font-bold tracking-wide text-accent-500 uppercase">
+        {last ? w.done.finish : w.done.firstExercise}
+      </button>
+      {!readOnly && (
+        <button type="button" onClick={onRedo} className="hit w-full py-1 text-center text-sm font-semibold text-black/65">
+          {t.training.routine.redo}
+        </button>
       )}
     </div>
   )
@@ -480,6 +572,8 @@ function ExerciseCard({
   onRestEnd,
   onRestExtend,
   onNext,
+  onDoneNext,
+  doneNextLast,
   onComplete,
   startedAt,
   onAskCoach,
@@ -497,6 +591,8 @@ function ExerciseCard({
   onRestEnd: () => void
   onRestExtend: () => void
   onNext: () => void
+  onDoneNext: () => void
+  doneNextLast: boolean
   onComplete: (restSec: number) => void
 }) {
   const { exercise, target, suggestion, sets, original, missing } = item
@@ -562,6 +658,10 @@ function ExerciseCard({
   const n = sets.length + 1
   const setLabel = isCardio ? t.common.save : planned && n <= planned ? w.setOfDone(n, planned) : w.setDone(n)
   const showInputs = !readOnly && !rest && (!done || more)
+
+  // Done (and not reopened for an extra set): the card turns into its result.
+  if (done && !more && !rest && sets.length)
+    return <DoneCard item={item} index={index} count={count} readOnly={readOnly} last={doneNextLast} onNext={onDoneNext} onMore={() => setMore(true)} />
 
   return (
     <Card>
@@ -640,10 +740,7 @@ function ExerciseCard({
         <ExerciseMedia media={exercise.media} name={exercise.name} className="min-h-32 flex-1" />
       ) : exercise.notes ? (
         // No photos for this one: how to do it, in words.
-        <div className="flex flex-1 flex-col justify-center rounded-2xl bg-neutral-100 p-4">
-          <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">{w.howTo}</p>
-          <p className="mt-1 text-sm leading-snug text-neutral-800">{exercise.notes}</p>
-        </div>
+        <HowTo text={exercise.notes} className="flex-1" />
       ) : (
         <div className="flex-1" />
       )}
@@ -651,8 +748,6 @@ function ExerciseCard({
       <div className="space-y-3">
         {rest ? (
           <RestTimer until={rest.until} total={rest.total} next={planned ? w.setOf(n, planned) : w.set(n)} onDone={onRestEnd} onExtend={onRestExtend} />
-        ) : done && !more ? (
-          <Completed sets={sets.length} planned={isCardio ? null : planned} readOnly={readOnly} cardio={isCardio} />
         ) : null}
 
         {showInputs && timed && (
@@ -894,15 +989,100 @@ function SetTrack({ item, onDelete }: { item: SessionItem; onDelete?: (setId: nu
 }
 
 // Cardio is one continuous effort: no set count to report.
-function Completed({ sets, planned, readOnly, cardio }: { sets: number; planned: number | null; readOnly: boolean; cardio: boolean }) {
-  const hint = readOnly ? (cardio ? null : t.training.sets(sets)) : planned ? w.completedHint(sets, planned) : w.completedFree
+/*
+  A finished exercise (since 2026-11-30): the whole card in the area's colour and, where the photos were,
+  one row per set with its tick (10 × 40 kg; 45 s; 25′ · 4,2 km · 5:57/km), then the total (volume, reps or
+  seconds) and what moved since the last time. "+ Serie extra" turns it back into the exercise for one
+  more set (there the sets can also be deleted).
+*/
+function DoneCard({
+  item,
+  index,
+  count,
+  readOnly,
+  last,
+  onNext,
+  onMore,
+}: {
+  item: SessionItem
+  index: number
+  count: number
+  readOnly: boolean
+  last: boolean
+  onNext: () => void
+  onMore: () => void
+}) {
+  const { exercise, sets } = item
+  const r = doneResult(exercise.kind as ExerciseKind, !!exercise.timed, sets, item.last?.sets ?? [])
+  const row = (x: SessionItem['sets'][number]) =>
+    r.kind === 'cardio'
+      ? [
+          x.durationMin && `${numText(x.durationMin)}′`,
+          x.distanceKm && `${numText(x.distanceKm)} km`,
+          x.distanceKm && x.durationMin && pace(x.distanceKm, x.durationMin),
+          x.avgHr && `${x.avgHr} bpm`,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : r.kind === 'hold'
+        ? `${x.reps ?? '–'} s`
+        : `${x.reps ?? '–'}${x.loadKg ? ` × ${numText(x.loadKg)} kg` : ` ${w.repsShort}`}`
+  const total =
+    r.kind === 'cardio'
+      ? null
+      : r.kind === 'hold'
+        ? w.done.held(r.total)
+        : r.volume
+          ? w.done.volume(Math.round(r.volume).toLocaleString(intl))
+          : w.done.reps(r.total)
+  const delta =
+    r.kind === 'cardio' || !r.delta
+      ? null
+      : 'load' in r.delta
+        ? w.done.load(r.delta.load)
+        : 'reps' in r.delta
+          ? w.done.moreReps(r.delta.reps)
+          : w.done.moreSecs(r.delta.secs)
   return (
-    <div className="flex items-center gap-4 rounded-2xl bg-accent-600/10 p-4">
-      <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent-600 text-2xl font-bold text-white">✓</span>
+    <div className="no-scrollbar flex h-full flex-col gap-3 overflow-y-auto rounded-3xl bg-accent-500 p-5 text-white [@media(max-height:720px)]:gap-2 [@media(max-height:720px)]:p-4">
       <div>
-        <p className="font-display text-2xl leading-none font-extrabold uppercase">{w.completed}</p>
-        {hint && <p className="mt-1 text-xs text-neutral-600">{hint}</p>}
+        <div className="flex items-center justify-between gap-2">
+          <p className="truncate text-[11px] font-bold tracking-wider text-black/65 uppercase">
+            {w.exerciseOf(index + 1, count)} · {w.done.label}
+          </p>
+          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-black text-lg font-black text-accent-500">
+            ✓
+          </span>
+        </div>
+        <p className="mt-0.5 line-clamp-2 font-display text-4xl leading-[0.95] font-extrabold uppercase">{exercise.name}</p>
       </div>
+      <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5">
+        <ol className="space-y-1.5">
+          {sets.map((x, i) => (
+            <li key={x.id} className="flex items-center gap-3 rounded-2xl bg-black/10 px-3 py-2.5">
+              <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-black text-xs font-black text-accent-500">
+                ✓
+              </span>
+              <span className="flex-1 text-sm font-semibold">{r.kind === 'cardio' ? w.done.done : w.set(i + 1)}</span>
+              <span className="font-display text-2xl leading-none font-extrabold tabular-nums">{row(x)}</span>
+            </li>
+          ))}
+        </ol>
+        {(total || delta) && (
+          <p className="flex flex-wrap justify-between gap-x-3 px-1 pt-1 text-xs font-semibold">
+            {total && <span className="text-black/65">{total}</span>}
+            {delta && <span>{delta}</span>}
+          </p>
+        )}
+      </div>
+      <button type="button" onClick={onNext} className="w-full rounded-full bg-black py-4 text-base font-bold tracking-wide text-accent-500 uppercase">
+        {last ? w.done.finish : w.done.next}
+      </button>
+      {!readOnly && (
+        <button type="button" onClick={onMore} className="hit w-full py-1 text-center text-sm font-semibold text-black/65">
+          {w.done.more}
+        </button>
+      )}
     </div>
   )
 }

@@ -258,6 +258,7 @@ export const training = {
   program: {
     notFound: 'Scheda non trovata.',
     programChip: 'Scheda',
+    overview: 'Panoramica',
     programCard: 'La scheda',
     back: '← Schede',
     dayName: (letter: string) => `Giorno ${letter}`,
@@ -311,6 +312,9 @@ export const training = {
     askWeekday: (program: string, day: string) => `In quale giorno della settimana conviene mettere la giornata ${day} della scheda «${program}»?`,
     askWeekdayLabel: 'Quale giorno?',
     askProgram: (program: string) => `Vorrei modificare la scheda «${program}»: `,
+    routineDrills: (n: number) => (n === 1 ? '1 movimento' : `${n} movimenti`),
+    routineHint:
+      'Li prepara l’app dagli esercizi di questa giornata e dalla durata scelta: cambiano da soli quando cambi la scheda. Nella sessione sono la prima e l’ultima card, con il timer guidato.',
     restShort: 'rec',
     swap: '⇄ Cambia',
     swapTitle: 'Cambia esercizio',
@@ -399,6 +403,22 @@ export const training = {
     benchHint:
       'L’angolo dello schienale. Più è alto, più lavorano le spalle: tra 15° e 30° si lavora soprattutto la parte alta del petto. Resta salvato per la prossima volta.',
     setOf: (n: number, of: number) => `Serie ${n} di ${of}`,
+    // A finished exercise (DoneCard): the area's colour, its sets, the total and what moved.
+    done: {
+      label: 'Completato',
+      done: 'Fatto',
+      volume: (kg: string) => `Volume ${kg} kg`,
+      reps: (n: number) => `${n} ripetizioni in tutto`,
+      held: (sec: number) => `${sec >= 60 ? `${Math.floor(sec / 60)}′ ${String(sec % 60).padStart(2, '0')}″` : `${sec}″`} in tenuta`,
+      load: (kg: number) => `${kg > 0 ? '↑ +' : '↓ '}${String(kg).replace('.', ',')} kg dall’ultima volta`,
+      moreReps: (n: number) => `${n > 0 ? '↑ +' : '↓ '}${n} ripetizioni dall’ultima volta`,
+      moreSecs: (n: number) => `${n > 0 ? '↑ +' : '↓ '}${n} secondi dall’ultima volta`,
+      firstExercise: 'Primo esercizio ›',
+      routineTotal: (min: number, n: number) => `~${min}′ · ${n === 1 ? '1 movimento' : `${n} movimenti`}`,
+      next: 'Prossimo esercizio ›',
+      finish: 'Alla fine ›',
+      more: '+ Serie extra',
+    },
     set: (n: number) => `Serie ${n}`,
     setOfDone: (n: number, of: number) => `Serie ${n} di ${of} fatta`,
     setDone: (n: number) => `Serie ${n} fatta`,
@@ -416,9 +436,6 @@ export const training = {
     enough: 'Basta così',
     skipExercise: 'Salta esercizio',
     setsOf: (done: number, of: number) => `${done} serie su ${of}`,
-    completed: 'Esercizio completato',
-    completedHint: (sets: number, of: number) => `${sets} serie su ${of}: basta così, passa al prossimo.`,
-    completedFree: 'Fatto: passa al prossimo.',
     restDone: 'Recupero finito',
     yourTurn: (next: string) => `Tocca a te: ${next}`,
     rest: 'Recupero',
@@ -502,6 +519,7 @@ export const training = {
   },
 
   routine: {
+    auto: 'automatico',
     perSide: (sec: number) => `${sec}″ per lato`,
     firstSide: 'Primo lato',
     switchSide: 'Cambia lato · secondo lato',
