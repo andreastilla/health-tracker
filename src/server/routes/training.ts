@@ -29,6 +29,16 @@ const exerciseInput = z.object({
 // The parts of a set after the first (drop set, descending pyramid): a few, each reps × kg.
 const drops = z.array(z.object({ reps: z.number().int().min(1).max(600).nullable(), loadKg: z.number().min(0).max(1000).nullable() })).max(5)
 
+// What can be corrected in a logged set (the exercise and the program slot stay).
+const setChange = z.object({
+  reps: z.number().int().min(0).max(600).nullish(),
+  loadKg: optNum,
+  durationMin: optNum,
+  distanceKm: optNum,
+  avgHr: z.number().int().min(30).max(240).nullish(),
+  drops: drops.optional(),
+})
+
 const setInput = z.object({
   exerciseId: z.number().int().positive(),
   reps: z.number().int().min(0).max(600).nullish(),
@@ -551,11 +561,13 @@ export const trainingRoutes = new Hono()
       201,
     )
   })
-  // The parts after the first, added (or changed) once the set is logged.
-  .put('/sets/:id/drops', zValidator('param', idParam), zValidator('json', z.object({ drops })), (c) => {
+  // A logged set corrected (wrong numbers) or given more parts: only the fields sent change.
+  .patch('/sets/:id', zValidator('param', idParam), zValidator('json', setChange), (c) => {
+    const changes = Object.fromEntries(Object.entries(c.req.valid('json')).filter(([, v]) => v !== undefined))
+    if (!Object.keys(changes).length) return c.json({ error: 'nothing_to_change' }, 400)
     const row = db
       .update(workoutSets)
-      .set({ drops: c.req.valid('json').drops })
+      .set(changes)
       .where(and(eq(workoutSets.userId, uid()), eq(workoutSets.id, c.req.valid('param').id)))
       .returning()
       .get()

@@ -20,7 +20,7 @@ export type ProgramInput = InferRequestType<typeof t.programs.$post>['json']
 export type TrainingToday = InferResponseType<(typeof t.today)[':date']['$get'], 200>
 export type SessionView = InferResponseType<(typeof t.sessions)[':id']['$get'], 200>
 export type SessionItem = SessionView['items'][number]
-export type SetDrop = NonNullable<SetInput['drops']>[number]
+export type SetChange = InferRequestType<(typeof t.sets)[':id']['$patch']>['json']
 export type SetInput = InferRequestType<(typeof t.sessions)[':id']['sets']['$post']>['json']
 export type StartInput = InferRequestType<typeof t.sessions.$post>['json']
 export type TrainingStats = InferResponseType<typeof t.stats.$get, 200>
@@ -220,8 +220,9 @@ export const useAddSet = (sessionId: number) =>
   useSessionChange((json: SetInput) => perform({ kind: 'addSet', sessionId, setId: tempId(), json: { ...json, clientId: clientId(), at: Date.now() } }))
 
 export const useDeleteSet = (sessionId: number) => useSessionChange((setId: number) => perform({ kind: 'deleteSet', sessionId, setId }))
-export const useSetDrops = (sessionId: number) =>
-  useSessionChange(({ setId, drops }: { setId: number; drops: SetDrop[] }) => perform({ kind: 'setDrops', sessionId, setId, drops }))
+// A logged set corrected or given more parts (drops): only the fields in `changes`.
+export const useEditSet = (sessionId: number) =>
+  useSessionChange(({ setId, changes }: { setId: number; changes: SetChange }) => perform({ kind: 'editSet', sessionId, setId, changes }))
 
 // "Inizia" on a program day opened as a preview: the session clock starts.
 export const useBeginSession = (sessionId: number) => useSessionChange(() => perform({ kind: 'begin', sessionId, at: Date.now() }))

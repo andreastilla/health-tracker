@@ -30,7 +30,7 @@ import {
   muscleLabel,
   targetLabel,
   useAddSet,
-  useSetDrops,
+  useEditSet,
   useBenchAngle,
   useDeleteSession,
   useDeleteSet,
@@ -42,6 +42,7 @@ import {
   type Exercise,
   type SessionItem,
   type SessionView,
+  type SetChange,
 } from '@/web/lib/training'
 
 const w = t.training.session
@@ -599,7 +600,7 @@ function ExerciseCard({
   const { exercise, target, suggestion, sets, original, missing } = item
   const add = useAddSet(sessionId)
   const remove = useDeleteSet(sessionId)
-  const setDrops = useSetDrops(sessionId)
+  const editSet = useEditSet(sessionId)
   // The logged set whose parts are open in a sheet (by its index); `adding` = opened to add reps.
   const [openSet, setOpenSet] = useState<number | null>(null)
   const [adding, setAdding] = useState(false)
@@ -670,9 +671,10 @@ function ExerciseCard({
       index={openSet}
       set={sets[openSet]}
       adding={adding}
-      loadStep={needsLoad ? 2.5 : 1}
-      onSave={(setId, d) => {
-        setDrops.mutate({ setId, drops: d })
+      mode={isCardio ? 'cardio' : timed ? 'hold' : 'reps'}
+      needsLoad={needsLoad}
+      onSave={(setId, changes) => {
+        editSet.mutate({ setId, changes })
         setOpenSet(null)
       }}
       onDelete={(setId) => {
@@ -696,14 +698,10 @@ function ExerciseCard({
           last={doneNextLast}
           onNext={onDoneNext}
           onMore={() => setMore(true)}
-          onOpenSet={
-            isCardio || timed
-              ? undefined
-              : (i) => {
-                  setAdding(false)
-                  setOpenSet(i)
-                }
-          }
+          onOpenSet={(i) => {
+            setAdding(false)
+            setOpenSet(i)
+          }}
         />
         {setSheet}
       </>
@@ -784,14 +782,11 @@ function ExerciseCard({
         onTap={
           readOnly
             ? undefined
-            : !isCardio && !timed
-              ? (_, i) => {
-                  setAdding(false)
-                  setOpenSet(i)
-                }
-              : (setId, i) => ask(w.deleteSet(i + 1)).then((ok) => void (ok && remove.mutate(setId)))
+            : (_, i) => {
+                setAdding(false)
+                setOpenSet(i)
+              }
         }
-        open={!isCardio && !timed}
       />
 
       {/* The movement in photos takes the free room between the info and the inputs. */}
@@ -1027,8 +1022,8 @@ function SetDots({ item }: { item: SessionItem }) {
 }
 
 // Each logged set as a chip, wrapping onto more lines rather than scrolling sideways (a set with drops
-// is long), and never squeezed by the photos. A tap opens the set (`open`: its parts) or deletes it.
-function SetTrack({ item, onTap, open }: { item: SessionItem; onTap?: (setId: number, i: number) => void; open?: boolean }) {
+// is long), and never squeezed by the photos. A tap opens the set: correct it, add reps, delete it.
+function SetTrack({ item, onTap }: { item: SessionItem; onTap?: (setId: number, i: number) => void }) {
   const { sets, exercise } = item
   if (!sets.length) return null
   const isCardio = exercise.kind === 'cardio'
@@ -1056,7 +1051,7 @@ function SetTrack({ item, onTap, open }: { item: SessionItem; onTap?: (setId: nu
               : s.reps == null
                 ? `${w.set(i + 1)}${s.loadKg ? ` · ${numText(s.loadKg)} kg` : ''}`
                 : `${s.reps}${s.loadKg ? ` × ${numText(s.loadKg)} kg` : ` ${w.repsShort}`}${s.drops.length ? ` ${dropsText(s.drops)}` : ''}`}
-          {onTap && <span className="ml-1.5 text-neutral-400">{open ? '›' : '✕'}</span>}
+          {onTap && <span className="ml-1.5 text-neutral-400">›</span>}
         </button>
       ))}
     </div>
@@ -1658,11 +1653,14 @@ function DropRows({ drops, onChange, onAdd, loadStep }: { drops: DropDraft[]; on
   )
 }
 
-// A logged set: its parts (the drops can be added or changed here) and deleting it.
+// A logged set, to correct or complete: its numbers (wrong reps or kg typed in the gym), the reps done right
+// after it with less weight (weights and bodyweight: "Ripetizioni 2", 3…), and the trash to delete it.
+// No save button: what the sheet shows is kept when it closes, only if something changed.
 function SetSheet({
   index,
   set,
-  loadStep,
+  mode,
+  needsLoad,
   onSave,
   onDelete,
   onClose,
@@ -1670,40 +1668,64 @@ function SetSheet({
 }: {
   index: number
   set: SessionItem['sets'][number]
-  loadStep: number
-  onSave: (setId: number, d: { reps: number | null; loadKg: number | null }[]) => void
+  mode: 'reps' | 'hold' | 'cardio'
+  needsLoad: boolean
+  onSave: (setId: number, changes: SetChange) => void
   onDelete: (setId: number) => void
   onClose: () => void
-  // Opened to add reps (from the rest): one row ready. From a set's pill: what the set has.
+  // Opened to add reps (from the rest): one more row ready. From a set: what the set has.
   adding?: boolean
 }) {
-  const first = { reps: String(set.reps ?? ''), load: numText(set.loadKg ?? 0) }
-  const saved = set.drops.map((d) => ({ reps: String(d.reps ?? ''), load: numText(d.loadKg ?? 0) }))
+  const loadStep = needsLoad ? 2.5 : 1
+  const [reps, setReps] = useState(String(set.reps ?? ''))
+  const [load, setLoad] = useState(numText(set.loadKg))
+  const [minutes, setMinutes] = useState(numText(set.durationMin))
+  const [km, setKm] = useState(numText(set.distanceKm))
+  const [hr, setHr] = useState(set.avgHr ? String(set.avgHr) : '')
+  const saved = set.drops.map((d) => ({ reps: String(d.reps ?? ''), load: numText(d.loadKg) }))
+  const first = { reps, load }
   const [drops, setDrops] = useState<DropDraft[]>(() => (adding ? [...saved, nextDrop(saved.at(-1) ?? first, loadStep)] : saved))
-  // No save button: what the sheet shows is kept when it closes.
   const close = () => {
-    const next = dropsOf(drops)
-    if (JSON.stringify(next) !== JSON.stringify(set.drops)) onSave(set.id, next)
+    const now: SetChange =
+      mode === 'cardio'
+        ? { durationMin: parseDecimal(minutes), distanceKm: parseDecimal(km), avgHr: parseDecimal(hr) }
+        : mode === 'hold'
+          ? { reps: parseDecimal(reps) }
+          : { reps: parseDecimal(reps), loadKg: parseDecimal(load), drops: dropsOf(drops) }
+    const was = set as Record<string, unknown>
+    const changes = Object.fromEntries(Object.entries(now).filter(([k, v]) => JSON.stringify(v ?? null) !== JSON.stringify(was[k] ?? null)))
+    if (Object.keys(changes).length) onSave(set.id, changes)
     else onClose()
   }
   return (
     <Sheet title={w.dropTitle(index + 1)} onClose={close}>
-      <p className="mb-1 font-display text-3xl leading-none font-extrabold tabular-nums">
-        {set.reps ?? '?'} <span className="text-base font-semibold text-neutral-500">{w.repsShort}</span>
-        {set.loadKg ? (
-          <>
-            {' '}
-            × {numText(set.loadKg)} <span className="text-base font-semibold text-neutral-500">kg</span>
-          </>
-        ) : null}
-      </p>
-      <p className="mb-4 text-sm text-neutral-500">{w.dropHint}</p>
-      <DropRows drops={drops} onChange={setDrops} loadStep={loadStep} onAdd={() => setDrops([...drops, nextDrop(drops.at(-1) ?? first, loadStep)])} />
-      <div className="mt-5">
-        <button type="button" className="hit w-full py-1 text-center text-sm text-red-600" onClick={() => onDelete(set.id)}>
-          {w.deleteThisSet}
-        </button>
-      </div>
+      {mode === 'cardio' ? (
+        <div className="grid grid-cols-3 gap-2">
+          <NumberField label={w.minutes} value={minutes} onChange={setMinutes} />
+          <NumberField label={w.km} value={km} onChange={setKm} />
+          <NumberField label={w.avgHr} value={hr} onChange={setHr} numeric />
+        </div>
+      ) : mode === 'hold' ? (
+        <Stepper label={t.training.program.seconds} value={reps} onChange={setReps} step={5} />
+      ) : (
+        <>
+          <p className="px-1 text-[10px] font-bold tracking-wider text-accent-600 uppercase">{w.drop(1)}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Stepper label={w.reps} value={reps} onChange={setReps} step={1} small />
+            <Stepper label={needsLoad ? w.kg : w.kgExtra} value={load} onChange={setLoad} step={loadStep} small />
+          </div>
+          <p className="text-sm text-neutral-500">{w.dropHint}</p>
+          <DropRows drops={drops} onChange={setDrops} loadStep={loadStep} onAdd={() => setDrops([...drops, nextDrop(drops.at(-1) ?? first, loadStep)])} />
+        </>
+      )}
+      <button
+        type="button"
+        className="hit mx-auto mt-2 flex items-center gap-2 rounded-full bg-neutral-100 px-4 py-2 text-sm font-semibold text-red-600 active:bg-neutral-200"
+        onClick={() => onDelete(set.id)}
+      >
+        <IconTrash className="size-4" />
+        {w.deleteThisSet}
+      </button>
     </Sheet>
   )
 }

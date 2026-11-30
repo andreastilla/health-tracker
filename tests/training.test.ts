@@ -634,7 +634,7 @@ describe('drops: more parts inside one set', () => {
 
     // Added after, or changed: the list replaces the one before.
     const changed = await json<Set>(
-      req('PUT', `/training/sets/${second.id}/drops`, {
+      req('PATCH', `/training/sets/${second.id}`, {
         drops: [
           { reps: 8, loadKg: 70 },
           { reps: 6, loadKg: 60 },
@@ -645,11 +645,17 @@ describe('drops: more parts inside one set', () => {
       { reps: 8, loadKg: 70 },
       { reps: 6, loadKg: 60 },
     ])
-    expect((await req('PUT', '/training/sets/999999/drops', { drops: [] })).status).toBe(404)
-    // A few parts at most, each with at least one rep.
+    expect((await req('PATCH', '/training/sets/999999', { drops: [] })).status).toBe(404)
+    // A few parts at most, each with at least one rep; something to change.
     const six = Array.from({ length: 6 }, () => ({ reps: 5, loadKg: 50 }))
-    expect((await req('PUT', `/training/sets/${second.id}/drops`, { drops: six })).status).toBe(400)
-    expect((await req('PUT', `/training/sets/${second.id}/drops`, { drops: [{ reps: 0, loadKg: 50 }] })).status).toBe(400)
+    expect((await req('PATCH', `/training/sets/${second.id}`, { drops: six })).status).toBe(400)
+    expect((await req('PATCH', `/training/sets/${second.id}`, { drops: [{ reps: 0, loadKg: 50 }] })).status).toBe(400)
+    expect((await req('PATCH', `/training/sets/${second.id}`, {})).status).toBe(400)
+
+    // Wrong numbers typed in the gym: corrected, the rest of the set stays.
+    const fixed = await json<Set>(req('PATCH', `/training/sets/${first.id}`, { reps: 7, loadKg: 97.5 }))
+    expect(fixed).toMatchObject({ reps: 7, loadKg: 97.5, drops: [{ reps: 6, loadKg: 80 }] })
+    await req('PATCH', `/training/sets/${first.id}`, { reps: 8, loadKg: 100 })
 
     // The session view carries them with their set.
     type View = { items: { sets: Set[]; suggestion: { loadKg: number | null; reps: number | null } | null }[] }
