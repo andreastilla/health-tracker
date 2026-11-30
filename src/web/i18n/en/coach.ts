@@ -5,6 +5,7 @@ export const coach: typeof It = {
   kinds: { piano_alimentare: 'Meal plan', scheda: 'Training program' },
   status: { in_corso: 'Preparing…', bozza: 'To approve', errore: 'Error', approvata: 'Approved', scartata: 'Discarded' },
   review: 'review',
+  fromPdf: 'from the trainer’s PDF',
   expired: 'Timed out: the AI service did not answer in time',
   somethingWrong: 'Something went wrong.',
   chat: {

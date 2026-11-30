@@ -22,6 +22,10 @@ const it = {
   kinds: { piano_alimentare: 'Piano alimentare', scheda: 'Scheda di allenamento' },
   actions: { revisione: 'Revisione settimanale', piano_alimentare: 'Nuovo piano alimentare', scheda: 'Nuova scheda di allenamento' },
   started: (kind: string) => `Ho avviato la bozza: ${kind}.`,
+  // The trainer's program from a PDF (coach/import.ts), as it shows in the chat.
+  importAction: 'Importa la scheda del PT',
+  importStarted: 'Copio la scheda del tuo PT: quando è pronta controlla che l’abbia capita bene.',
+  importCorrection: (text: string) => `Correggi la scheda: ${text}`,
   suggestion: (kind: string, request: string) => `Proposta: ${kind} (${request}).`,
   // A change for one workout only, offered by the coach during the session ("Panca piana → Piegamenti").
   swaps: (list: string) => `Cambi proposti per oggi: ${list}.`,
@@ -96,6 +100,9 @@ const en: typeof it = {
   kinds: { piano_alimentare: 'Meal plan', scheda: 'Training program' },
   actions: { revisione: 'Weekly review', piano_alimentare: 'New meal plan', scheda: 'New training program' },
   started: (kind) => `Draft started: ${kind}.`,
+  importAction: 'Import my trainer’s program',
+  importStarted: 'I am copying your trainer’s program: when it is ready, check that I got it right.',
+  importCorrection: (text) => `Fix the program: ${text}`,
   suggestion: (kind, request) => `Suggestion: ${kind} (${request}).`,
   swaps: (list) => `Changes offered for today: ${list}.`,
   reviewMessage: (notes) => `This week's numbers: ${notes}`,

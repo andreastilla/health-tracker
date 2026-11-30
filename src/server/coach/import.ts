@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import { db } from '../db/client'
-import { EXERCISE_KINDS, aiProposals, exercises, type AiProposal } from '../db/schema'
+import { EXERCISE_KINDS, aiProposals, coachMessages, exercises, type AiProposal } from '../db/schema'
 import { createProgram, programExerciseInput } from '../training'
 import { uid } from '../auth/user'
 import { CoachError, chat, coachConfig, extractJson, type ChatMessage } from './llm'
@@ -254,12 +254,22 @@ function run(messages: ChatMessage[], request: string | null) {
   return row
 }
 
+// The chat follows an import like any other draft: what the person asked, then a card for the draft.
+function inChat(asked: string, p: { id: number }) {
+  db.insert(coachMessages).values({ userId: uid(), role: 'user', kind: 'action', content: asked }).run()
+  db.insert(coachMessages).values({ userId: uid(), role: 'assistant', kind: 'proposal', proposalId: p.id, content: coachText().importStarted }).run()
+}
+
 /** The program text read from a PDF on the phone (the file itself never reaches the server). */
-export const startImport = (text: string, note: string | null) => run(importMessages(text, note), note)
+export function startImport(text: string, note: string | null) {
+  const row = run(importMessages(text, note), note)
+  inChat(note ? `${coachText().importAction}: ${note}` : coachText().importAction, row)
+  return row
+}
 
 /**
  * "No, it's not right": the same conversation plus what the person says is wrong, for a corrected
- * draft. The old draft is set aside; asking again is also how a failed import is retried.
+ * draft. The old draft is set aside; asking again (no correction) is how a failed import is retried.
  */
 export function correctImport(p: AiProposal, correction: string | null) {
   const sent = (p.sent ?? []) as ChatMessage[]
@@ -272,6 +282,13 @@ export function correctImport(p: AiProposal, correction: string | null) {
         ]
       : sent
   const row = run(messages, correction ?? p.request)
+  // A correction is a new turn of the chat; a retry moves the old card to the new draft.
+  if (correction) inChat(coachText().importCorrection(correction), row)
+  else
+    db.update(coachMessages)
+      .set({ proposalId: row.id })
+      .where(and(eq(coachMessages.userId, uid()), eq(coachMessages.proposalId, p.id)))
+      .run()
   db.update(aiProposals)
     .set({ status: 'scartata', updatedAt: sql`(unixepoch())` })
     .where(and(eq(aiProposals.userId, uid()), eq(aiProposals.id, p.id)))

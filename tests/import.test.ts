@@ -2,7 +2,7 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { and, eq } from 'drizzle-orm'
 import { app } from '@/server/app'
 import { db } from '@/server/db/client'
-import { aiProposals, exercises, trainingPrograms } from '@/server/db/schema'
+import { aiProposals, coachMessages, exercises, trainingPrograms } from '@/server/db/schema'
 import { generateImport, importMessages, type ImportDraft } from '@/server/coach/import'
 
 process.env.REGOLO_API_KEY = 'test'
@@ -90,7 +90,7 @@ const copy = () => ({
 })
 
 afterEach(() => {
-  for (const t of [aiProposals, trainingPrograms]) db.delete(t).run()
+  for (const t of [coachMessages, aiProposals, trainingPrograms]) db.delete(t).run()
   db.delete(exercises).where(eq(exercises.name, 'Overhead extension con elastico')).run()
 })
 
@@ -146,6 +146,13 @@ describe('importing the trainer’s program', () => {
     expect(started.status).toBe(202)
     const first = await settled(((await started.json()) as { id: number }).id)
     expect(first).toMatchObject({ status: 'bozza', origin: 'importazione', kind: 'scheda' })
+    // In the chat like any other draft: what was asked, then the card that follows the draft.
+    const chat = () => db.select().from(coachMessages).where(eq(coachMessages.userId, 1)).all()
+    expect(chat().map((m) => [m.role, m.kind, m.proposalId])).toEqual([
+      ['user', 'action', null],
+      ['assistant', 'proposal', first.id],
+    ])
+    expect(chat()[0]!.content).toBe('Importa la scheda del PT: Lunedì e giovedì')
 
     // "No, it's not right": a new draft from the same conversation plus the correction.
     const fixed = copy()
@@ -159,6 +166,15 @@ describe('importing the trainer’s program', () => {
     expect(lastCall.messages.some((m) => m.content.includes('French press manubri 3x12-10-8'))).toBe(true)
     expect(db.select().from(aiProposals).where(eq(aiProposals.id, first.id)).get()!.status).toBe('scartata')
     expect((second.draft as ImportDraft).days[0]!.weekday).toBe(1)
+    // The correction is a new turn of the chat, with a card for the new draft.
+    expect(
+      chat()
+        .slice(2)
+        .map((m) => [m.role, m.kind, m.proposalId, m.role === 'user' ? m.content : null]),
+    ).toEqual([
+      ['user', 'action', null, 'Correggi la scheda: Il giorno A è il lunedì'],
+      ['assistant', 'proposal', second.id, null],
+    ])
 
     // "Yes, create it": the new exercise joins the catalog once, the program is active and marked as the trainer's.
     const approved = await json<{ appliedId: number }>(req('POST', `/coach/proposals/${second.id}/approve`))

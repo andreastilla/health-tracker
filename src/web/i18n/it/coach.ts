@@ -3,6 +3,7 @@ export const coach = {
   kinds: { piano_alimentare: 'Piano alimentare', scheda: 'Scheda di allenamento' },
   status: { in_corso: 'In preparazione…', bozza: 'Da approvare', errore: 'Errore', approvata: 'Approvata', scartata: 'Scartata' },
   review: 'revisione',
+  fromPdf: 'dal PDF del PT',
   // A draft that never came back (the server stores the code 'expired').
   expired: 'Tempo scaduto: il servizio AI non ha risposto in tempo',
   somethingWrong: 'Qualcosa è andato storto.',

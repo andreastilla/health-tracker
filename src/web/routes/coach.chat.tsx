@@ -461,12 +461,13 @@ function ProposalCard({ p }: { p: NonNullable<ChatMessage['proposal']> }) {
         <span className="font-semibold">
           {KIND_LABELS[p.kind]}
           {p.origin === 'revisione' && <span className="font-normal text-neutral-500"> · {t.coach.review}</span>}
+          {p.origin === 'importazione' && <span className="font-normal text-neutral-500"> · {t.coach.fromPdf}</span>}
         </span>
         <DraftStatus status={p.status} />
       </Link>
       {p.status === 'in_corso' && (
         <div className="mt-2">
-          <Waiting {...WAITS[p.kind]} startedAt={p.createdAt} compact />
+          <Waiting {...WAITS[p.origin === 'importazione' ? 'importazione' : p.kind]} startedAt={p.createdAt} compact />
         </div>
       )}
       {p.status === 'errore' && <RetryLine id={p.id} error={p.error} />}
@@ -529,6 +530,7 @@ function ProposalsSheet({ onClose }: { onClose: () => void }) {
                 <span className="min-w-0">
                   <b className="font-medium text-neutral-900">{KIND_LABELS[p.kind]}</b>
                   {p.origin === 'revisione' && <span> · {t.coach.review}</span>}
+                  {p.origin === 'importazione' && <span> · {t.coach.fromPdf}</span>}
                   <span className="block truncate text-xs text-neutral-400">
                     {when.format(new Date(p.createdAt))}
                     {p.request ? ` · ${p.request}` : ''}
