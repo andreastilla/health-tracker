@@ -311,6 +311,12 @@ export const training = {
     weekCap: (last: number, cap: number) => `Ultimi 7 giorni ${last} km: resta sotto ${cap} km questa settimana.`,
     deleteSet: (n: number) => `Eliminare la serie ${n}?`,
     howTo: 'Come si fa',
+    tips: 'Come si fa',
+    tipsSteps: 'Esecuzione',
+    tipsMistakes: 'Errori da evitare',
+    tipsCue: 'Da ricordare',
+    info: 'Info',
+    musclesShort: 'Muscoli',
     run: {
       start: '▶ Avvia il timer',
       pause: 'Pausa',

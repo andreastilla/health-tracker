@@ -12,6 +12,7 @@ import { IconChat } from '@/web/components/icons'
 import { Sheet } from '@/web/components/Sheet'
 import { Button, Loading, Metric, Segmented } from '@/web/components/ui'
 import { DEFAULT_HOLD_SEC, pace, type Level } from '@/shared/training'
+import { exerciseTips, type ExerciseTips } from '@/shared/exercise-tips'
 import { formatDay } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
 import { go as goSound, isMuted, setMuted, tick, unlockAudio } from '@/web/lib/sound'
@@ -503,6 +504,10 @@ function ExerciseCard({
   const [swapping, setSwapping] = useState(false)
   const [explain, setExplain] = useState(false)
   const [musclesOpen, setMusclesOpen] = useState(false)
+  const [tipsOpen, setTipsOpen] = useState(false)
+  const tips = exerciseTips(exercise.name)
+  // PREVIEW ONLY (removed before the PR): which of the three proposals the card shows.
+  const variant = tipsVariant()
   // After the planned sets the card rests on "basta così"; this reopens the inputs for one more.
   const [more, setMore] = useState(false)
   const isCardio = exercise.kind === 'cardio'
@@ -569,17 +574,11 @@ function ExerciseCard({
             {w.exerciseOf(index + 1, count)} · {t.labels.kinds[exercise.kind]}
           </p>
           <div className="flex shrink-0 gap-1.5">
-            {exercise.muscles.length > 0 && (
-              <button
-                type="button"
-                className="hit flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-600"
-                onClick={() => setMusclesOpen(true)}
-              >
-                <span aria-hidden className="flex size-3.5 items-center justify-center rounded-full border border-neutral-400 text-[9px] font-bold">
-                  i
-                </span>
-                {w.muscles}
-              </button>
+            {variant === 'a' && tips && <InfoChip label={w.tips} onClick={() => setTipsOpen(true)} />}
+            {variant === 'b' && (tips || exercise.muscles.length > 0) ? (
+              <InfoChip label={w.info} onClick={() => setTipsOpen(true)} />
+            ) : (
+              exercise.muscles.length > 0 && <InfoChip label={w.muscles} onClick={() => setMusclesOpen(true)} />
             )}
             {!readOnly && target && (
               <button
@@ -615,6 +614,15 @@ function ExerciseCard({
         </div>
         {exercise.benchAngle != null && <BenchAngle exerciseId={exercise.id} deg={exercise.benchAngle} readOnly={readOnly} />}
         {target?.notes && <p className="truncate text-xs text-neutral-500">{target.notes}</p>}
+        {variant === 'c' && tips && (
+          <button type="button" onClick={() => setTipsOpen(true)} className="hit flex w-full min-w-0 items-center gap-1.5 text-left text-xs">
+            <span className="shrink-0 font-bold tracking-wider text-accent-600 uppercase">{w.tipsCue}</span>
+            <span className="truncate text-neutral-700">{tips.cue}</span>
+            <span aria-hidden className="shrink-0 text-neutral-500">
+              ›
+            </span>
+          </button>
+        )}
         {!readOnly && !done && <LastTime item={item} />}
         {suggestion && !readOnly && !done && <p className="line-clamp-2 text-xs text-accent-700">{progressionNote(suggestion.note)}</p>}
         {isCardio && !readOnly && cardio.lastWeekKm > 0 && <p className="text-xs text-neutral-500">{w.weekCap(cardio.lastWeekKm, cardio.weekCapKm)}</p>}
@@ -753,6 +761,7 @@ function ExerciseCard({
       )}
       {explain && target && <PrescriptionSheet item={item} onClose={() => setExplain(false)} />}
       {musclesOpen && <MusclesSheet name={exercise.name} muscles={exercise.muscles} onClose={() => setMusclesOpen(false)} />}
+      {tipsOpen && <TipsSheet name={exercise.name} tips={tips} muscles={variant === 'b' ? exercise.muscles : []} onClose={() => setTipsOpen(false)} />}
     </Card>
   )
 }
@@ -1625,34 +1634,109 @@ function setsSummary(c: SessionItem) {
       : sets.map((x) => `${x.reps ?? '–'}×${numText(x.loadKg ?? 0)}`).join(' · ')
 }
 
+// PREVIEW ONLY (removed before the PR).
+function tipsVariant(): 'a' | 'b' | 'c' {
+  try {
+    const v = localStorage.getItem('ht.preview.tips')
+    return v === 'b' || v === 'c' ? v : 'a'
+  } catch {
+    return 'a'
+  }
+}
+
+// A small ⓘ pill in the card's header.
+function InfoChip({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="hit flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-600"
+      onClick={onClick}
+    >
+      <span aria-hidden className="flex size-3.5 items-center justify-center rounded-full border border-neutral-400 text-[9px] font-bold">
+        i
+      </span>
+      {label}
+    </button>
+  )
+}
+
+// How to do the exercise well: the cue to keep in mind, the steps and the mistakes to avoid
+// (plus, when asked, the muscles: one sheet for everything about the movement).
+function TipsSheet({ name, tips, muscles, onClose }: { name: string; tips: ExerciseTips | null; muscles: string[]; onClose: () => void }) {
+  return (
+    <Sheet title={muscles.length ? name : w.tips} onClose={onClose}>
+      {!muscles.length && <p className="mb-3 text-sm text-neutral-500">{name}</p>}
+      {tips && (
+        <div className="space-y-5">
+          <p className="rounded-2xl bg-accent-500/10 px-4 py-3 text-base leading-snug font-semibold text-neutral-900">{tips.cue}</p>
+          <section>
+            <h2 className="mb-2 text-[11px] font-bold tracking-wider text-neutral-500 uppercase">{w.tipsSteps}</h2>
+            <ol className="space-y-2.5">
+              {tips.how.map((step, i) => (
+                <li key={i} className="flex gap-3">
+                  <span className="w-5 shrink-0 font-display text-xl leading-none font-extrabold text-accent-600">{i + 1}</span>
+                  <span className="text-sm leading-snug text-neutral-800">{step}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <section>
+            <h2 className="mb-2 text-[11px] font-bold tracking-wider text-neutral-500 uppercase">{w.tipsMistakes}</h2>
+            <ul className="space-y-2.5">
+              {tips.mistakes.map((m, i) => (
+                <li key={i} className="flex gap-3">
+                  <span aria-hidden className="w-5 shrink-0 text-center text-base leading-tight font-bold text-red-600">
+                    ✕
+                  </span>
+                  <span className="text-sm leading-snug text-neutral-800">{m}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      )}
+      {muscles.length > 0 && (
+        <section className={tips ? 'mt-5' : ''}>
+          <h2 className="mb-2 text-[11px] font-bold tracking-wider text-neutral-500 uppercase">{w.musclesTitle}</h2>
+          <MuscleList muscles={muscles} />
+        </section>
+      )}
+    </Sheet>
+  )
+}
+
 // Which muscles the exercise works and where they are: the first in the catalog is the main one.
 function MusclesSheet({ name, muscles, onClose }: { name: string; muscles: string[]; onClose: () => void }) {
-  const where = t.training.muscleWhere as Record<string, string | undefined>
   return (
     <Sheet title={w.musclesTitle} onClose={onClose}>
       <p className="mb-3 text-sm text-neutral-500">{name}</p>
-      <dl className="space-y-3">
-        {muscles.map((m, i) => (
-          <div key={m}>
-            <dt className="flex items-baseline gap-2">
-              <span className="font-semibold capitalize">{muscleLabel(m)}</span>
-              {muscles.length > 1 && (
-                <span
-                  className={
-                    i === 0
-                      ? 'text-[10px] font-bold tracking-wider text-accent-600 uppercase'
-                      : 'text-[10px] font-bold tracking-wider text-neutral-500 uppercase'
-                  }
-                >
-                  {i === 0 ? w.primary : w.secondary}
-                </span>
-              )}
-            </dt>
-            {where[m] && <dd className="text-sm text-neutral-600">{where[m]}</dd>}
-          </div>
-        ))}
-      </dl>
+      <MuscleList muscles={muscles} />
     </Sheet>
+  )
+}
+
+function MuscleList({ muscles }: { muscles: string[] }) {
+  const where = t.training.muscleWhere as Record<string, string | undefined>
+  return (
+    <dl className="space-y-3">
+      {muscles.map((m, i) => (
+        <div key={m}>
+          <dt className="flex items-baseline gap-2">
+            <span className="font-semibold capitalize">{muscleLabel(m)}</span>
+            {muscles.length > 1 && (
+              <span
+                className={
+                  i === 0 ? 'text-[10px] font-bold tracking-wider text-accent-600 uppercase' : 'text-[10px] font-bold tracking-wider text-neutral-500 uppercase'
+                }
+              >
+                {i === 0 ? w.primary : w.secondary}
+              </span>
+            )}
+          </dt>
+          {where[m] && <dd className="text-sm text-neutral-600">{where[m]}</dd>}
+        </div>
+      ))}
+    </dl>
   )
 }
 

@@ -305,6 +305,12 @@ export const training: typeof It = {
     weekCap: (last, cap) => `Last 7 days ${last} km: stay under ${cap} km this week.`,
     deleteSet: (n) => `Delete set ${n}?`,
     howTo: 'How to do it',
+    tips: 'How to',
+    tipsSteps: 'Execution',
+    tipsMistakes: 'Mistakes to avoid',
+    tipsCue: 'Keep in mind',
+    info: 'Info',
+    musclesShort: 'Muscles',
     run: {
       start: '▶ Start the timer',
       pause: 'Pause',
