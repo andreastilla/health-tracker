@@ -26,7 +26,17 @@ import {
   type ReviewFacts,
 } from '@/web/lib/coach'
 
-export const Route = createFileRoute('/coach/chat')({ component: ChatPage })
+// `testo`: a message written for the user by the page that opened the chat (e.g. Schede → "Chiedi al
+// coach"): it waits in the box, to change or send. `scheda`: the chat was opened from that program to
+// change it (its "Chiedi al coach"), so a program change the coach offers edits it instead of making a new one.
+type ChatSearch = { testo?: string; scheda?: number }
+export const Route = createFileRoute('/coach/chat')({
+  validateSearch: (q: Record<string, unknown>): ChatSearch => ({
+    ...(typeof q.testo === 'string' && q.testo.trim() ? { testo: q.testo.slice(0, 1000) } : {}),
+    ...(Number.isInteger(Number(q.scheda)) && Number(q.scheda) > 0 ? { scheda: Number(q.scheda) } : {}),
+  }),
+  component: ChatPage,
+})
 
 // Things the coach can prepare, from the "+" menu. What is typed in the box goes along as the request.
 const ACTIONS: { action: ChatAction; label: string; hint: string }[] = (['revisione', 'piano_alimentare', 'scheda'] as const).map((action) => ({
@@ -43,10 +53,11 @@ function ChatPage() {
   const { data } = useChat()
   const status = useCoachStatus()
   const coachBusy = useCoachBusy()
-  const send = useSendMessage()
+  const { testo, scheda } = Route.useSearch()
+  const send = useSendMessage(scheda)
   const act = useChatAction()
   const clear = useClearChat()
-  const [text, setText] = useState('')
+  const [text, setText] = useState(testo ?? '')
   const [menu, setMenu] = useState(false)
   const [history, setHistory] = useState(false)
   const list = useRef<HTMLDivElement>(null)
@@ -58,6 +69,15 @@ function ChatPage() {
   const ready = !!(status.data?.enabled && status.data.hasTargets)
   const error = send.error ?? act.error
   const voice = useVoiceTurns(send)
+
+  // A prefilled message: ready to send, caret at its end. It stays in the address (replacing the entry
+  // while the link's navigation is still settling replaced the page before it, and Indietro skipped it).
+  useEffect(() => {
+    if (!testo) return
+    const el = box.current
+    el?.focus()
+    el?.setSelectionRange(el.value.length, el.value.length)
+  }, [testo])
 
   // Keep the newest message in view (also when the keyboard resizes the list).
   useEffect(() => {

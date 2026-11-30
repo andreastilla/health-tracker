@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "b4f13d1b-24af-4cf4-bae6-6251c1db43f7",
+  "id": "941cf425-12e6-4f91-9494-31e0d1d01721",
   "prevId": "d8539204-c3fb-4671-ac20-02803d808225",
   "tables": {
     "ai_calls": {
@@ -166,6 +166,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "target_id": {
+          "name": "target_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "integer",
@@ -193,7 +200,21 @@
           "isUnique": false
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "ai_proposals_target_id_training_programs_id_fk": {
+          "name": "ai_proposals_target_id_training_programs_id_fk",
+          "tableFrom": "ai_proposals",
+          "tableTo": "training_programs",
+          "columnsFrom": [
+            "target_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -2817,14 +2838,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "drops": {
-          "name": "drops",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'[]'"
         },
         "planned_exercise_id": {
           "name": "planned_exercise_id",

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { t } from '@/web/lib/i18n'
-import { IconChevronDown } from '@/web/components/icons'
+import { IconChevronDown, IconMenuDots } from '@/web/components/icons'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
@@ -103,7 +103,7 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
   native <select>, whose iOS wheel needs "Fine" to close). A tap on an option picks it and closes; a
   tap outside or Escape just closes. `up`: the menu opens above, left-aligned (a pill at the bottom of
   a card, where a menu below would cover the button or go under the bottom bar); otherwise below,
-  right-aligned (a page header). `icon` goes before the value, an option's `detail` (e.g. "~40′") at
+  right-aligned (a page header), or left-aligned with `left` (a pill at the left edge of a card). `icon` goes before the value, an option's `detail` (e.g. "~40′") at
   its right in the menu.
 */
 export function PillSelect<T extends string | number>({
@@ -113,6 +113,7 @@ export function PillSelect<T extends string | number>({
   label,
   icon,
   up,
+  left,
   size = 'md',
 }: {
   value: T
@@ -121,6 +122,7 @@ export function PillSelect<T extends string | number>({
   label: string
   icon?: ReactNode
   up?: boolean
+  left?: boolean
   size?: 'sm' | 'md'
 }) {
   const [open, setOpen] = useState(false)
@@ -161,7 +163,7 @@ export function PillSelect<T extends string | number>({
           aria-label={label}
           className={cx(
             'absolute z-20 w-44 rounded-2xl bg-neutral-50 p-1.5 shadow-xl ring-1 ring-neutral-200',
-            up ? 'bottom-full left-0 mb-2' : 'top-full right-0 mt-2',
+            up ? 'bottom-full left-0 mb-2' : left ? 'top-full left-0 mt-2' : 'top-full right-0 mt-2',
           )}
         >
           {options.map((o) => (
@@ -181,6 +183,80 @@ export function PillSelect<T extends string | number>({
                 {o.detail && <span className="text-xs font-medium text-neutral-500 tabular-nums">{o.detail}</span>}
                 <span className="w-3 font-extrabold text-accent-600" aria-hidden>
                   {o.value === value ? '✓' : ''}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/*
+  "⋯": a round button opening the app's menu of actions for one thing (below it, right-aligned, as
+  PillSelect). A tap on an action runs it and closes; a tap outside or Escape just closes. Each action
+  can have an icon and a line under it that says what it does, so a choice like "Modifica" and
+  "Modifica con il coach" reads as two different ways and not as a text field to fill; `danger`
+  actions (Elimina) are red and set apart at the bottom.
+*/
+export function ActionMenu({
+  label,
+  items,
+}: {
+  label: string
+  items: { label: string; hint?: string; icon?: ReactNode; onSelect: () => void; danger?: boolean }[]
+}) {
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false)
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [open])
+  return (
+    <div ref={root} className="relative shrink-0">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={label}
+        onClick={() => setOpen(!open)}
+        className={cx(
+          'hit flex size-8 items-center justify-center rounded-full bg-neutral-100 text-neutral-600 transition',
+          open && 'ring-2 ring-neutral-900 ring-inset',
+        )}
+      >
+        <IconMenuDots className="size-4 rotate-90" />
+      </button>
+      {open && (
+        <ul
+          role="menu"
+          aria-label={label}
+          className="absolute top-full right-0 z-20 mt-2 w-60 rounded-2xl bg-neutral-50 p-1.5 shadow-xl ring-1 ring-neutral-200"
+        >
+          {items.map((item, i) => (
+            // A destructive action comes last, under a line.
+            <li key={item.label} role="none" className={cx(item.danger && !items[i - 1]?.danger && 'mt-1 border-t border-neutral-200 pt-1')}>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false)
+                  item.onSelect()
+                }}
+                className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2.5 text-left transition active:bg-neutral-100"
+              >
+                {item.icon && <span className={cx('mt-0.5 shrink-0 [&>svg]:size-4', item.danger ? 'text-red-600' : 'text-accent-700')}>{item.icon}</span>}
+                <span className="min-w-0">
+                  <span className={cx('block text-sm font-semibold', item.danger ? 'text-red-600' : 'text-neutral-900')}>{item.label}</span>
+                  {item.hint && <span className="block text-xs text-neutral-500">{item.hint}</span>}
                 </span>
               </button>
             </li>

@@ -4,16 +4,19 @@ import { keepAwake } from '@/web/lib/wake-lock'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ask } from '@/web/components/Confirm'
 import { Effort } from '@/web/components/Effort'
-import { ExerciseMedia } from '@/web/components/ExerciseMedia'
+import { ExerciseMedia, HowTo } from '@/web/components/ExerciseMedia'
 import { ExercisePicker } from '@/web/components/ExercisePicker'
-import { RoutineCard } from '@/web/components/RoutineCard'
+import { RoutineCard, routineMinutes } from '@/web/components/RoutineCard'
+import type { Routine } from '@/shared/routines'
 import { SessionCoach } from '@/web/components/SessionCoach'
 import { IconChat, IconTrash } from '@/web/components/icons'
 import { Sheet } from '@/web/components/Sheet'
 import { Button, Loading, Metric, Segmented } from '@/web/components/ui'
-import { DEFAULT_HOLD_SEC, pace, setVolume, type Level } from '@/shared/training'
+import { DEFAULT_HOLD_SEC, doneResult, pace, setVolume, type ExerciseKind, type Level } from '@/shared/training'
+import { exerciseTips, type ExerciseTips } from '@/shared/exercise-tips'
 import { formatDay } from '@/web/lib/diary'
-import { parseDecimal } from '@/web/lib/num'
+import { numText, parseDecimal } from '@/web/lib/num'
+import { Stepper } from '@/web/components/Stepper'
 import { go as goSound, isMuted, setMuted, tick, unlockAudio } from '@/web/lib/sound'
 import { buzz } from '@/web/lib/haptics'
 import { holdOverrun } from '@/web/lib/workout-prefs'
@@ -21,6 +24,7 @@ import { cancelTimerPush, enablePush, pushEnabled, pushSupported, scheduleTimerP
 import { useOutbox, useRealId } from '@/web/lib/offline'
 import { PendingSync } from '@/web/components/PendingSync'
 import {
+  drillText,
   progressionNote,
   sessionLabel,
   muscleLabel,
@@ -176,6 +180,14 @@ function Story({ view }: { view: SessionView }) {
     return routines && !session.cooldownDone ? cool : last
   })
   const [active, setActive] = useState(start)
+  // Where "Prossimo esercizio ›" on a finished card leads: the next exercise still to do after
+  // this one (wrapping round to any left earlier), then the cool-down if not done, else the end.
+  const ahead = (from: number) => {
+    const open = cards.map((c, i) => i).filter((i) => !isDone(cards[i]!) && !cards[i]!.missing)
+    const i = open.find((i) => i > from) ?? open.find((i) => i < from)
+    if (i !== undefined) return { slide: pre + i, exercise: true }
+    return { slide: routines && !session.cooldownDone ? cool : last, exercise: false }
+  }
   const onScreen = active >= pre && active < pre + cards.length ? cards[active - pre]!.exercise : null
   const go = (i: number, behavior: ScrollBehavior = 'smooth') => track.current?.scrollTo({ left: i * track.current.clientWidth, behavior })
   useLayoutEffect(() => {
@@ -278,20 +290,20 @@ function Story({ view }: { view: SessionView }) {
       >
         {routines && (
           <div className="h-full w-full shrink-0 snap-center snap-always px-4">
-            <Card>
-              <RoutineCard
-                part="warmup"
-                routine={routines.warmup}
-                done={session.warmupDone}
-                readOnly={finished}
-                onStart={startClock}
-                onFinish={() => {
-                  routineDone.mutate({ part: 'warmup', done: true })
-                  go(1)
-                }}
-                onSkip={() => go(1)}
-              />
-            </Card>
+            <RoutineSlide
+              part="warmup"
+              routine={routines.warmup}
+              done={session.warmupDone}
+              readOnly={finished}
+              onStart={startClock}
+              onFinish={() => {
+                routineDone.mutate({ part: 'warmup', done: true })
+                go(1)
+              }}
+              onSkip={() => go(1)}
+              onDoneNext={() => go(ahead(-1).slide)}
+              doneNextLast={!ahead(-1).exercise}
+            />
           </div>
         )}
         {cards.map((item, i) => (
@@ -308,6 +320,8 @@ function Story({ view }: { view: SessionView }) {
               onRestEnd={() => setRest(null)}
               onRestExtend={() => rest && setRest({ ...rest, until: rest.until + 15000, total: rest.total + 15 })}
               onNext={() => go(pre + i + 1)}
+              onDoneNext={() => go(ahead(i).slide)}
+              doneNextLast={!ahead(i).exercise}
               // Last planned set done: on to the next exercise, resting there before its first set.
               onComplete={(sec) => {
                 const next = cards[i + 1]
@@ -322,19 +336,19 @@ function Story({ view }: { view: SessionView }) {
         ))}
         {routines && (
           <div className="h-full w-full shrink-0 snap-center snap-always px-4">
-            <Card>
-              <RoutineCard
-                part="cooldown"
-                routine={routines.cooldown}
-                done={session.cooldownDone}
-                readOnly={finished}
-                onFinish={() => {
-                  routineDone.mutate({ part: 'cooldown', done: true })
-                  go(last)
-                }}
-                onSkip={() => go(last)}
-              />
-            </Card>
+            <RoutineSlide
+              part="cooldown"
+              routine={routines.cooldown}
+              done={session.cooldownDone}
+              readOnly={finished}
+              onFinish={() => {
+                routineDone.mutate({ part: 'cooldown', done: true })
+                go(last)
+              }}
+              onSkip={() => go(last)}
+              onDoneNext={() => go(last)}
+              doneNextLast
+            />
           </div>
         )}
         <div className="h-full w-full shrink-0 snap-center snap-always px-4">
@@ -363,6 +377,86 @@ function Story({ view }: { view: SessionView }) {
             }}
           />
         </Sheet>
+      )}
+    </div>
+  )
+}
+
+/*
+  The warm-up / cool-down slide: once done it looks like a finished exercise (DoneCard: the area's colour,
+  a ticked row per drill, the way on); "▶ Rifai" brings back the card with its timer.
+*/
+function RoutineSlide({ onDoneNext, doneNextLast, ...props }: Parameters<typeof RoutineCard>[0] & { onDoneNext: () => void; doneNextLast: boolean }) {
+  const [redo, setRedo] = useState(false)
+  if (props.done && !redo)
+    return (
+      <RoutineDone part={props.part} routine={props.routine} readOnly={props.readOnly} last={doneNextLast} onNext={onDoneNext} onRedo={() => setRedo(true)} />
+    )
+  return (
+    <Card>
+      <RoutineCard
+        {...props}
+        onFinish={() => {
+          setRedo(false)
+          props.onFinish()
+        }}
+      />
+    </Card>
+  )
+}
+
+const drillTime = (d: Routine['drills'][number]) =>
+  d.sided ? t.training.routine.perSide(d.sec / 2) : d.sec >= 120 ? `${Math.round(d.sec / 60)}′` : `${d.sec}″`
+
+function RoutineDone({
+  part,
+  routine,
+  readOnly,
+  last,
+  onNext,
+  onRedo,
+}: {
+  part: 'warmup' | 'cooldown'
+  routine: Routine
+  readOnly: boolean
+  last: boolean
+  onNext: () => void
+  onRedo: () => void
+}) {
+  return (
+    <div className="no-scrollbar flex h-full flex-col gap-3 overflow-y-auto rounded-3xl bg-accent-500 p-5 text-white [@media(max-height:720px)]:gap-2 [@media(max-height:720px)]:p-4">
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <p className="truncate text-[11px] font-bold tracking-wider text-black/65 uppercase">
+            {part === 'warmup' ? t.training.routine.before : t.training.routine.after} · {w.done.label}
+          </p>
+          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-black text-lg font-black text-accent-500">
+            ✓
+          </span>
+        </div>
+        <p className="mt-0.5 font-display text-4xl leading-[0.95] font-extrabold uppercase">{part === 'warmup' ? t.training.warmup : t.training.cooldown}</p>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5">
+        <ol className="no-scrollbar min-h-0 space-y-1.5 overflow-y-auto">
+          {routine.drills.map((d) => (
+            <li key={d.id} className="flex items-center gap-3 rounded-2xl bg-black/10 px-3 py-2">
+              <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-black text-xs font-black text-accent-500">
+                ✓
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold">{drillText(d).name}</span>
+              <span className="shrink-0 font-display text-xl leading-none font-extrabold tabular-nums">{drillTime(d)}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="px-1 pt-1 text-xs font-semibold text-black/65">{w.done.routineTotal(routineMinutes(routine), routine.drills.length)}</p>
+      </div>
+      <button type="button" onClick={onNext} className="w-full rounded-full bg-black py-4 text-base font-bold tracking-wide text-accent-500 uppercase">
+        {last ? w.done.finish : w.done.firstExercise}
+      </button>
+      {!readOnly && (
+        <button type="button" onClick={onRedo} className="hit w-full py-1 text-center text-sm font-semibold text-black/65">
+          {t.training.routine.redo}
+        </button>
       )}
     </div>
   )
@@ -479,6 +573,8 @@ function ExerciseCard({
   onRestEnd,
   onRestExtend,
   onNext,
+  onDoneNext,
+  doneNextLast,
   onComplete,
   startedAt,
   onAskCoach,
@@ -496,6 +592,8 @@ function ExerciseCard({
   onRestEnd: () => void
   onRestExtend: () => void
   onNext: () => void
+  onDoneNext: () => void
+  doneNextLast: boolean
   onComplete: (restSec: number) => void
 }) {
   const { exercise, target, suggestion, sets, original, missing } = item
@@ -507,7 +605,8 @@ function ExerciseCard({
   const [adding, setAdding] = useState(false)
   const [swapping, setSwapping] = useState(false)
   const [explain, setExplain] = useState(false)
-  const [musclesOpen, setMusclesOpen] = useState(false)
+  const [infoOpen, setInfoOpen] = useState(false)
+  const tips = exerciseTips(exercise.name)
   // After the planned sets the card rests on "basta così"; this reopens the inputs for one more.
   const [more, setMore] = useState(false)
   const isCardio = exercise.kind === 'cardio'
@@ -565,6 +664,51 @@ function ExerciseCard({
   const setLabel = isCardio ? t.common.save : planned && n <= planned ? w.setOfDone(n, planned) : w.setDone(n)
   const showInputs = !readOnly && !rest && (!done || more)
 
+  // A logged set's sheet: its parts (more reps), and deleting it.
+  const setSheet = openSet != null && sets[openSet] && (
+    <SetSheet
+      index={openSet}
+      set={sets[openSet]}
+      adding={adding}
+      loadStep={needsLoad ? 2.5 : 1}
+      onSave={(setId, d) => {
+        setDrops.mutate({ setId, drops: d })
+        setOpenSet(null)
+      }}
+      onDelete={(setId) => {
+        const i = openSet
+        setOpenSet(null)
+        void ask(w.deleteSet(i + 1)).then((ok) => ok && remove.mutate(setId))
+      }}
+      onClose={() => setOpenSet(null)}
+    />
+  )
+
+  // Done (and not reopened for an extra set): the card turns into its result; a set's row opens its sheet.
+  if (done && !more && !rest && sets.length)
+    return (
+      <>
+        <DoneCard
+          item={item}
+          index={index}
+          count={count}
+          readOnly={readOnly}
+          last={doneNextLast}
+          onNext={onDoneNext}
+          onMore={() => setMore(true)}
+          onOpenSet={
+            isCardio || timed
+              ? undefined
+              : (i) => {
+                  setAdding(false)
+                  setOpenSet(i)
+                }
+          }
+        />
+        {setSheet}
+      </>
+    )
+
   return (
     <Card>
       {/* Compact header: every line it saves goes to the photos. */}
@@ -574,16 +718,16 @@ function ExerciseCard({
             {w.exerciseOf(index + 1, count)} · {t.labels.kinds[exercise.kind]}
           </p>
           <div className="flex shrink-0 gap-1.5">
-            {exercise.muscles.length > 0 && (
+            {(tips || exercise.muscles.length > 0) && (
               <button
                 type="button"
                 className="hit flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-600"
-                onClick={() => setMusclesOpen(true)}
+                onClick={() => setInfoOpen(true)}
               >
                 <span aria-hidden className="flex size-3.5 items-center justify-center rounded-full border border-neutral-400 text-[9px] font-bold">
                   i
                 </span>
-                {w.muscles}
+                {w.info}
               </button>
             )}
             {!readOnly && target && (
@@ -620,6 +764,16 @@ function ExerciseCard({
         </div>
         {exercise.benchAngle != null && <BenchAngle exerciseId={exercise.id} deg={exercise.benchAngle} readOnly={readOnly} />}
         {target?.notes && <p className="truncate text-xs text-neutral-500">{target.notes}</p>}
+        {/* The cue in sight during the set; a tap opens everything about the movement. */}
+        {tips && (
+          <button type="button" onClick={() => setInfoOpen(true)} className="hit flex w-full min-w-0 items-center gap-1.5 text-left text-xs">
+            <span className="shrink-0 font-bold tracking-wider text-accent-600 uppercase">{w.tipsCue}</span>
+            <span className="truncate text-neutral-700">{tips.cue}</span>
+            <span aria-hidden className="shrink-0 text-neutral-500">
+              ›
+            </span>
+          </button>
+        )}
         {!readOnly && !done && <LastTime item={item} />}
         {suggestion && !readOnly && !done && <p className="line-clamp-2 text-xs text-accent-700">{progressionNote(suggestion.note)}</p>}
         {isCardio && !readOnly && cardio.lastWeekKm > 0 && <p className="text-xs text-neutral-500">{w.weekCap(cardio.lastWeekKm, cardio.weekCapKm)}</p>}
@@ -645,10 +799,7 @@ function ExerciseCard({
         <ExerciseMedia media={exercise.media} name={exercise.name} className="min-h-32 flex-1" />
       ) : exercise.notes ? (
         // No photos for this one: how to do it, in words.
-        <div className="flex flex-1 flex-col justify-center rounded-2xl bg-neutral-100 p-4">
-          <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">{w.howTo}</p>
-          <p className="mt-1 text-sm leading-snug text-neutral-800">{exercise.notes}</p>
-        </div>
+        <HowTo text={exercise.notes} className="flex-1" />
       ) : (
         <div className="flex-1" />
       )}
@@ -670,8 +821,6 @@ function ExerciseCard({
                 : undefined
             }
           />
-        ) : done && !more ? (
-          <Completed sets={sets.length} planned={isCardio ? null : planned} readOnly={readOnly} cardio={isCardio} />
         ) : null}
 
         {showInputs && timed && (
@@ -784,25 +933,8 @@ function ExerciseCard({
         />
       )}
       {explain && target && <PrescriptionSheet item={item} onClose={() => setExplain(false)} />}
-      {openSet != null && sets[openSet] && (
-        <SetSheet
-          index={openSet}
-          set={sets[openSet]}
-          adding={adding}
-          loadStep={needsLoad ? 2.5 : 1}
-          onSave={(setId, d) => {
-            setDrops.mutate({ setId, drops: d })
-            setOpenSet(null)
-          }}
-          onDelete={(setId) => {
-            const i = openSet
-            setOpenSet(null)
-            void ask(w.deleteSet(i + 1)).then((ok) => ok && remove.mutate(setId))
-          }}
-          onClose={() => setOpenSet(null)}
-        />
-      )}
-      {musclesOpen && <MusclesSheet name={exercise.name} muscles={exercise.muscles} onClose={() => setMusclesOpen(false)} />}
+      {infoOpen && <InfoSheet name={exercise.name} tips={tips} muscles={exercise.muscles} onClose={() => setInfoOpen(false)} />}
+      {setSheet}
     </Card>
   )
 }
@@ -932,15 +1064,113 @@ function SetTrack({ item, onTap, open }: { item: SessionItem; onTap?: (setId: nu
 }
 
 // Cardio is one continuous effort: no set count to report.
-function Completed({ sets, planned, readOnly, cardio }: { sets: number; planned: number | null; readOnly: boolean; cardio: boolean }) {
-  const hint = readOnly ? (cardio ? null : t.training.sets(sets)) : planned ? w.completedHint(sets, planned) : w.completedFree
+/*
+  A finished exercise (since 2026-11-30): the whole card in the area's colour and, where the photos were,
+  one row per set with its tick (10 × 40 kg; 45 s; 25′ · 4,2 km · 5:57/km), then the total (volume, reps or
+  seconds) and what moved since the last time. "+ Serie extra" turns it back into the exercise for one
+  more set (there the sets can also be deleted).
+*/
+function DoneCard({
+  item,
+  index,
+  count,
+  readOnly,
+  last,
+  onNext,
+  onMore,
+  onOpenSet,
+}: {
+  item: SessionItem
+  index: number
+  count: number
+  readOnly: boolean
+  last: boolean
+  onNext: () => void
+  onMore: () => void
+  // Weights and bodyweight: a set's row opens it, to add more reps to it (a drop set, also on the last set).
+  onOpenSet?: (index: number) => void
+}) {
+  const { exercise, sets } = item
+  const r = doneResult(exercise.kind as ExerciseKind, !!exercise.timed, sets, item.last?.sets ?? [])
+  const row = (x: SessionItem['sets'][number]) =>
+    r.kind === 'cardio'
+      ? [
+          x.durationMin && `${numText(x.durationMin)}′`,
+          x.distanceKm && `${numText(x.distanceKm)} km`,
+          x.distanceKm && x.durationMin && pace(x.distanceKm, x.durationMin),
+          x.avgHr && `${x.avgHr} bpm`,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : r.kind === 'hold'
+        ? `${x.reps ?? '–'} s`
+        : `${x.reps ?? '–'}${x.loadKg ? ` × ${numText(x.loadKg)} kg` : ` ${w.repsShort}`}`
+  const total =
+    r.kind === 'cardio'
+      ? null
+      : r.kind === 'hold'
+        ? w.done.held(r.total)
+        : r.volume
+          ? w.done.volume(Math.round(r.volume).toLocaleString(intl))
+          : w.done.reps(r.total)
+  const delta =
+    r.kind === 'cardio' || !r.delta
+      ? null
+      : 'load' in r.delta
+        ? w.done.load(r.delta.load)
+        : 'reps' in r.delta
+          ? w.done.moreReps(r.delta.reps)
+          : w.done.moreSecs(r.delta.secs)
   return (
-    <div className="flex items-center gap-4 rounded-2xl bg-accent-600/10 p-4">
-      <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent-600 text-2xl font-bold text-white">✓</span>
+    <div className="no-scrollbar flex h-full flex-col gap-3 overflow-y-auto rounded-3xl bg-accent-500 p-5 text-white [@media(max-height:720px)]:gap-2 [@media(max-height:720px)]:p-4">
       <div>
-        <p className="font-display text-2xl leading-none font-extrabold uppercase">{w.completed}</p>
-        {hint && <p className="mt-1 text-xs text-neutral-600">{hint}</p>}
+        <div className="flex items-center justify-between gap-2">
+          <p className="truncate text-[11px] font-bold tracking-wider text-black/65 uppercase">
+            {w.exerciseOf(index + 1, count)} · {w.done.label}
+          </p>
+          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-black text-lg font-black text-accent-500">
+            ✓
+          </span>
+        </div>
+        <p className="mt-0.5 line-clamp-2 font-display text-4xl leading-[0.95] font-extrabold uppercase">{exercise.name}</p>
       </div>
+      <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5">
+        <ol className="space-y-1.5">
+          {sets.map((x, i) => (
+            <li key={x.id}>
+              <button
+                type="button"
+                disabled={readOnly || !onOpenSet}
+                onClick={() => onOpenSet?.(i)}
+                className="flex w-full items-center gap-3 rounded-2xl bg-black/10 px-3 py-2.5 text-left"
+              >
+                <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-black text-xs font-black text-accent-500">
+                  ✓
+                </span>
+                <span className="flex-1 text-sm font-semibold">{r.kind === 'cardio' ? w.done.done : w.set(i + 1)}</span>
+                <span className="text-right">
+                  <span className="block font-display text-2xl leading-none font-extrabold tabular-nums">{row(x)}</span>
+                  {x.drops.length > 0 && <span className="block text-xs font-semibold text-black/65 tabular-nums">{dropsText(x.drops)}</span>}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        {(total || delta) && (
+          <p className="flex flex-wrap justify-between gap-x-3 px-1 pt-1 text-xs font-semibold">
+            {total && <span className="text-black/65">{total}</span>}
+            {delta && <span>{delta}</span>}
+          </p>
+        )}
+      </div>
+      <button type="button" onClick={onNext} className="w-full rounded-full bg-black py-4 text-base font-bold tracking-wide text-accent-500 uppercase">
+        {last ? w.done.finish : w.done.next}
+      </button>
+      {!readOnly && (
+        <button type="button" onClick={onMore} className="hit w-full py-1 text-center text-sm font-semibold text-black/65">
+          {w.done.more}
+        </button>
+      )}
     </div>
   )
 }
@@ -1376,9 +1606,6 @@ function Hold({
   )
 }
 
-// A number as the user types it: the locale's decimal separator (12,5 in Italian), no thousands grouping.
-const numText = (n: number | null | undefined) => (n == null ? '' : n.toLocaleString(intl, { maximumFractionDigits: 2, useGrouping: false }))
-
 type DropDraft = { reps: string; load: string }
 
 // The drops as the server takes them: the ones with reps.
@@ -1471,70 +1698,6 @@ function SetSheet({
         </button>
       </div>
     </Sheet>
-  )
-}
-
-function Stepper({
-  label,
-  value,
-  onChange,
-  step,
-  first,
-  highlight,
-  small,
-}: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-  step: number
-  // The value the first "+" gives an empty field (default: one step).
-  first?: number
-  // Still to fill in: ringed in the accent.
-  highlight?: boolean
-  small?: boolean
-}) {
-  const bump = (d: number) => {
-    const current = parseDecimal(value)
-    onChange(numText(!current && d > 0 && first ? first : Math.max(0, (current ?? 0) + d)))
-  }
-  return (
-    <div className={highlight ? 'rounded-2xl bg-neutral-100 p-2 ring-2 ring-accent-600' : 'rounded-2xl bg-neutral-100 p-2'}>
-      <p className="text-center text-[10px] font-bold tracking-wider text-neutral-500 uppercase">{label}</p>
-      <div className="flex items-center">
-        <button
-          type="button"
-          aria-label={w.less(label)}
-          className={`flex ${small ? 'size-8' : 'size-10'} shrink-0 items-center justify-center rounded-full bg-neutral-200 text-xl font-bold`}
-          onClick={() => bump(-step)}
-        >
-          −
-        </button>
-        <input
-          inputMode="decimal"
-          aria-label={label}
-          value={value}
-          placeholder="–"
-          onChange={(e) => onChange(e.target.value)}
-          // Select all after the tap is through: iOS drops a selection made during focus and leaves the caret instead.
-          onFocus={(e) => {
-            const el = e.currentTarget
-            setTimeout(() => el.setSelectionRange(0, el.value.length), 0)
-          }}
-          // Shrinks with the digits so a decimal load (102,5) still fits between the buttons.
-          className={`w-full min-w-0 bg-transparent text-center font-display font-extrabold tabular-nums outline-none placeholder:text-neutral-400 ${
-            small ? (value.length > 4 ? 'text-xl' : 'text-2xl') : value.length > 3 ? 'text-2xl' : 'text-4xl'
-          }`}
-        />
-        <button
-          type="button"
-          aria-label={w.more(label)}
-          className={`flex ${small ? 'size-8' : 'size-10'} shrink-0 items-center justify-center rounded-full bg-neutral-200 text-xl font-bold`}
-          onClick={() => bump(step)}
-        >
-          +
-        </button>
-      </div>
-    </div>
   )
 }
 
@@ -1791,34 +1954,73 @@ function setsSummary(c: SessionItem) {
       : sets.map((x) => `${x.reps ?? '–'}×${numText(x.loadKg ?? 0)}`).join(' · ')
 }
 
+// Everything about the movement in one sheet: the cue to keep in mind, the steps, the mistakes to avoid
+// (catalog exercises only) and the muscles it works.
+function InfoSheet({ name, tips, muscles, onClose }: { name: string; tips: ExerciseTips | null; muscles: string[]; onClose: () => void }) {
+  return (
+    <Sheet title={name} onClose={onClose}>
+      {tips && (
+        <div className="space-y-5">
+          <p className="rounded-2xl bg-accent-500/10 px-4 py-3 text-base leading-snug font-semibold text-neutral-900">{tips.cue}</p>
+          <section>
+            <h2 className="mb-2 text-[11px] font-bold tracking-wider text-neutral-500 uppercase">{w.tipsSteps}</h2>
+            <ol className="space-y-2.5">
+              {tips.how.map((step, i) => (
+                <li key={i} className="flex gap-3">
+                  <span className="w-5 shrink-0 font-display text-xl leading-none font-extrabold text-accent-600">{i + 1}</span>
+                  <span className="text-sm leading-snug text-neutral-800">{step}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <section>
+            <h2 className="mb-2 text-[11px] font-bold tracking-wider text-neutral-500 uppercase">{w.tipsMistakes}</h2>
+            <ul className="space-y-2.5">
+              {tips.mistakes.map((m, i) => (
+                <li key={i} className="flex gap-3">
+                  <span aria-hidden className="w-5 shrink-0 text-center text-base leading-tight font-bold text-red-600">
+                    ✕
+                  </span>
+                  <span className="text-sm leading-snug text-neutral-800">{m}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      )}
+      {muscles.length > 0 && (
+        <section className={tips ? 'mt-5' : ''}>
+          <h2 className="mb-2 text-[11px] font-bold tracking-wider text-neutral-500 uppercase">{w.musclesTitle}</h2>
+          <MuscleList muscles={muscles} />
+        </section>
+      )}
+    </Sheet>
+  )
+}
+
 // Which muscles the exercise works and where they are: the first in the catalog is the main one.
-function MusclesSheet({ name, muscles, onClose }: { name: string; muscles: string[]; onClose: () => void }) {
+function MuscleList({ muscles }: { muscles: string[] }) {
   const where = t.training.muscleWhere as Record<string, string | undefined>
   return (
-    <Sheet title={w.musclesTitle} onClose={onClose}>
-      <p className="mb-3 text-sm text-neutral-500">{name}</p>
-      <dl className="space-y-3">
-        {muscles.map((m, i) => (
-          <div key={m}>
-            <dt className="flex items-baseline gap-2">
-              <span className="font-semibold capitalize">{muscleLabel(m)}</span>
-              {muscles.length > 1 && (
-                <span
-                  className={
-                    i === 0
-                      ? 'text-[10px] font-bold tracking-wider text-accent-600 uppercase'
-                      : 'text-[10px] font-bold tracking-wider text-neutral-500 uppercase'
-                  }
-                >
-                  {i === 0 ? w.primary : w.secondary}
-                </span>
-              )}
-            </dt>
-            {where[m] && <dd className="text-sm text-neutral-600">{where[m]}</dd>}
-          </div>
-        ))}
-      </dl>
-    </Sheet>
+    <dl className="space-y-3">
+      {muscles.map((m, i) => (
+        <div key={m}>
+          <dt className="flex items-baseline gap-2">
+            <span className="font-semibold capitalize">{muscleLabel(m)}</span>
+            {muscles.length > 1 && (
+              <span
+                className={
+                  i === 0 ? 'text-[10px] font-bold tracking-wider text-accent-600 uppercase' : 'text-[10px] font-bold tracking-wider text-neutral-500 uppercase'
+                }
+              >
+                {i === 0 ? w.primary : w.secondary}
+              </span>
+            )}
+          </dt>
+          {where[m] && <dd className="text-sm text-neutral-600">{where[m]}</dd>}
+        </div>
+      ))}
+    </dl>
   )
 }
 

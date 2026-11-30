@@ -8,7 +8,7 @@ import { prefetch } from './query'
 import { anyPending, clientId, pendingFor, perform, readOffline, realId, startSync, tempId, todayFromCache } from './offline'
 import { intl, t as text } from './i18n'
 import { effortStep } from '@/shared/effort'
-import type { Drill, RoutineTip } from '@/shared/routines'
+import { allDrillMedia, type Drill, type RoutineTip } from '@/shared/routines'
 import { DEFAULT_HOLD_SEC, equipmentAt, resolveDay, type ActivityId, type Place, type ProgressionNote } from '@/shared/training'
 
 const t = api.training
@@ -48,8 +48,13 @@ export const useExercises = (q: string) =>
 export const programsQuery = () => queryOptions({ queryKey: ['training', 'programs'], queryFn: async () => unwrap(await t.programs.$get()) })
 export const usePrograms = () => useQuery(programsQuery())
 
-export const useProgram = (programId: number) =>
-  useQuery({ queryKey: ['training', 'program', programId], queryFn: async () => unwrap(await t.programs[':id'].$get(id(programId))) })
+// `programId` null: nothing to load (e.g. a coach draft that makes a new program rather than editing one).
+export const useProgram = (programId: number | null) =>
+  useQuery({
+    queryKey: ['training', 'program', programId],
+    queryFn: async () => unwrap(await t.programs[':id'].$get(id(programId!))),
+    enabled: programId != null,
+  })
 
 // Offline: changes still to send are already in the cached copy; a day never loaded starts from the last one kept.
 export const trainingTodayQuery = (date: string) =>
@@ -112,13 +117,13 @@ export function useOfflineReady() {
 const photosAsked = new Set<string>()
 function cachePhotos(pack: OfflinePack) {
   if (!navigator.serviceWorker?.controller) return
-  for (const day of pack.program?.days ?? [])
-    for (const { exercise } of day.exercises) {
-      const media = exercise.media
-      if (!media || photosAsked.has(media)) continue
-      photosAsked.add(media)
-      for (const i of [0, 1]) void fetch(`/exercises/${media}/${i}.${media.startsWith('ek-') ? 'png' : 'jpg'}`).catch(() => {})
-    }
+  // The program's exercises, and the drills of the warm-ups and cool-downs (a few, the same for every program).
+  const all = [...(pack.program?.days ?? []).flatMap((day) => day.exercises.map(({ exercise }) => exercise.media)), ...allDrillMedia()]
+  for (const media of all) {
+    if (!media || photosAsked.has(media)) continue
+    photosAsked.add(media)
+    for (const i of [0, 1]) void fetch(`/exercises/${media}/${i}.${media.startsWith('ek-') ? 'png' : 'jpg'}`).catch(() => {})
+  }
 }
 
 export const trainingStatsQuery = (from: string, to: string) =>
@@ -141,10 +146,9 @@ export const useBenchAngle = (exerciseId: number) =>
 export const useCreateExercise = () =>
   useTrainingMutation(async (json: InferRequestType<typeof t.exercises.$post>['json']) => unwrap(await t.exercises.$post({ json })))
 
-export const useSaveProgram = (programId?: number) =>
-  useTrainingMutation(async (json: ProgramInput) =>
-    programId ? unwrap(await t.programs[':id'].$put({ ...id(programId), json })) : unwrap(await t.programs.$post({ json })),
-  )
+// Programs are created only by the coach (approving a draft); here they are edited.
+export const useSaveProgram = (programId: number) =>
+  useTrainingMutation(async (json: ProgramInput) => unwrap(await t.programs[':id'].$put({ ...id(programId), json })))
 
 // The whole program as the API wants it, so one edit = one PUT of the program with that change.
 export function programToInput(full: FullProgram): ProgramInput {

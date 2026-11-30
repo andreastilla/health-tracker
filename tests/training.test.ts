@@ -4,7 +4,7 @@ import { db } from '@/server/db/client'
 import { bodyWeights, diaryDays, exercises, plans, trainingPrograms, userProfile, workoutSessions } from '@/server/db/schema'
 import { profileSnapshot } from '@/server/profile'
 import { seedExercises } from '@/server/exercise-seed'
-import { fatigueAlert, oneRepMax, pace, progression, sessionKcal } from '@/shared/training'
+import { doneResult, fatigueAlert, oneRepMax, pace, progression, sessionKcal } from '@/shared/training'
 import { eq } from 'drizzle-orm'
 
 const req = (method: string, path: string, body?: unknown) =>
@@ -654,6 +654,10 @@ describe('drops: more parts inside one set', () => {
     // The session view carries them with their set.
     type View = { items: { sets: Set[]; suggestion: { loadKg: number | null; reps: number | null } | null }[] }
     expect((await json<View>(req('GET', `/training/sessions/${s.id}`))).items[0]!.sets.map((x) => x.drops.length)).toEqual([1, 2])
+
+    // The finished exercise's summary counts them too.
+    const done = doneResult('pesi', false, [{ reps: 8, loadKg: 100, drops: [{ reps: 6, loadKg: 80 }] }])
+    expect(done.kind === 'reps' && done.volume).toBe(1280)
 
     // Volume: every part. 8×100 + 6×80 + 8×100 + 8×70 + 6×60 = 3000 kg.
     await req('POST', `/training/sessions/${s.id}/finish`, { durationMin: 30 })

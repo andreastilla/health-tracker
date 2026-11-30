@@ -2,9 +2,10 @@ import { z } from 'zod'
 import { and, asc, desc, eq, isNull } from 'drizzle-orm'
 import { db } from '../db/client'
 import { aiProposals, coachMessages } from '../db/schema'
-import { userContext } from './context'
+import { recentSessions, userContext } from './context'
 import { chat, type ChatMessage } from './llm'
 import { startProposal } from './proposals'
+import { programToEdit } from './training'
 import { reviewFacts } from './review'
 import { uid } from '../auth/user'
 import { coachText, replyLanguage } from './texts'
@@ -32,6 +33,16 @@ Not medical advice: for pain that persists, sharp pain, or medical conditions, r
 const VOICE = `The user is talking to you by voice and your reply will be read aloud by a speech synthesizer. Keep it short and conversational (2-4 sentences, ~60 words), no lists, no symbols or abbreviations (write "grams", "kilocalories"); round numbers. The AZIONE line, when needed, is still allowed at the end (it is not read aloud).`
 
 const action = z.object({ kind: z.enum(['piano_alimentare', 'scheda']), request: z.string().min(1) })
+// A suggestion as stored: when the chat was opened from a program's "Chiedi al coach", a program change edits that program.
+const suggestion = action.extend({ programId: z.number().int().positive().optional() })
+
+// Added when the chat was opened from a program to change it (its "Chiedi al coach").
+const EDITING = (name: string) =>
+  `The user opened this chat from their training program "${name}" (EDITING below, every row with its numbers) to change it. Anything in it can change:
+- exercises: swap one for another (same movement pattern when they want an alternative; explain why), add or remove one, change sets, reps or seconds, rest, load, cardio values, which versions (corto/medio/lungo) a row is in, the order;
+- days: on which weekday a day goes (weekday 1 = Monday), their order and names, adding or removing a day.
+To say on which day a workout fits best, use RECENT_SESSIONS (what they actually did in the last weeks, day by day, with the weekday, including activities logged outside the program such as runs) and the other days of EDITING: keep at least one day between sessions that load the same muscles, no hard day right after a long run, and follow the days they tend to train on. Name the weekday and say why in one or two sentences.
+A change they ask for, or agree to, is a change to THAT program: offer it with the AZIONE line, kind "scheda", and a request that says exactly what to change (exercise names, numbers, weekdays): the app edits that program and keeps the rest. Do not offer a whole new program unless they ask for one.`
 
 // The chat shows plain text: drop Markdown emphasis and headings if the model uses them anyway.
 export const plain = (t: string) =>
@@ -115,8 +126,10 @@ export function acceptSuggestion(id: number) {
   const mine = and(eq(coachMessages.userId, uid()), eq(coachMessages.id, id))
   const row = db.select().from(coachMessages).where(mine).get()
   if (!row || row.kind !== 'suggestion') return null
-  const { kind, request } = action.parse(row.data)
-  const p = startProposal(kind, request, 'chat')
+  const { kind, request, programId } = suggestion.parse(row.data)
+  // The program to edit, if it is still there.
+  const target = kind === 'scheda' && programId && programToEdit(programId) ? programId : null
+  const p = startProposal(kind, request, 'chat', undefined, target)
   db.update(coachMessages)
     .set({ kind: 'proposal', proposalId: p.id, content: coachText().started(coachText().kinds[p.kind]) })
     .where(mine)
@@ -124,9 +137,17 @@ export function acceptSuggestion(id: number) {
   return listMessages()
 }
 
-/** A message to the coach, typed or spoken (`voice`: shorter replies, meant to be heard). `onDelta` gets the reply as it is written (the chat streams it); the saved answer is returned at the end. */
-export async function sendMessage(content: string, opts: { voice?: boolean; fetchFn?: typeof fetch; onDelta?: (text: string) => void } = {}) {
-  const { voice, ...chatOpts } = opts
+/**
+ * A message to the coach, typed or spoken (`voice`: shorter replies, meant to be heard). `onDelta` gets the reply as it
+ * is written (the chat streams it); the saved answer is returned at the end. `programId`: the chat was opened from that
+ * program to change it, so a program change the coach offers edits it.
+ */
+export async function sendMessage(
+  content: string,
+  opts: { voice?: boolean; programId?: number | null; fetchFn?: typeof fetch; onDelta?: (text: string) => void } = {},
+) {
+  const { voice, programId, ...chatOpts } = opts
+  const editing = programId ? programToEdit(programId) : null
   const history = db.select().from(coachMessages).where(mainThread()).orderBy(desc(coachMessages.id)).limit(HISTORY).all().reverse()
   db.insert(coachMessages).values({ userId: uid(), role: 'user', content }).run()
 
@@ -134,7 +155,14 @@ export async function sendMessage(content: string, opts: { voice?: boolean; fetc
   const messages: ChatMessage[] = [
     {
       role: 'system',
-      content: `${system(replyLanguage())}${voice ? `\n${VOICE}` : ''}\n\nCONTEXT: ${JSON.stringify(ctx)}\n\nREVIEW_FACTS: ${JSON.stringify(reviewFacts())}`,
+      content: [
+        `${system(replyLanguage())}${voice ? `\n${VOICE}` : ''}`,
+        editing && `${EDITING(editing.name)}\n\nEDITING: ${JSON.stringify(editing)}\n\nRECENT_SESSIONS: ${JSON.stringify(recentSessions())}`,
+        `CONTEXT: ${JSON.stringify(ctx)}`,
+        `REVIEW_FACTS: ${JSON.stringify(reviewFacts())}`,
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
     },
     ...history.map((m) => ({ role: m.role, content: m.content })),
     { role: 'user', content },
@@ -143,6 +171,9 @@ export async function sendMessage(content: string, opts: { voice?: boolean; fetc
   const { text, action: act } = splitAction(reply)
   const answer = say({ role: 'assistant', content: text || '…' })
   // A change is only offered: the draft starts when the user taps "Prepara" on this card.
-  if (act) say({ role: 'assistant', kind: 'suggestion', data: act, content: coachText().suggestion(coachText().kinds[act.kind], act.request) })
+  if (act) {
+    const data = act.kind === 'scheda' && editing && programId ? { ...act, programId } : act
+    say({ role: 'assistant', kind: 'suggestion', data, content: coachText().suggestion(coachText().kinds[act.kind], act.request) })
+  }
   return answer
 }

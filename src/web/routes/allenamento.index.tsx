@@ -12,7 +12,7 @@ import { Button, Metric, PillSelect } from '@/web/components/ui'
 import { Effort } from '@/web/components/Effort'
 import { LEVELS, activityOf, inLevel, type Level, type Place } from '@/shared/training'
 import { ExerciseThumb } from '@/web/components/ExerciseMedia'
-import { ActivityIcon, IconClock, IconDumbbell, IconPin } from '@/web/components/icons'
+import { ActivityIcon, IconClock, IconDumbbell, IconPin, IconSparkle } from '@/web/components/icons'
 import { Sheet } from '@/web/components/Sheet'
 import { LogActivity } from '@/web/components/LogActivity'
 import { todayISO } from '@/web/lib/diary'
@@ -315,15 +315,17 @@ function LogButton({ className, big }: { className: string; big?: boolean }) {
 function NoProgram() {
   return (
     <div className="flex flex-1 flex-col gap-3">
-      <div className="space-y-2 rounded-3xl bg-neutral-50 p-5 text-sm text-neutral-600">
+      <div className="space-y-3 rounded-3xl bg-neutral-50 p-5 text-sm text-neutral-600">
         <p>{w.noProgram}</p>
-        <p>
-          {w.noProgramAsk}{' '}
-          <Link to="/allenamento/schede/$id" params={{ id: 'nuova' }} className="font-semibold text-accent-700">
-            {w.noProgramLink}
-          </Link>
-          .
-        </p>
+        {/* Programs come only from the coach: the chat opens with the request already written. */}
+        <Link
+          to="/coach/chat"
+          search={{ testo: t.training.programs.askText }}
+          className="flex w-full items-center justify-center gap-1.5 rounded-full bg-neutral-100 px-5 py-3 text-sm font-bold tracking-wide text-neutral-900 uppercase active:bg-neutral-200"
+        >
+          <IconSparkle className="size-4" />
+          {w.noProgramAsk}
+        </Link>
       </div>
       <LogButton big className="mt-auto w-full" />
     </div>

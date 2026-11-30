@@ -1,5 +1,54 @@
 # Changelog
 
+## [1.41.0](https://github.com/vip-pana/health-tracker/compare/v1.40.0...v1.41.0) (2026-11-30)
+
+
+### Features
+
+* finished exercises, warm-up and cool-down turn into their result ([#121](https://github.com/vip-pana/health-tracker/issues/121)) ([7deafaa](https://github.com/vip-pana/health-tracker/commit/7deafaaf157c9ac5ffc62461e4842d0c1d92264e))
+* warm-up and cool-down look like the exercises, and show in the program ([#119](https://github.com/vip-pana/health-tracker/issues/119)) ([46f066e](https://github.com/vip-pana/health-tracker/commit/46f066eeaeba26f0cc7f7236269c54043bb97db1))
+
+
+### Bug Fixes
+
+* the program card is titled Panoramica, with the goal as a small line, instead of a big goal that read like the program's name again ([#118](https://github.com/vip-pana/health-tracker/issues/118)) ([fa31212](https://github.com/vip-pana/health-tracker/commit/fa31212f2266398862e37067e88fc25b8ca1c33e))
+* the warm-up countdown starts from 3, not 4: the clock was set when the card appeared, not when Inizia was tapped ([#120](https://github.com/vip-pana/health-tracker/issues/120)) ([9312881](https://github.com/vip-pana/health-tracker/commit/9312881cad9325c0c04956e7d11ace5502350ed2))
+
+## [1.40.0](https://github.com/vip-pana/health-tracker/compare/v1.39.0...v1.40.0) (2026-11-30)
+
+
+### Features
+
+* edit a program with the coach from its ⋯ menu; approving updates that program in place ([#115](https://github.com/vip-pana/health-tracker/issues/115)) ([d2bedc2](https://github.com/vip-pana/health-tracker/commit/d2bedc2452cb265447997ecf5774cb68c1264724))
+
+## [1.39.0](https://github.com/vip-pana/health-tracker/compare/v1.38.0...v1.39.0) (2026-11-30)
+
+
+### Features
+
+* the exercise sheet as a sentence to complete ([#113](https://github.com/vip-pana/health-tracker/issues/113)) ([315be4c](https://github.com/vip-pana/health-tracker/commit/315be4ca0a9249489e00a59ee0cdd4a00926b0fb))
+
+## [1.38.0](https://github.com/vip-pana/health-tracker/compare/v1.37.0...v1.38.0) (2026-11-30)
+
+
+### Features
+
+* a program opens on its own card instead of a Dettagli page ([#110](https://github.com/vip-pana/health-tracker/issues/110)) ([9aa9ad9](https://github.com/vip-pana/health-tracker/commit/9aa9ad9d6fbc42a4a8430f5743bfda824561afb7))
+* programs come only from the coach: Chiedi al coach replaces + Nuova, no program by hand ([#109](https://github.com/vip-pana/health-tracker/issues/109)) ([578c9e6](https://github.com/vip-pana/health-tracker/commit/578c9e6cd27457934111bf4a46dac68bd5335bde))
+
+
+### Bug Fixes
+
+* Fatto of Ordina at the bottom of the day card, nothing in the header while reordering ([#108](https://github.com/vip-pana/health-tracker/issues/108)) ([e58dd40](https://github.com/vip-pana/health-tracker/commit/e58dd404446060e44957b178e5f3081b93f38e8c))
+
+## [1.37.0](https://github.com/vip-pana/health-tracker/compare/v1.36.0...v1.37.0) (2026-11-30)
+
+
+### Features
+
+* program editor with the week on top, one version at a time, reorder, swap and steppers ([#106](https://github.com/vip-pana/health-tracker/issues/106)) ([09a2a77](https://github.com/vip-pana/health-tracker/commit/09a2a77f6fcd093d4d641ca70bf93188fbc11970))
+* tips for every exercise: the key cue in sight during the set, steps and mistakes to avoid in the Info sheet (PLEASE RELEASE [#1](https://github.com/vip-pana/health-tracker/issues/1)) ([#105](https://github.com/vip-pana/health-tracker/issues/105)) ([e27608b](https://github.com/vip-pana/health-tracker/commit/e27608be7ca778856d6527243be245a3401cdf00))
+
 ## [1.36.0](https://github.com/vip-pana/health-tracker/compare/v1.35.0...v1.36.0) (2026-11-30)
 
 
