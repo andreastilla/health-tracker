@@ -503,11 +503,8 @@ function ExerciseCard({
   const remove = useDeleteSet(sessionId)
   const [swapping, setSwapping] = useState(false)
   const [explain, setExplain] = useState(false)
-  const [musclesOpen, setMusclesOpen] = useState(false)
-  const [tipsOpen, setTipsOpen] = useState(false)
+  const [infoOpen, setInfoOpen] = useState(false)
   const tips = exerciseTips(exercise.name)
-  // PREVIEW ONLY (removed before the PR): which of the three proposals the card shows.
-  const variant = tipsVariant()
   // After the planned sets the card rests on "basta così"; this reopens the inputs for one more.
   const [more, setMore] = useState(false)
   const isCardio = exercise.kind === 'cardio'
@@ -574,11 +571,17 @@ function ExerciseCard({
             {w.exerciseOf(index + 1, count)} · {t.labels.kinds[exercise.kind]}
           </p>
           <div className="flex shrink-0 gap-1.5">
-            {variant === 'a' && tips && <InfoChip label={w.tips} onClick={() => setTipsOpen(true)} />}
-            {variant === 'b' && (tips || exercise.muscles.length > 0) ? (
-              <InfoChip label={w.info} onClick={() => setTipsOpen(true)} />
-            ) : (
-              exercise.muscles.length > 0 && <InfoChip label={w.muscles} onClick={() => setMusclesOpen(true)} />
+            {(tips || exercise.muscles.length > 0) && (
+              <button
+                type="button"
+                className="hit flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-600"
+                onClick={() => setInfoOpen(true)}
+              >
+                <span aria-hidden className="flex size-3.5 items-center justify-center rounded-full border border-neutral-400 text-[9px] font-bold">
+                  i
+                </span>
+                {w.info}
+              </button>
             )}
             {!readOnly && target && (
               <button
@@ -614,8 +617,9 @@ function ExerciseCard({
         </div>
         {exercise.benchAngle != null && <BenchAngle exerciseId={exercise.id} deg={exercise.benchAngle} readOnly={readOnly} />}
         {target?.notes && <p className="truncate text-xs text-neutral-500">{target.notes}</p>}
-        {variant === 'c' && tips && (
-          <button type="button" onClick={() => setTipsOpen(true)} className="hit flex w-full min-w-0 items-center gap-1.5 text-left text-xs">
+        {/* The cue in sight during the set; a tap opens everything about the movement. */}
+        {tips && (
+          <button type="button" onClick={() => setInfoOpen(true)} className="hit flex w-full min-w-0 items-center gap-1.5 text-left text-xs">
             <span className="shrink-0 font-bold tracking-wider text-accent-600 uppercase">{w.tipsCue}</span>
             <span className="truncate text-neutral-700">{tips.cue}</span>
             <span aria-hidden className="shrink-0 text-neutral-500">
@@ -760,8 +764,7 @@ function ExerciseCard({
         />
       )}
       {explain && target && <PrescriptionSheet item={item} onClose={() => setExplain(false)} />}
-      {musclesOpen && <MusclesSheet name={exercise.name} muscles={exercise.muscles} onClose={() => setMusclesOpen(false)} />}
-      {tipsOpen && <TipsSheet name={exercise.name} tips={tips} muscles={variant === 'b' ? exercise.muscles : []} onClose={() => setTipsOpen(false)} />}
+      {infoOpen && <InfoSheet name={exercise.name} tips={tips} muscles={exercise.muscles} onClose={() => setInfoOpen(false)} />}
     </Card>
   )
 }
@@ -1634,38 +1637,11 @@ function setsSummary(c: SessionItem) {
       : sets.map((x) => `${x.reps ?? '–'}×${numText(x.loadKg ?? 0)}`).join(' · ')
 }
 
-// PREVIEW ONLY (removed before the PR).
-function tipsVariant(): 'a' | 'b' | 'c' {
-  try {
-    const v = localStorage.getItem('ht.preview.tips')
-    return v === 'b' || v === 'c' ? v : 'a'
-  } catch {
-    return 'a'
-  }
-}
-
-// A small ⓘ pill in the card's header.
-function InfoChip({ label, onClick }: { label: string; onClick: () => void }) {
+// Everything about the movement in one sheet: the cue to keep in mind, the steps, the mistakes to avoid
+// (catalog exercises only) and the muscles it works.
+function InfoSheet({ name, tips, muscles, onClose }: { name: string; tips: ExerciseTips | null; muscles: string[]; onClose: () => void }) {
   return (
-    <button
-      type="button"
-      className="hit flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-600"
-      onClick={onClick}
-    >
-      <span aria-hidden className="flex size-3.5 items-center justify-center rounded-full border border-neutral-400 text-[9px] font-bold">
-        i
-      </span>
-      {label}
-    </button>
-  )
-}
-
-// How to do the exercise well: the cue to keep in mind, the steps and the mistakes to avoid
-// (plus, when asked, the muscles: one sheet for everything about the movement).
-function TipsSheet({ name, tips, muscles, onClose }: { name: string; tips: ExerciseTips | null; muscles: string[]; onClose: () => void }) {
-  return (
-    <Sheet title={muscles.length ? name : w.tips} onClose={onClose}>
-      {!muscles.length && <p className="mb-3 text-sm text-neutral-500">{name}</p>}
+    <Sheet title={name} onClose={onClose}>
       {tips && (
         <div className="space-y-5">
           <p className="rounded-2xl bg-accent-500/10 px-4 py-3 text-base leading-snug font-semibold text-neutral-900">{tips.cue}</p>
@@ -1706,15 +1682,6 @@ function TipsSheet({ name, tips, muscles, onClose }: { name: string; tips: Exerc
 }
 
 // Which muscles the exercise works and where they are: the first in the catalog is the main one.
-function MusclesSheet({ name, muscles, onClose }: { name: string; muscles: string[]; onClose: () => void }) {
-  return (
-    <Sheet title={w.musclesTitle} onClose={onClose}>
-      <p className="mb-3 text-sm text-neutral-500">{name}</p>
-      <MuscleList muscles={muscles} />
-    </Sheet>
-  )
-}
-
 function MuscleList({ muscles }: { muscles: string[] }) {
   const where = t.training.muscleWhere as Record<string, string | undefined>
   return (
