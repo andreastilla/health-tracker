@@ -4,7 +4,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 
 # Latest version of the branch, only if nothing was changed by hand here.
-if [ -z "$(git status --porcelain)" ]; then
+if [ -z "$(git status --porcelain --untracked-files=no)" ]; then
   git pull --ff-only || echo "!! Aggiornamento del branch non riuscito: parto con la versione che c'è."
 fi
 
