@@ -1,0 +1,17 @@
+{
+  // GitHub Codespaces: try the app from a browser (also on a phone). See .devcontainer/LEGGIMI.md.
+  "name": "NunMollapp (prova)",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "hostRequirements": { "cpus": 2 },
+  // Bun on the codespace itself: only for the fake data (seed) and the checks, the app runs in Docker.
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  // Every start: update the branch and (re)build and start the app container.
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "NunMollapp", "onAutoForward": "notify" }
+  }
+}
