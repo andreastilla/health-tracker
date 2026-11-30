@@ -264,6 +264,13 @@ function ChatPage() {
                 </button>
               </li>
             ))}
+            {/* Not a draft from scratch: the trainer's own program, from its PDF (its own page). */}
+            <li>
+              <Link to="/allenamento/schede/importa" className="block w-full rounded-2xl bg-neutral-100 px-4 py-3 text-left">
+                <p className="font-semibold text-neutral-900">{t.coach.chat.importAction.label}</p>
+                <p className="text-xs text-neutral-500">{t.coach.chat.importAction.hint}</p>
+              </Link>
+            </li>
           </ul>
         </Sheet>
       )}

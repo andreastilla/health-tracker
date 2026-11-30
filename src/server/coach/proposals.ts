@@ -11,6 +11,7 @@ import { COACH_LIMITS } from './limits'
 import { reviewFacts, type ReviewFacts } from './review'
 import { applyTraining, programToEdit, trainingSystem, trainingOutput, validateTraining, type TrainingDraft } from './training'
 import { uid } from '../auth/user'
+import { applyImport, correctImport, type ImportDraft } from './import'
 import { coachText, replyLanguage, type Problem } from './texts'
 
 const MAX_RETRIES = 2
@@ -203,6 +204,8 @@ export function startProposal(kind: ProposalKind, request: string | null, origin
  * discarded and the chat card that followed it now follows the new one.
  */
 export function retryProposal(p: AiProposal) {
+  // An import is asked again with its own conversation (the PDF text is in it).
+  if (p.origin === 'importazione') return correctImport(p, null)
   const row = startProposal(p.kind, p.request, p.origin, p.origin === 'revisione' ? reviewFacts() : undefined, p.targetId)
   db.update(aiProposals)
     .set({ status: 'scartata', updatedAt: sql`(unixepoch())` })
@@ -223,7 +226,12 @@ export const getProposal = (id: number) =>
     .get()
 
 export function approve(p: AiProposal) {
-  const appliedId = p.kind === 'piano_alimentare' ? applyNutrition(p.draft as NutritionDraft) : applyTraining(p.draft as TrainingDraft, p.targetId)
+  const appliedId =
+    p.kind === 'piano_alimentare'
+      ? applyNutrition(p.draft as NutritionDraft)
+      : p.origin === 'importazione'
+        ? applyImport(p.draft as ImportDraft)
+        : applyTraining(p.draft as TrainingDraft, p.targetId)
   // A review that moved the kcal target becomes the profile's adjustment over the computed target.
   if (p.kind === 'piano_alimentare' && p.origin === 'revisione') {
     const { base, profile } = profileSnapshot()

@@ -53,6 +53,7 @@ const it = {
     tooShort: (day: string, level: string, min: number, budget: number) => `**${day}** ${level}: solo circa **${min} min** sui ${budget} previsti.`,
     tooLong: (day: string, level: string, min: number, budget: number) => `**${day}** ${level}: circa **${min} min**, oltre i ${budget} previsti.`,
     notNested: (day: string, a: number, b: number, c: number) => `**${day}**: una versione più lunga dura meno di una più corta (${a}/${b}/${c} min).`,
+    importEmptyDay: 'Un giorno della scheda è rimasto senza esercizi.',
   },
   avgDayOff: (kcal: number, target: number) => `In media una giornata vale **${kcal} kcal** contro ${target} di target.`,
   // Version names inside a sentence ("medio").
@@ -122,6 +123,7 @@ const en: typeof it = {
     tooShort: (day, level, min, budget) => `**${day}** ${level}: only about **${min} min** of the ${budget} planned.`,
     tooLong: (day, level, min, budget) => `**${day}** ${level}: about **${min} min**, over the ${budget} planned.`,
     notNested: (day, a, b, c) => `**${day}**: a longer version is shorter than a shorter one (${a}/${b}/${c} min).`,
+    importEmptyDay: 'A day of the program was left with no exercises.',
   },
   avgDayOff: (kcal, target) => `On average a day comes to **${kcal} kcal** against a target of ${target}.`,
   levels: { 1: 'short', 2: 'medium', 3: 'long' },

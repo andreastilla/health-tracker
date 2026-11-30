@@ -338,6 +338,7 @@ function ProgramRead({ full, onDay, onEdit, onAskCoach }: { full: FullProgram; o
     t.training.programs.days(days.length),
     program.weeks && t.training.programs.weeks(program.weeks),
     program.source === 'ai' && t.training.programs.fromCoach,
+    program.source === 'pt' && t.training.programs.fromPt,
   ]
     .filter(Boolean)
     .join(' · ')

@@ -12,9 +12,11 @@ import {
   STATUS_LABELS,
   proposalError,
   useApprove,
+  useCorrectImport,
   useDiscard,
   useProposal,
   useRetry,
+  type ImportDraft,
   type NutritionDraft,
   type Proposal,
   type TrainingDraft,
@@ -57,14 +59,15 @@ function ProposalPage() {
       {t.coach.proposal.backToChat}
     </Link>
   )
-  const title = data.kind === 'scheda' ? t.coach.proposal.titleProgram : t.coach.proposal.titlePlan
+  const imported = data.origin === 'importazione'
+  const title = imported ? t.coach.proposal.imported.title : data.kind === 'scheda' ? t.coach.proposal.titleProgram : t.coach.proposal.titlePlan
 
   if (data.status === 'in_corso' || data.status === 'errore' || data.draft == null)
     return (
       <Screen title={title} action={back}>
         {data.status === 'in_corso' ? (
           <div className="space-y-3">
-            <Waiting {...WAITS[data.kind]} startedAt={data.createdAt} />
+            <Waiting {...WAITS[imported ? 'importazione' : data.kind]} startedAt={data.createdAt} />
             <p className="text-center text-xs text-neutral-500">{t.coach.proposal.canLeave}</p>
           </div>
         ) : (
@@ -74,6 +77,12 @@ function ProposalPage() {
     )
 
   const byId = new Map((catalog ?? []).map((e) => [e.id, e]))
+  if (imported)
+    return (
+      <Screen title={title} action={back}>
+        <ImportReview p={data} byId={byId} />
+      </Screen>
+    )
   const summary: Page = {
     key: 'summary',
     label: t.coach.proposal.summary,
@@ -141,6 +150,185 @@ function ProposalPage() {
         </Sheet>
       )}
     </Screen>
+  )
+}
+
+// --- A program read from the trainer's PDF
+
+const im = t.coach.proposal.imported
+const shortDay = (name: string, i: number) => {
+  const first = name.split(/[\s—–-]/)[0] ?? ''
+  return first.length && first.length <= 3 ? first : t.coach.proposal.dayShort(i + 1)
+}
+
+/*
+  The coach's copy of the trainer's program, to check before it exists: the summary (what it understood,
+  in its words) and one card per day with every row as the trainer wrote it ("Nel PDF: …"), new
+  exercises and doubts marked. Then the question: "L'ho capita bene?". Yes creates the program and makes
+  it the active one; no asks what is wrong and a corrected copy follows.
+*/
+function ImportReview({ p, byId }: { p: Proposal; byId: Map<number, Exercise> }) {
+  const d = p.draft as ImportDraft
+  const navigate = useNavigate()
+  const approve = useApprove()
+  const discard = useDiscard()
+  const correct = useCorrectImport()
+  const [fixing, setFixing] = useState(false)
+  const [message, setMessage] = useState('')
+  const fresh = new Map(d.newExercises.map((n) => [n.id, n]))
+  const info = (id: number) => (id < 0 ? fresh.get(id) : byId.get(id))
+  const rows = d.days.flatMap((day) => day.exercises)
+  const counts = im.counts(rows.length, rows.filter((r) => r.exerciseId < 0).length, rows.filter((r) => r.doubt).length)
+  const error = approve.error ?? discard.error ?? correct.error
+
+  const pages: Page[] = [
+    {
+      key: 'summary',
+      label: t.coach.proposal.summary,
+      content: (
+        <div className="flex h-full flex-col gap-2">
+          <div className="shrink-0 space-y-1 rounded-3xl bg-neutral-50 p-4">
+            <p className="text-[11px] font-bold tracking-wider text-accent-600 uppercase">{im.kicker}</p>
+            <p className="font-display text-3xl leading-none font-extrabold uppercase">{d.name}</p>
+            <p className="text-sm text-neutral-500">
+              {[d.weeks && t.coach.proposal.weeks(d.weeks), t.coach.proposal.days(d.days.length), counts].filter(Boolean).join(' · ')}
+            </p>
+          </div>
+          {p.explanation && <p className="shrink-0 rounded-3xl bg-neutral-50 p-4 text-[15px] leading-snug text-neutral-700">{p.explanation}</p>}
+          {p.status === 'bozza' && <p className="shrink-0 px-1 text-xs text-neutral-500">{im.questionHint}</p>}
+          {d.notes && (
+            <div className="shrink-0 rounded-3xl bg-neutral-50 p-4 text-sm">
+              <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">{im.trainerNotes}</p>
+              <p className="mt-1 text-neutral-700">{d.notes}</p>
+            </div>
+          )}
+          {p.warnings.length > 0 && (
+            <ul className="shrink-0 space-y-1 rounded-2xl bg-amber-500/10 p-4 text-sm text-amber-600">
+              {p.warnings.map((w) => (
+                <li key={w}>
+                  <Marked text={w} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ),
+    },
+    ...d.days.map((day, i) => ({
+      key: `day-${i}`,
+      // The trainer's day names are often letters ("D (casa)" → D).
+      label: day.weekday ? dayName(day.weekday, 'short') : shortDay(day.name, i),
+      content: (
+        <div className="space-y-2">
+          <div>
+            <p className="font-display text-3xl leading-none font-extrabold uppercase">{day.name}</p>
+            {day.weekday && <p className="mt-1 text-xs font-semibold tracking-wider text-neutral-500 uppercase">{dayName(day.weekday)}</p>}
+          </div>
+          <ol className="divide-y divide-neutral-200 rounded-3xl bg-neutral-50 px-4">
+            {day.exercises.map((e, j) => {
+              const ex = info(e.exerciseId)
+              const isNew = e.exerciseId < 0
+              return (
+                <li key={j} className="space-y-0.5 py-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">{ex?.name ?? t.coach.proposal.exercise(e.exerciseId)}</span>
+                    {isNew && (
+                      <span className="shrink-0 rounded-full bg-accent-600/15 px-2 py-0.5 text-[10px] font-bold tracking-wider text-accent-700 uppercase">
+                        {im.fresh}
+                      </span>
+                    )}
+                    {e.doubt && (
+                      <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold tracking-wider text-amber-600 uppercase">
+                        {im.check}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs font-semibold text-neutral-700">
+                    {targetLabel({ ...e, cardioType: null, exercise: { kind: ex?.kind ?? 'pesi' } }, { long: true })}
+                  </p>
+                  {e.notes && <p className="text-xs text-neutral-500">{e.notes}</p>}
+                  {isNew && <p className="text-xs text-accent-700">{im.freshHint}</p>}
+                  {e.doubt && <p className="text-xs text-amber-600">{e.doubt}</p>}
+                  {e.source && <p className="truncate text-[11px] text-neutral-400">{im.inPdf(e.source)}</p>}
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+      ),
+    })),
+  ]
+
+  return (
+    <>
+      <Pager pages={pages} maxTabs={9} />
+      {p.status === 'bozza' && (
+        <div className="space-y-2">
+          <p className="text-center font-display text-2xl leading-none font-extrabold uppercase">{im.question}</p>
+          {error && <p className="text-sm text-red-600">{error.message}</p>}
+          <div className="flex gap-2">
+            <Button variant="secondary" disabled={correct.isPending} onClick={() => setFixing(true)}>
+              {im.no}
+            </Button>
+            <Button
+              className="flex-1"
+              disabled={approve.isPending}
+              onClick={() => approve.mutate(p.id, { onSuccess: (r) => void navigate({ to: '/allenamento/schede/$id', params: { id: String(r.appliedId) } }) })}
+            >
+              {im.yes}
+            </Button>
+          </div>
+          <button
+            type="button"
+            className="hit w-full py-1 text-center text-sm text-neutral-500"
+            disabled={discard.isPending}
+            onClick={() => discard.mutate(p.id)}
+          >
+            {t.coach.proposal.discard}
+          </button>
+        </div>
+      )}
+      {p.status === 'approvata' && (
+        <Link
+          to="/allenamento/schede/$id"
+          params={{ id: String(p.appliedId) }}
+          className="block rounded-full bg-neutral-100 py-3 text-center text-sm font-bold tracking-wide uppercase"
+        >
+          {t.coach.proposal.approved(true)}
+        </Link>
+      )}
+      {p.status === 'scartata' && <p className="text-center text-sm text-neutral-500">{t.coach.proposal.discarded}</p>}
+      {fixing && (
+        <Sheet title={im.correctTitle} onClose={() => setFixing(false)}>
+          <p className="mb-3 text-sm text-neutral-500">{im.correctHint}</p>
+          <textarea
+            className="min-h-28 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-base text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-accent-600"
+            value={message}
+            maxLength={1000}
+            placeholder={im.correctPlaceholder}
+            onChange={(e) => setMessage(e.target.value)}
+          />
+          {correct.error && <p className="mt-2 text-sm text-red-600">{correct.error.message}</p>}
+          <Button
+            className="mt-3 w-full"
+            disabled={!message.trim() || correct.isPending}
+            onClick={() =>
+              correct.mutate(
+                { proposalId: p.id, message: message.trim() },
+                {
+                  onSuccess: (r) => {
+                    setFixing(false)
+                    void navigate({ to: '/coach/$id', params: { id: String(r.id) } })
+                  },
+                },
+              )
+            }
+          >
+            {im.correctSend}
+          </Button>
+        </Sheet>
+      )}
+    </>
   )
 }
 

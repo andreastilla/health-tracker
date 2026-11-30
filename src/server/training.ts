@@ -95,7 +95,7 @@ export function writeDays(tx: Tx, programId: number, days: ProgramInput['days'])
   })
 }
 
-export function createProgram(input: ProgramInput, source: 'manuale' | 'ai' = 'manuale', activate?: boolean) {
+export function createProgram(input: ProgramInput, source: 'manuale' | 'ai' | 'pt' = 'manuale', activate?: boolean) {
   return db.transaction((tx) => {
     const hasActive = tx
       .select({ id: trainingPrograms.id })

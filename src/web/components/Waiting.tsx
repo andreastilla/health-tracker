@@ -78,6 +78,8 @@ export function Waiting({
 export const WAITS = {
   piano_alimentare: { ...t.coach.waiting.piano_alimentare, expectedSec: 150, topics: ['cibo'] as FactTopic[] },
   scheda: { ...t.coach.waiting.scheda, expectedSec: 150, topics: ['allenamento'] as FactTopic[] },
+  // The trainer's program, copied from its PDF.
+  importazione: { ...t.coach.waiting.importazione, expectedSec: 90, topics: ['allenamento'] as FactTopic[] },
   // A weekly review: plan and program are drafted side by side, shown as one wait.
   revisione: { ...t.coach.waiting.revisione, expectedSec: 150, topics: ['cibo', 'allenamento'] as FactTopic[] },
   stima: { ...t.coach.waiting.stima, expectedSec: 3, topics: ['cibo'] as FactTopic[] },

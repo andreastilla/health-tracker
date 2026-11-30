@@ -215,6 +215,29 @@ export const training = {
     record: (lift: string) => `Record: ${lift}`,
   },
 
+  import: {
+    title: 'Importa',
+    cardKicker: 'Hai una scheda del tuo PT?',
+    cardTitle: 'Importa il PDF del tuo personal trainer',
+    cardText:
+      'Il coach la legge e la trasforma in una scheda dell’app: esercizi, serie, ripetizioni e recuperi come li ha scritti il PT. Prima di salvarla la controlli tu.',
+    choose: 'Scegli il PDF',
+    change: 'Cambia',
+    pages: (n: number) => (n === 1 ? '1 pagina' : `${n} pagine`),
+    lines: (n: number) => (n === 1 ? '1 riga di testo' : `${n} righe di testo`),
+    readText: 'Il testo letto',
+    stays: 'Il file resta sul telefono: al coach va solo il testo che vedi qui.',
+    note: 'Note per il coach (facoltativo)',
+    notePlaceholder: 'es. Mi alleno lunedì, mercoledì e venerdì',
+    convert: 'Converti con il coach',
+    scanned:
+      'In questo PDF non c’è testo da leggere: probabilmente è una foto o una scansione. Serve il PDF originale del PT (quello in cui si può selezionare il testo).',
+    notPdf: 'Questo file non si apre come PDF.',
+    tooLong: 'Il testo è troppo lungo per una scheda: prova con il PDF della sola scheda.',
+    coachOff: 'Per importare una scheda serve il coach, che su questo server non è attivo.',
+    back: '← Schede',
+  },
+
   programs: {
     title: 'Schede',
     new: 'Chiedi al coach',
@@ -222,6 +245,7 @@ export const training = {
     empty: 'Nessuna scheda: le prepara il coach. Tocca “Chiedi al coach”.',
     weeks: (n: number) => `${n} ${n === 1 ? 'settimana' : 'settimane'}`,
     fromCoach: 'dal Coach',
+    fromPt: 'dal PT',
     program: 'Scheda',
     active: 'Attiva',
     activate: 'Attiva',

@@ -12,7 +12,8 @@ export const Route = createFileRoute('/allenamento/schede/')({ loader: () => pre
 type Program = NonNullable<ReturnType<typeof usePrograms>['data']>[number]
 
 // What a program is, in one line: days, weeks, who made it.
-const facts = (p: Program) => [p.days.length > 0 && w.days(p.days.length), p.weeks && w.weeks(p.weeks), p.source === 'ai' && w.fromCoach].filter(Boolean)
+const facts = (p: Program) =>
+  [p.days.length > 0 && w.days(p.days.length), p.weeks && w.weeks(p.weeks), p.source === 'ai' && w.fromCoach, p.source === 'pt' && w.fromPt].filter(Boolean)
 
 /*
   Same look as Oggi and Statistiche: the active program is a big card with its days (as the day card
@@ -50,6 +51,17 @@ function Programs() {
           {others.length > 0 && <OthersCard programs={others} title={active ? w.others : w.all} />}
         </>
       )}
+      {/* A program from the person's trainer: read from its PDF. */}
+      <Link to="/allenamento/schede/importa" className="flex items-center gap-3 rounded-3xl bg-neutral-50 p-4 transition active:opacity-60">
+        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-neutral-100 text-[11px] font-extrabold text-neutral-700">PDF</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[11px] font-bold tracking-wider text-accent-600 uppercase">{t.training.import.cardKicker}</span>
+          <span className="block font-semibold">{t.training.import.cardTitle}</span>
+        </span>
+        <span aria-hidden className="text-neutral-400">
+          ›
+        </span>
+      </Link>
     </section>
   )
 }

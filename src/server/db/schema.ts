@@ -251,7 +251,8 @@ export const trainingPrograms = sqliteTable('training_programs', {
   goal: text('goal'),
   weeks: integer('weeks'),
   notes: text('notes'),
-  source: text('source', { enum: ['manuale', 'ai'] })
+  // pt: imported from the trainer's PDF.
+  source: text('source', { enum: ['manuale', 'ai', 'pt'] })
     .notNull()
     .default('manuale'),
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(false),
@@ -387,7 +388,8 @@ export const aiProposals = sqliteTable(
     id: integer('id').primaryKey({ autoIncrement: true }),
     userId: userId(),
     kind: text('kind', { enum: ['piano_alimentare', 'scheda'] }).notNull(),
-    origin: text('origin', { enum: ['generazione', 'revisione', 'chat'] })
+    // importazione: a program written by the person's trainer, read from a PDF (coach/import.ts).
+    origin: text('origin', { enum: ['generazione', 'revisione', 'chat', 'importazione'] })
       .notNull()
       .default('generazione'),
     status: text('status', { enum: ['in_corso', 'bozza', 'errore', 'approvata', 'scartata'] })

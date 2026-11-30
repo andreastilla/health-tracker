@@ -14,6 +14,7 @@ export type ProposalKind = ProposalRow['kind']
 // The server's validated drafts (type-only import: nothing from the server is bundled).
 export type { NutritionDraft } from '@/server/coach/nutrition'
 export type { TrainingDraft } from '@/server/coach/training'
+export type { ImportDraft } from '@/server/coach/import'
 
 export const KIND_LABELS: Record<ProposalKind, string> = t.coach.kinds
 export const STATUS_LABELS: Record<ProposalRow['status'], string> = t.coach.status
@@ -50,6 +51,15 @@ function useCoachMutation<V, R>(fn: (v: V) => Promise<R>) {
 
 export const useRequestProposal = () =>
   useCoachMutation(async (json: { kind: ProposalKind; request?: string | null }) => unwrap(await c.proposals.$post({ json })))
+
+// The trainer's program read from a PDF: a draft to check (coach/import.ts on the server).
+export const useImportProgram = () => useCoachMutation(async (json: { text: string; note?: string | null }) => unwrap(await c.import.$post({ json })))
+
+// "No, it's not right": a corrected draft from what the person says.
+export const useCorrectImport = () =>
+  useCoachMutation(async ({ proposalId, message }: { proposalId: number; message: string }) =>
+    unwrap(await c.proposals[':id'].correct.$post({ ...id(proposalId), json: { message } })),
+  )
 
 export const useApprove = () => useCoachMutation(async (proposalId: number) => unwrap(await c.proposals[':id'].approve.$post(id(proposalId))))
 

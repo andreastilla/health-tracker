@@ -209,6 +209,29 @@ export const training: typeof It = {
     record: (lift) => `Record: ${lift}`,
   },
 
+  import: {
+    title: 'Import',
+    cardKicker: 'Got a program from your trainer?',
+    cardTitle: 'Import your personal trainer’s PDF',
+    cardText:
+      'The coach reads it and turns it into a program in the app: exercises, sets, reps and rest as your trainer wrote them. You check it before it is saved.',
+    choose: 'Choose the PDF',
+    change: 'Change',
+    pages: (n) => (n === 1 ? '1 page' : `${n} pages`),
+    lines: (n) => (n === 1 ? '1 line of text' : `${n} lines of text`),
+    readText: 'The text read',
+    stays: 'The file stays on your phone: only the text you see here goes to the coach.',
+    note: 'Notes for the coach (optional)',
+    notePlaceholder: 'e.g. I train on Monday, Wednesday and Friday',
+    convert: 'Convert with the coach',
+    scanned:
+      'There is no text to read in this PDF: it is probably a photo or a scan. You need your trainer’s original PDF (one where the text can be selected).',
+    notPdf: 'This file does not open as a PDF.',
+    tooLong: 'The text is too long for a program: try the PDF of the program alone.',
+    coachOff: 'Importing a program needs the coach, which is not active on this server.',
+    back: '← Programs',
+  },
+
   programs: {
     title: 'Programs',
     new: 'Ask the coach',
@@ -216,6 +239,7 @@ export const training: typeof It = {
     empty: 'No programs: the coach makes them. Tap “Ask the coach”.',
     weeks: (n) => `${n} ${n === 1 ? 'week' : 'weeks'}`,
     fromCoach: 'by the Coach',
+    fromPt: 'from your trainer',
     program: 'Program',
     active: 'Active',
     activate: 'Activate',

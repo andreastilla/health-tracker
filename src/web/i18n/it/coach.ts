@@ -33,6 +33,7 @@ export const coach = {
       piano_alimentare: { label: 'Nuovo piano alimentare', hint: 'Una proposta di menu da zero con i tuoi prodotti' },
       scheda: { label: 'Nuova scheda di allenamento', hint: 'Una scheda da zero, con le versioni corta, media e lunga' },
     },
+    importAction: { label: 'Importa la scheda del PT', hint: 'Dal PDF del tuo personal trainer: diventa una scheda dell’app' },
     examples: ['Stasera ceno fuori, come sistemo la giornata?', 'Ho saltato l’allenamento di ieri: recupero?', 'Perché il peso è fermo?'],
     hello: 'Ciao!',
     introBefore: 'Conosco il tuo profilo, il piano, la scheda e le ultime settimane. Chiedimi qualsiasi cosa, oppure tocca',
@@ -51,6 +52,28 @@ export const coach = {
     observedTdee: (kcal: number) => `Fabbisogno reale stimato dai tuoi dati: ~${kcal} kcal.`,
   },
   proposal: {
+    // A program read from the trainer's PDF (coach/import.ts): checked before it is created.
+    imported: {
+      title: 'Controlla',
+      kicker: 'Dal PDF del tuo PT',
+      counts: (total: number, fresh: number, doubts: number) =>
+        [total === 1 ? '1 esercizio' : `${total} esercizi`, fresh && (fresh === 1 ? '1 nuovo' : `${fresh} nuovi`), doubts && `${doubts} da controllare`]
+          .filter(Boolean)
+          .join(' · '),
+      question: 'L’ho capita bene?',
+      questionHint: 'Controlla ogni giorno: esercizi, serie, ripetizioni e recuperi. Se qualcosa non torna, dimmelo e la correggo.',
+      yes: 'Sì, crea la scheda',
+      no: 'No, correggi',
+      correctTitle: 'Cosa ho capito male?',
+      correctHint: 'Scrivilo come lo diresti al tuo PT: rifaccio la copia con la tua correzione.',
+      correctPlaceholder: 'es. Il giorno B ha 4 serie di lat machine, non 3',
+      correctSend: 'Correggi la scheda',
+      fresh: 'Nuovo',
+      check: 'Controlla',
+      freshHint: 'Esercizio nuovo: lo aggiungo al tuo catalogo',
+      inPdf: (line: string) => `Nel PDF: ${line}`,
+      trainerNotes: 'Note del PT',
+    },
     notFound: 'Proposta non trovata.',
     backToChat: '← Chat',
     titleProgram: 'Scheda proposta',
@@ -130,6 +153,10 @@ export const coach = {
         'Imposta serie, ripetizioni e recuperi',
         'L’app controlla tempi e attrezzatura',
       ],
+    },
+    importazione: {
+      title: 'Il coach copia la scheda del PT',
+      steps: ['Legge il testo del PDF', 'Riconosce giorni ed esercizi', 'Li abbina al tuo catalogo', 'L’app controlla gli esercizi'],
     },
     revisione: {
       title: 'Il coach prepara piano e scheda',
