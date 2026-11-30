@@ -36,6 +36,9 @@ const exerciseInput = z.object({
   notes: z.string().trim().max(1000).nullish(),
 })
 
+// The parts of a set after the first (drop set, descending pyramid): a few, each reps × kg.
+const drops = z.array(z.object({ reps: z.number().int().min(1).max(600).nullable(), loadKg: z.number().min(0).max(1000).nullable() })).max(5)
+
 const setInput = z.object({
   exerciseId: z.number().int().positive(),
   reps: z.number().int().min(0).max(600).nullish(),
@@ -47,6 +50,7 @@ const setInput = z.object({
   plannedExerciseId: z.number().int().min(0).nullish(),
   clientId: z.string().min(1).max(64).nullish(),
   at: z.number().int().positive().nullish(),
+  drops: drops.optional(),
 })
 
 // Changes made on the phone with no connection arrive later with the time they were made (ms):
@@ -277,7 +281,8 @@ export const trainingRoutes = new Hono()
               sessionId: workoutSets.sessionId,
               sets: sql<number>`sum(case when ${exercises.kind} = 'cardio' then 0 else 1 end)`,
               exercises: sql<number>`count(distinct ${workoutSets.exerciseId})`,
-              tonnage: sql<number>`coalesce(sum(coalesce(${workoutSets.reps}, 0) * coalesce(${workoutSets.loadKg}, 0)), 0)`,
+              // The drops of a set count too (reps × kg of each part).
+              tonnage: sql<number>`coalesce(sum(coalesce(${workoutSets.reps}, 0) * coalesce(${workoutSets.loadKg}, 0) + (select coalesce(sum(coalesce(json_extract(d.value, '$.reps'), 0) * coalesce(json_extract(d.value, '$.loadKg'), 0)), 0) from json_each(${workoutSets.drops}) d)), 0)`,
               km: sql<number>`coalesce(sum(${workoutSets.distanceKm}), 0)`,
             })
             .from(workoutSets)
@@ -555,6 +560,16 @@ export const trainingRoutes = new Hono()
         .get(),
       201,
     )
+  })
+  // The parts after the first, added (or changed) once the set is logged.
+  .put('/sets/:id/drops', zValidator('param', idParam), zValidator('json', z.object({ drops })), (c) => {
+    const row = db
+      .update(workoutSets)
+      .set({ drops: c.req.valid('json').drops })
+      .where(and(eq(workoutSets.userId, uid()), eq(workoutSets.id, c.req.valid('param').id)))
+      .returning()
+      .get()
+    return row ? c.json(row, 200) : c.json({ error: 'not_found' }, 404)
   })
   .delete('/sets/:id', zValidator('param', idParam), (c) => {
     const row = db

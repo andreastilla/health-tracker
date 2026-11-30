@@ -344,6 +344,8 @@ export const workoutSessions = sqliteTable(
   (t) => [index('workout_sessions_user_date').on(t.userId, t.date), uniqueIndex('workout_sessions_user_client').on(t.userId, t.clientId)],
 )
 
+export type SetDrop = { reps: number | null; loadKg: number | null }
+
 export const workoutSets = sqliteTable(
   'workout_sets',
   {
@@ -360,6 +362,10 @@ export const workoutSets = sqliteTable(
     durationMin: real('duration_min'),
     distanceKm: real('distance_km'),
     avgHr: integer('avg_hr'),
+    // Drop set or descending pyramid inside the same set: what came right after the first part
+    // (reps × loadKg above), with no rest. The first part is the set for counting and progression;
+    // the drops add to the volume.
+    drops: text('drops', { mode: 'json' }).$type<SetDrop[]>().notNull().default([]),
     // The planned exercise (program slot) this set counts for, also when another exercise was done
     // in its place; 0 for exercises added off-plan; null for sets logged before 2026-11-02 (matched
     // by exercise). Keeps an exercise done twice in one session (off-plan and as a swap) as two cards.

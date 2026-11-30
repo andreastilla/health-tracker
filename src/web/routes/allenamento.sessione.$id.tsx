@@ -11,7 +11,7 @@ import { SessionCoach } from '@/web/components/SessionCoach'
 import { IconChat } from '@/web/components/icons'
 import { Sheet } from '@/web/components/Sheet'
 import { Button, Loading, Metric, Segmented } from '@/web/components/ui'
-import { DEFAULT_HOLD_SEC, pace, type Level } from '@/shared/training'
+import { DEFAULT_HOLD_SEC, pace, setVolume, type Level } from '@/shared/training'
 import { formatDay } from '@/web/lib/diary'
 import { parseDecimal } from '@/web/lib/num'
 import { go as goSound, isMuted, setMuted, tick, unlockAudio } from '@/web/lib/sound'
@@ -26,6 +26,7 @@ import {
   muscleLabel,
   targetLabel,
   useAddSet,
+  useSetDrops,
   useBenchAngle,
   useDeleteSession,
   useDeleteSet,
@@ -500,6 +501,13 @@ function ExerciseCard({
   const { exercise, target, suggestion, sets, original, missing } = item
   const add = useAddSet(sessionId)
   const remove = useDeleteSet(sessionId)
+  const setDrops = useSetDrops(sessionId)
+  // PREVIEW ONLY (removed before the PR): which proposal the card shows.
+  const variant = dropsVariant()
+  // A: the drops of the set being entered, logged together with it.
+  const [drops, setDropsDraft] = useState<{ reps: string; load: string }[]>([])
+  // B: the logged set whose parts are open in a sheet (by its index).
+  const [openSet, setOpenSet] = useState<number | null>(null)
   const [swapping, setSwapping] = useState(false)
   const [explain, setExplain] = useState(false)
   const [musclesOpen, setMusclesOpen] = useState(false)
@@ -539,7 +547,7 @@ function ExerciseCard({
         { exerciseId: exercise.id, durationMin: parseDecimal(minutes) ?? elapsedSince(startedAt), distanceKm: parseDecimal(km), avgHr: parseDecimal(hr) }
       : timed
         ? { exerciseId: exercise.id, reps: heldSec ?? null, loadKg: null }
-        : { exerciseId: exercise.id, reps: parseDecimal(reps), loadKg: parseDecimal(load) }
+        : { exerciseId: exercise.id, reps: parseDecimal(reps), loadKg: parseDecimal(load), drops: dropsOf(drops) }
     // The program slot the set counts for (also when another exercise replaces it).
     add.mutate({ ...json, plannedExerciseId: target?.exerciseId ?? 0 } as Parameters<typeof add.mutate>[0], {
       onSuccess: () => {
@@ -620,7 +628,17 @@ function ExerciseCard({
         {isCardio && !readOnly && cardio.lastWeekKm > 0 && <p className="text-xs text-neutral-500">{w.weekCap(cardio.lastWeekKm, cardio.weekCapKm)}</p>}
       </div>
 
-      <SetTrack item={item} onDelete={readOnly ? undefined : (setId, i) => ask(w.deleteSet(i + 1)).then((ok) => void (ok && remove.mutate(setId)))} />
+      <SetTrack
+        item={item}
+        onDelete={
+          readOnly
+            ? undefined
+            : variant === 'b' && !isCardio && !timed
+              ? (_, i) => setOpenSet(i)
+              : (setId, i) => ask(w.deleteSet(i + 1)).then((ok) => void (ok && remove.mutate(setId)))
+        }
+        open={variant === 'b' && !isCardio && !timed}
+      />
 
       {/* The movement in photos takes the free room between the info and the inputs. */}
       {exercise.media ? (
@@ -637,7 +655,14 @@ function ExerciseCard({
 
       <div className="space-y-3">
         {rest ? (
-          <RestTimer until={rest.until} total={rest.total} next={planned ? w.setOf(n, planned) : w.set(n)} onDone={onRestEnd} onExtend={onRestExtend} />
+          <RestTimer
+            until={rest.until}
+            total={rest.total}
+            next={planned ? w.setOf(n, planned) : w.set(n)}
+            onDone={onRestEnd}
+            onExtend={onRestExtend}
+            onDrop={variant === 'b' && !isCardio && !timed && sets.length ? () => setOpenSet(sets.length - 1) : undefined}
+          />
         ) : done && !more ? (
           <Completed sets={sets.length} planned={isCardio ? null : planned} readOnly={readOnly} cardio={isCardio} />
         ) : null}
@@ -683,6 +708,14 @@ function ExerciseCard({
                   small
                 />
               </div>
+              {variant === 'a' && (
+                <DropRows
+                  drops={drops}
+                  onChange={setDropsDraft}
+                  loadStep={needsLoad ? 2.5 : 1}
+                  onAdd={() => setDropsDraft([...drops, nextDrop(drops.at(-1) ?? { reps, load }, needsLoad ? 2.5 : 1)])}
+                />
+              )}
               {reps && !loadMissing && (
                 <button type="button" className="w-full py-0.5 text-center text-xs font-semibold text-neutral-500" onClick={() => setEditing(false)}>
                   {t.common.done}
@@ -709,6 +742,21 @@ function ExerciseCard({
               <span className="shrink-0 text-xs font-semibold text-accent-700">{t.common.edit}</span>
             </button>
           ))}
+        {showInputs && !timed && !isCardio && !editing && reps && !loadMissing && variant === 'a' && (
+          <div className="-mt-1 flex items-center justify-between gap-2 px-1 text-xs">
+            <span className="truncate font-semibold text-neutral-600 tabular-nums">{dropsText(dropsOf(drops))}</span>
+            <button
+              type="button"
+              className="hit shrink-0 font-semibold text-accent-700"
+              onClick={() => {
+                setDropsDraft([...drops, nextDrop(drops.at(-1) ?? { reps, load }, needsLoad ? 2.5 : 1)])
+                setEditing(true)
+              }}
+            >
+              {w.dropAdd}
+            </button>
+          </div>
+        )}
         {add.error && <p className="text-sm text-red-600">{add.error.message}</p>}
 
         {!readOnly && !rest && (
@@ -752,6 +800,23 @@ function ExerciseCard({
         />
       )}
       {explain && target && <PrescriptionSheet item={item} onClose={() => setExplain(false)} />}
+      {openSet != null && sets[openSet] && (
+        <SetSheet
+          index={openSet}
+          set={sets[openSet]}
+          loadStep={needsLoad ? 2.5 : 1}
+          onSave={(setId, d) => {
+            setDrops.mutate({ setId, drops: d })
+            setOpenSet(null)
+          }}
+          onDelete={(setId) => {
+            const i = openSet
+            setOpenSet(null)
+            void ask(w.deleteSet(i + 1)).then((ok) => ok && remove.mutate(setId))
+          }}
+          onClose={() => setOpenSet(null)}
+        />
+      )}
       {musclesOpen && <MusclesSheet name={exercise.name} muscles={exercise.muscles} onClose={() => setMusclesOpen(false)} />}
     </Card>
   )
@@ -845,7 +910,7 @@ function SetDots({ item }: { item: SessionItem }) {
 }
 
 // Each logged set as a chip (tap to delete).
-function SetTrack({ item, onDelete }: { item: SessionItem; onDelete?: (setId: number, i: number) => void }) {
+function SetTrack({ item, onDelete, open }: { item: SessionItem; onDelete?: (setId: number, i: number) => void; open?: boolean }) {
   const { sets, exercise } = item
   if (!sets.length) return null
   const isCardio = exercise.kind === 'cardio'
@@ -872,8 +937,8 @@ function SetTrack({ item, onDelete }: { item: SessionItem; onDelete?: (setId: nu
               ? `${s.reps ?? '?'} s`
               : s.reps == null
                 ? `${w.set(i + 1)}${s.loadKg ? ` · ${numText(s.loadKg)} kg` : ''}`
-                : `${s.reps}${s.loadKg ? ` × ${numText(s.loadKg)} kg` : ` ${w.repsShort}`}`}
-          {onDelete && <span className="ml-1.5 text-neutral-400">✕</span>}
+                : `${s.reps}${s.loadKg ? ` × ${numText(s.loadKg)} kg` : ` ${w.repsShort}`}${s.drops.length ? ` ${dropsText(s.drops)}` : ''}`}
+          {onDelete && <span className="ml-1.5 text-neutral-400">{open ? '›' : '✕'}</span>}
         </button>
       ))}
     </div>
@@ -895,7 +960,22 @@ function Completed({ sets, planned, readOnly, cardio }: { sets: number; planned:
 }
 
 // The rest lives in the story (`until`), so "+15″" moves it there too: the header pill shows the same time.
-function RestTimer({ until: end, total, next, onDone, onExtend }: { until: number; total: number; next: string; onDone: () => void; onExtend: () => void }) {
+function RestTimer({
+  until: end,
+  total,
+  next,
+  onDone,
+  onExtend,
+  onDrop,
+}: {
+  until: number
+  total: number
+  next: string
+  onDone: () => void
+  onExtend: () => void
+  // A drop right after the set just logged (it is part of that set: no rest before it).
+  onDrop?: () => void
+}) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 250)
@@ -948,6 +1028,11 @@ function RestTimer({ until: end, total, next, onDone, onExtend }: { until: numbe
         <div className="h-full bg-black transition-[width] duration-200" style={{ width: `${Math.min(1, left / total) * 100}%` }} />
       </div>
       <div className="flex gap-2">
+        {onDrop && (
+          <button type="button" className="flex-1 rounded-full bg-black/15 py-2.5 text-xs font-bold uppercase" onClick={onDrop}>
+            {w.dropAdd}
+          </button>
+        )}
         <button type="button" className="flex-1 rounded-full bg-black/15 py-2.5 text-xs font-bold uppercase" onClick={onExtend}>
           +15″
         </button>
@@ -1308,6 +1393,109 @@ function Hold({
 // A number as the user types it: the locale's decimal separator (12,5 in Italian), no thousands grouping.
 const numText = (n: number | null | undefined) => (n == null ? '' : n.toLocaleString(intl, { maximumFractionDigits: 2, useGrouping: false }))
 
+// PREVIEW ONLY (removed before the PR).
+function dropsVariant(): 'a' | 'b' {
+  try {
+    return localStorage.getItem('ht.preview.drops') === 'b' ? 'b' : 'a'
+  } catch {
+    return 'a'
+  }
+}
+
+type DropDraft = { reps: string; load: string }
+
+// The drops as the server takes them: the ones with reps.
+const dropsOf = (d: DropDraft[]) => d.flatMap((x) => (parseDecimal(x.reps) ? [{ reps: parseDecimal(x.reps)!, loadKg: parseDecimal(x.load) ?? null }] : []))
+const dropsText = (d: { reps: number | null; loadKg: number | null }[]) =>
+  d.map((x) => `+ ${x.reps ?? '?'}${x.loadKg ? ` × ${numText(x.loadKg)}` : ''}`).join(' ')
+// The next drop: about 20% less weight (to the step), the same reps to aim for.
+function nextDrop(from: DropDraft, step: number): DropDraft {
+  const kg = parseDecimal(from.load)
+  return { reps: from.reps, load: kg ? numText(Math.max(0, Math.round((kg * 0.8) / step) * step)) : from.load }
+}
+
+// The drops of a set, one row each: reps and kg, removable.
+function DropRows({ drops, onChange, onAdd, loadStep }: { drops: DropDraft[]; onChange: (d: DropDraft[]) => void; onAdd: () => void; loadStep: number }) {
+  const set = (i: number, d: Partial<DropDraft>) => onChange(drops.map((x, j) => (j === i ? { ...x, ...d } : x)))
+  return (
+    <div className="space-y-1.5">
+      {drops.map((d, i) => (
+        <div key={i}>
+          <div className="flex items-center justify-between px-1">
+            <p className="text-[10px] font-bold tracking-wider text-accent-600 uppercase">{w.drop(i + 1)}</p>
+            <button
+              type="button"
+              aria-label={w.dropRemove(i + 1)}
+              className="hit px-1 text-xs text-neutral-500"
+              onClick={() => onChange(drops.filter((_, j) => j !== i))}
+            >
+              ✕
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Stepper label={w.reps} value={d.reps} onChange={(v) => set(i, { reps: v })} step={1} small />
+            <Stepper label={w.kg} value={d.load} onChange={(v) => set(i, { load: v })} step={loadStep} small />
+          </div>
+        </div>
+      ))}
+      {drops.length < 5 && (
+        <button
+          type="button"
+          className="hit w-full rounded-full border border-dashed border-neutral-300 py-1.5 text-xs font-semibold text-accent-700"
+          onClick={onAdd}
+        >
+          {w.dropAdd}
+        </button>
+      )}
+    </div>
+  )
+}
+
+// A logged set: its parts (the drops can be added or changed here) and deleting it.
+function SetSheet({
+  index,
+  set,
+  loadStep,
+  onSave,
+  onDelete,
+  onClose,
+}: {
+  index: number
+  set: SessionItem['sets'][number]
+  loadStep: number
+  onSave: (setId: number, d: { reps: number | null; loadKg: number | null }[]) => void
+  onDelete: (setId: number) => void
+  onClose: () => void
+}) {
+  const first = { reps: String(set.reps ?? ''), load: numText(set.loadKg ?? 0) }
+  const [drops, setDrops] = useState<DropDraft[]>(() =>
+    set.drops.length ? set.drops.map((d) => ({ reps: String(d.reps ?? ''), load: numText(d.loadKg ?? 0) })) : [nextDrop(first, loadStep)],
+  )
+  return (
+    <Sheet title={w.dropTitle(index + 1)} onClose={onClose}>
+      <p className="mb-1 font-display text-3xl leading-none font-extrabold tabular-nums">
+        {set.reps ?? '?'} <span className="text-base font-semibold text-neutral-500">{w.repsShort}</span>
+        {set.loadKg ? (
+          <>
+            {' '}
+            × {numText(set.loadKg)} <span className="text-base font-semibold text-neutral-500">kg</span>
+          </>
+        ) : null}
+      </p>
+      <p className="mb-4 text-sm text-neutral-500">{w.dropHint}</p>
+      <DropRows drops={drops} onChange={setDrops} loadStep={loadStep} onAdd={() => setDrops([...drops, nextDrop(drops.at(-1) ?? first, loadStep)])} />
+      <div className="mt-4 space-y-2">
+        <Button className="w-full py-3.5" onClick={() => onSave(set.id, dropsOf(drops))}>
+          {w.dropSave}
+        </Button>
+        <button type="button" className="hit w-full py-1 text-center text-sm text-red-600" onClick={() => onDelete(set.id)}>
+          {w.deleteThisSet}
+        </button>
+      </div>
+    </Sheet>
+  )
+}
+
 function Stepper({
   label,
   value,
@@ -1528,7 +1716,7 @@ function SessionSummary({ view, cards, onEditEffort }: { view: SessionView; card
   const remove = useDeleteSession()
   const worked = cards.filter((c) => c.sets.length > 0)
   const sets = worked.reduce((n, c) => n + (c.exercise.kind === 'cardio' ? 0 : c.sets.length), 0)
-  const tonnage = Math.round(worked.reduce((t, c) => t + c.sets.reduce((u, x) => u + (c.exercise.timed ? 0 : (x.reps ?? 0) * (x.loadKg ?? 0)), 0), 0))
+  const tonnage = Math.round(worked.reduce((t, c) => t + c.sets.reduce((u, x) => u + (c.exercise.timed ? 0 : setVolume(x)), 0), 0))
   const km = Math.round(worked.reduce((t, c) => t + c.sets.reduce((u, x) => u + (x.distanceKm ?? 0), 0), 0) * 10) / 10
   const skipped = cards.length - worked.length
 

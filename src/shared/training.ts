@@ -98,6 +98,10 @@ function holdProgression(target: Target, last: DoneSet[], lastRpe: number | null
 export const nextWeekKmCap = (lastWeekKm: number) => Math.round(lastWeekKm * 1.1 * 10) / 10
 
 // Epley estimate of the one-rep max.
+// kg lifted in a set: its first part plus the drops done right after it.
+export const setVolume = (s: { reps: number | null; loadKg: number | null; drops?: { reps: number | null; loadKg: number | null }[] }) =>
+  [s, ...(s.drops ?? [])].reduce((t, p) => t + (p.reps ?? 0) * (p.loadKg ?? 0), 0)
+
 export const oneRepMax = (loadKg: number, reps: number) => (reps <= 1 ? loadKg : Math.round(loadKg * (1 + reps / 30) * 10) / 10)
 
 // METs for the kcal estimate; net of resting (MET - 1) so it can be added to the daily need.

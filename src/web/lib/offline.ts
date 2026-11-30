@@ -6,7 +6,7 @@ import { buildSessionView } from '@/shared/session-view'
 import { mondayOf, weekdayOf } from '@/shared/nutrition'
 import { equipmentAt, inLevel, progression, type Level } from '@/shared/training'
 import { routinesFor } from '@/shared/routines'
-import type { Exercise, FinishInput, OfflinePack, SessionItem, SessionView, SetInput, StartInput, TrainingToday } from './training'
+import type { Exercise, FinishInput, OfflinePack, SessionItem, SessionView, SetDrop, SetInput, StartInput, TrainingToday } from './training'
 
 /*
   Training with no connection (gyms often have none). Every change to a session is made here first,
@@ -31,6 +31,7 @@ export type Op =
   | (Ids & { kind: 'swap'; plannedExerciseId: number; exerciseId: number | null })
   | (Ids & { kind: 'addSet'; setId: number; json: SetInput })
   | (Ids & { kind: 'deleteSet'; setId: number })
+  | (Ids & { kind: 'setDrops'; setId: number; drops: SetDrop[] })
   | (Ids & { kind: 'finish'; json: FinishInput })
   | (Ids & { kind: 'deleteSession' })
 
@@ -280,6 +281,7 @@ function addSet(v: SessionView, op: Extract<Op, { kind: 'addSet' }>): SessionVie
     avgHr: json.avgHr ?? null,
     plannedExerciseId: json.plannedExerciseId ?? null,
     clientId: json.clientId ?? null,
+    drops: json.drops ?? [],
     createdAt: at,
   }
   const slot = json.plannedExerciseId ?? 0
@@ -330,6 +332,9 @@ function applyLocal(op: Op) {
     case 'deleteSet':
       editViews(id, (v) => tidy({ ...v, items: v.items.map((i) => ({ ...i, sets: i.sets.filter((s) => s.id !== op.setId) })) }))
       break
+    case 'setDrops':
+      editViews(id, (v) => ({ ...v, items: v.items.map((i) => ({ ...i, sets: i.sets.map((s) => (s.id === op.setId ? { ...s, drops: op.drops } : s)) })) }))
+      break
     case 'finish': {
       const at = iso(op.json.at ?? Date.now())
       const { durationMin, rpe, notes } = op.json
@@ -372,7 +377,16 @@ function enqueue(op: Op) {
   if (op.kind === 'deleteSet') {
     const added = box.ops.find((o) => o.kind === 'addSet' && o.setId === op.setId && waiting(o))
     if (added) {
-      box.ops = box.ops.filter((o) => o !== added)
+      // Its drops go with it.
+      box.ops = box.ops.filter((o) => o !== added && !(o.kind === 'setDrops' && o.setId === op.setId && waiting(o)))
+      return
+    }
+  }
+  if (op.kind === 'setDrops') {
+    // The set has not left yet: it goes with its drops.
+    const added = box.ops.find((o) => o.kind === 'addSet' && o.setId === op.setId && waiting(o))
+    if (added?.kind === 'addSet') {
+      added.json = { ...added.json, drops: op.drops }
       return
     }
   }
@@ -471,6 +485,12 @@ async function send(op: Queued) {
     case 'deleteSet': {
       const setId = realId(op.setId)
       if (setId > 0) await call((init) => tr.sets[':id'].$delete({ param: { id: String(setId) } }, { init }), true)
+      return
+    }
+    case 'setDrops': {
+      const setId = realId(op.setId)
+      // Its set never reached the server (refused): nothing to change there. Deleted meanwhile: nothing either.
+      if (setId > 0) await call((init) => tr.sets[':id'].drops.$put({ param: { id: String(setId) }, json: { drops: op.drops } }, { init }), true)
       return
     }
     case 'finish':

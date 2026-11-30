@@ -1,0 +1,1 @@
+ALTER TABLE `workout_sets` ADD `drops` text DEFAULT '[]' NOT NULL;
