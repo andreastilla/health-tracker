@@ -1621,10 +1621,17 @@ function nextDrop(from: DropDraft, step: number): DropDraft {
 // The drops of a set, one row each: reps and kg, removable.
 function DropRows({ drops, onChange, onAdd, loadStep }: { drops: DropDraft[]; onChange: (d: DropDraft[]) => void; onAdd: () => void; loadStep: number }) {
   const set = (i: number, d: Partial<DropDraft>) => onChange(drops.map((x, j) => (j === i ? { ...x, ...d } : x)))
+  // A row just added scrolls into view: with several rows the sheet is taller than the screen and scrolls.
+  const lastRow = useRef<HTMLDivElement>(null)
+  const count = useRef(drops.length)
+  useEffect(() => {
+    if (drops.length > count.current) lastRow.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    count.current = drops.length
+  }, [drops.length])
   return (
     <div className="space-y-1.5">
       {drops.map((d, i) => (
-        <div key={i}>
+        <div key={i} ref={i === drops.length - 1 ? lastRow : undefined} className="scroll-mt-4">
           <div className="flex items-center justify-between px-1">
             <p className="text-[10px] font-bold tracking-wider text-accent-600 uppercase">{w.drop(i + 2)}</p>
             <button
