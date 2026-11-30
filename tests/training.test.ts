@@ -615,3 +615,55 @@ describe('versions, places and alternatives', () => {
     expect(sided).not.toContain('Plank')
   })
 })
+
+describe('drops: more parts inside one set', () => {
+  test('logged with the set or added after it; they count in the volume, not in the progression', async () => {
+    const squat = exId('Squat con bilanciere')
+    const prog = await json<{ id: number }>(
+      req('POST', '/training/programs', { name: 'P', days: [{ name: 'Gambe', exercises: [{ exerciseId: squat, sets: 2, repsMin: 5, repsMax: 8 }] }] }),
+    )
+    const dayId = (await json<{ days: { id: number }[] }>(req('GET', `/training/programs/${prog.id}`))).days[0]!.id
+    const s = await json<{ id: number }>(req('POST', '/training/sessions', { date: '2026-10-26', programDayId: dayId }))
+    type Set = { id: number; reps: number; loadKg: number; drops: { reps: number | null; loadKg: number | null }[] }
+
+    // With the set, or none at all.
+    const first = await json<Set>(req('POST', `/training/sessions/${s.id}/sets`, { exerciseId: squat, reps: 8, loadKg: 100, drops: [{ reps: 6, loadKg: 80 }] }))
+    expect(first.drops).toEqual([{ reps: 6, loadKg: 80 }])
+    const second = await json<Set>(req('POST', `/training/sessions/${s.id}/sets`, { exerciseId: squat, reps: 8, loadKg: 100 }))
+    expect(second.drops).toEqual([])
+
+    // Added after, or changed: the list replaces the one before.
+    const changed = await json<Set>(
+      req('PUT', `/training/sets/${second.id}/drops`, {
+        drops: [
+          { reps: 8, loadKg: 70 },
+          { reps: 6, loadKg: 60 },
+        ],
+      }),
+    )
+    expect(changed.drops).toEqual([
+      { reps: 8, loadKg: 70 },
+      { reps: 6, loadKg: 60 },
+    ])
+    expect((await req('PUT', '/training/sets/999999/drops', { drops: [] })).status).toBe(404)
+    // A few parts at most, each with at least one rep.
+    const six = Array.from({ length: 6 }, () => ({ reps: 5, loadKg: 50 }))
+    expect((await req('PUT', `/training/sets/${second.id}/drops`, { drops: six })).status).toBe(400)
+    expect((await req('PUT', `/training/sets/${second.id}/drops`, { drops: [{ reps: 0, loadKg: 50 }] })).status).toBe(400)
+
+    // The session view carries them with their set.
+    type View = { items: { sets: Set[]; suggestion: { loadKg: number | null; reps: number | null } | null }[] }
+    expect((await json<View>(req('GET', `/training/sessions/${s.id}`))).items[0]!.sets.map((x) => x.drops.length)).toEqual([1, 2])
+
+    // Volume: every part. 8×100 + 6×80 + 8×100 + 8×70 + 6×60 = 3000 kg.
+    await req('POST', `/training/sessions/${s.id}/finish`, { durationMin: 30 })
+    type Today = { recent: { id: number; sets: number; tonnage: number }[] }
+    const row = (await json<Today>(req('GET', '/training/today/2026-10-26'))).recent.find((r) => r.id === s.id)!
+    expect(row).toMatchObject({ sets: 2, tonnage: 3000 })
+
+    // Progression looks at the first part only: 2 sets of 8 × 100 kg at the top of 5–8 → more load next time.
+    const next = await json<{ id: number }>(req('POST', '/training/sessions', { date: '2026-10-28', programDayId: dayId }))
+    const suggestion = (await json<View>(req('GET', `/training/sessions/${next.id}`))).items[0]!.suggestion!
+    expect(suggestion.loadKg).toBeGreaterThan(100)
+  })
+})

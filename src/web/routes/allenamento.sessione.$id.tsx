@@ -502,11 +502,7 @@ function ExerciseCard({
   const add = useAddSet(sessionId)
   const remove = useDeleteSet(sessionId)
   const setDrops = useSetDrops(sessionId)
-  // PREVIEW ONLY (removed before the PR): which proposal the card shows.
-  const variant = dropsVariant()
-  // A: the drops of the set being entered, logged together with it.
-  const [drops, setDropsDraft] = useState<{ reps: string; load: string }[]>([])
-  // B: the logged set whose parts are open in a sheet (by its index).
+  // The logged set whose parts are open in a sheet (by its index); `adding` = opened to add reps.
   const [openSet, setOpenSet] = useState<number | null>(null)
   const [adding, setAdding] = useState(false)
   const [swapping, setSwapping] = useState(false)
@@ -548,7 +544,7 @@ function ExerciseCard({
         { exerciseId: exercise.id, durationMin: parseDecimal(minutes) ?? elapsedSince(startedAt), distanceKm: parseDecimal(km), avgHr: parseDecimal(hr) }
       : timed
         ? { exerciseId: exercise.id, reps: heldSec ?? null, loadKg: null }
-        : { exerciseId: exercise.id, reps: parseDecimal(reps), loadKg: parseDecimal(load), drops: dropsOf(drops) }
+        : { exerciseId: exercise.id, reps: parseDecimal(reps), loadKg: parseDecimal(load) }
     // The program slot the set counts for (also when another exercise replaces it).
     add.mutate({ ...json, plannedExerciseId: target?.exerciseId ?? 0 } as Parameters<typeof add.mutate>[0], {
       onSuccess: () => {
@@ -631,17 +627,17 @@ function ExerciseCard({
 
       <SetTrack
         item={item}
-        onDelete={
+        onTap={
           readOnly
             ? undefined
-            : variant === 'b' && !isCardio && !timed
+            : !isCardio && !timed
               ? (_, i) => {
                   setAdding(false)
                   setOpenSet(i)
                 }
               : (setId, i) => ask(w.deleteSet(i + 1)).then((ok) => void (ok && remove.mutate(setId)))
         }
-        open={variant === 'b' && !isCardio && !timed}
+        open={!isCardio && !timed}
       />
 
       {/* The movement in photos takes the free room between the info and the inputs. */}
@@ -666,7 +662,7 @@ function ExerciseCard({
             onDone={onRestEnd}
             onExtend={onRestExtend}
             onDrop={
-              variant === 'b' && !isCardio && !timed && sets.length
+              !isCardio && !timed && sets.length
                 ? () => {
                     setAdding(true)
                     setOpenSet(sets.length - 1)
@@ -719,14 +715,6 @@ function ExerciseCard({
                   small
                 />
               </div>
-              {variant === 'a' && (
-                <DropRows
-                  drops={drops}
-                  onChange={setDropsDraft}
-                  loadStep={needsLoad ? 2.5 : 1}
-                  onAdd={() => setDropsDraft([...drops, nextDrop(drops.at(-1) ?? { reps, load }, needsLoad ? 2.5 : 1)])}
-                />
-              )}
               {reps && !loadMissing && (
                 <button type="button" className="w-full py-0.5 text-center text-xs font-semibold text-neutral-500" onClick={() => setEditing(false)}>
                   {t.common.done}
@@ -753,21 +741,6 @@ function ExerciseCard({
               <span className="shrink-0 text-xs font-semibold text-accent-700">{t.common.edit}</span>
             </button>
           ))}
-        {showInputs && !timed && !isCardio && !editing && reps && !loadMissing && variant === 'a' && (
-          <div className="-mt-1 flex items-center justify-between gap-2 px-1 text-xs">
-            <span className="truncate font-semibold text-neutral-600 tabular-nums">{dropsText(dropsOf(drops))}</span>
-            <button
-              type="button"
-              className="hit shrink-0 rounded-full bg-neutral-100 px-3 py-1 font-semibold text-neutral-700"
-              onClick={() => {
-                setDropsDraft([...drops, nextDrop(drops.at(-1) ?? { reps, load }, needsLoad ? 2.5 : 1)])
-                setEditing(true)
-              }}
-            >
-              {w.dropAdd}
-            </button>
-          </div>
-        )}
         {add.error && <p className="text-sm text-red-600">{add.error.message}</p>}
 
         {!readOnly && !rest && (
@@ -921,20 +894,21 @@ function SetDots({ item }: { item: SessionItem }) {
   )
 }
 
-// Each logged set as a chip (tap to delete).
-function SetTrack({ item, onDelete, open }: { item: SessionItem; onDelete?: (setId: number, i: number) => void; open?: boolean }) {
+// Each logged set as a chip, wrapping onto more lines rather than scrolling sideways (a set with drops
+// is long), and never squeezed by the photos. A tap opens the set (`open`: its parts) or deletes it.
+function SetTrack({ item, onTap, open }: { item: SessionItem; onTap?: (setId: number, i: number) => void; open?: boolean }) {
   const { sets, exercise } = item
   if (!sets.length) return null
   const isCardio = exercise.kind === 'cardio'
   return (
-    <div className="-mx-1 no-scrollbar flex gap-1.5 overflow-x-auto px-1">
+    <div className="flex shrink-0 flex-wrap gap-1.5">
       {sets.map((s, i) => (
         <button
           key={s.id}
           type="button"
-          disabled={!onDelete}
-          onClick={() => onDelete?.(s.id, i)}
-          className="shrink-0 rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold tabular-nums"
+          disabled={!onTap}
+          onClick={() => onTap?.(s.id, i)}
+          className="max-w-full rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold tabular-nums"
         >
           {isCardio
             ? [
@@ -950,7 +924,7 @@ function SetTrack({ item, onDelete, open }: { item: SessionItem; onDelete?: (set
               : s.reps == null
                 ? `${w.set(i + 1)}${s.loadKg ? ` · ${numText(s.loadKg)} kg` : ''}`
                 : `${s.reps}${s.loadKg ? ` × ${numText(s.loadKg)} kg` : ` ${w.repsShort}`}${s.drops.length ? ` ${dropsText(s.drops)}` : ''}`}
-          {onDelete && <span className="ml-1.5 text-neutral-400">{open ? '›' : '✕'}</span>}
+          {onTap && <span className="ml-1.5 text-neutral-400">{open ? '›' : '✕'}</span>}
         </button>
       ))}
     </div>
@@ -1404,15 +1378,6 @@ function Hold({
 
 // A number as the user types it: the locale's decimal separator (12,5 in Italian), no thousands grouping.
 const numText = (n: number | null | undefined) => (n == null ? '' : n.toLocaleString(intl, { maximumFractionDigits: 2, useGrouping: false }))
-
-// PREVIEW ONLY (removed before the PR).
-function dropsVariant(): 'a' | 'b' {
-  try {
-    return localStorage.getItem('ht.preview.drops') === 'b' ? 'b' : 'a'
-  } catch {
-    return 'a'
-  }
-}
 
 type DropDraft = { reps: string; load: string }
 
