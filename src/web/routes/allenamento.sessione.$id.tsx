@@ -747,7 +747,7 @@ function ExerciseCard({
             <span className="truncate font-semibold text-neutral-600 tabular-nums">{dropsText(dropsOf(drops))}</span>
             <button
               type="button"
-              className="hit shrink-0 font-semibold text-accent-700"
+              className="hit shrink-0 rounded-full bg-accent-600 px-3 py-1 font-bold text-white"
               onClick={() => {
                 setDropsDraft([...drops, nextDrop(drops.at(-1) ?? { reps, load }, needsLoad ? 2.5 : 1)])
                 setEditing(true)
@@ -1030,7 +1030,7 @@ function RestTimer({
       <div className="flex gap-2">
         {onDrop && (
           <button type="button" className="flex-1 rounded-full bg-black/15 py-2.5 text-xs font-bold uppercase" onClick={onDrop}>
-            {w.dropAdd}
+            {w.dropAddShort}
           </button>
         )}
         <button type="button" className="flex-1 rounded-full bg-black/15 py-2.5 text-xs font-bold uppercase" onClick={onExtend}>
@@ -1407,7 +1407,7 @@ type DropDraft = { reps: string; load: string }
 // The drops as the server takes them: the ones with reps.
 const dropsOf = (d: DropDraft[]) => d.flatMap((x) => (parseDecimal(x.reps) ? [{ reps: parseDecimal(x.reps)!, loadKg: parseDecimal(x.load) ?? null }] : []))
 const dropsText = (d: { reps: number | null; loadKg: number | null }[]) =>
-  d.map((x) => `+ ${x.reps ?? '?'}${x.loadKg ? ` × ${numText(x.loadKg)}` : ''}`).join(' ')
+  d.map((x) => `+ ${x.reps ?? '?'}${x.loadKg ? ` × ${numText(x.loadKg)} kg` : ''}`).join(' ')
 // The next drop: about 20% less weight (to the step), the same reps to aim for.
 function nextDrop(from: DropDraft, step: number): DropDraft {
   const kg = parseDecimal(from.load)
@@ -1422,10 +1422,10 @@ function DropRows({ drops, onChange, onAdd, loadStep }: { drops: DropDraft[]; on
       {drops.map((d, i) => (
         <div key={i}>
           <div className="flex items-center justify-between px-1">
-            <p className="text-[10px] font-bold tracking-wider text-accent-600 uppercase">{w.drop(i + 1)}</p>
+            <p className="text-[10px] font-bold tracking-wider text-accent-600 uppercase">{w.drop(i + 2)}</p>
             <button
               type="button"
-              aria-label={w.dropRemove(i + 1)}
+              aria-label={w.dropRemove(i + 2)}
               className="hit px-1 text-xs text-neutral-500"
               onClick={() => onChange(drops.filter((_, j) => j !== i))}
             >
@@ -1439,11 +1439,7 @@ function DropRows({ drops, onChange, onAdd, loadStep }: { drops: DropDraft[]; on
         </div>
       ))}
       {drops.length < 5 && (
-        <button
-          type="button"
-          className="hit w-full rounded-full border border-dashed border-neutral-300 py-1.5 text-xs font-semibold text-accent-700"
-          onClick={onAdd}
-        >
+        <button type="button" className="hit w-full rounded-full bg-accent-600 py-2.5 text-sm font-bold text-white" onClick={onAdd}>
           {w.dropAdd}
         </button>
       )}
