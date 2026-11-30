@@ -350,7 +350,6 @@ export const training = {
     dropRemove: (n: number) => `Togli Ripetizioni ${n}`,
     dropTitle: (n: number) => `Serie ${n}`,
     dropHint: 'Subito dopo la serie, senza recupero: meno kg, altre ripetizioni (drop set o piramidale).',
-    dropSave: 'Aggiungi alla serie',
     deleteThisSet: 'Elimina la serie',
     enough: 'Basta così',
     skipExercise: 'Salta esercizio',

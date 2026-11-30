@@ -8,7 +8,7 @@ import { ExerciseMedia } from '@/web/components/ExerciseMedia'
 import { ExercisePicker } from '@/web/components/ExercisePicker'
 import { RoutineCard } from '@/web/components/RoutineCard'
 import { SessionCoach } from '@/web/components/SessionCoach'
-import { IconChat } from '@/web/components/icons'
+import { IconChat, IconTrash } from '@/web/components/icons'
 import { Sheet } from '@/web/components/Sheet'
 import { Button, Loading, Metric, Segmented } from '@/web/components/ui'
 import { DEFAULT_HOLD_SEC, pace, setVolume, type Level } from '@/shared/training'
@@ -508,6 +508,7 @@ function ExerciseCard({
   const [drops, setDropsDraft] = useState<{ reps: string; load: string }[]>([])
   // B: the logged set whose parts are open in a sheet (by its index).
   const [openSet, setOpenSet] = useState<number | null>(null)
+  const [adding, setAdding] = useState(false)
   const [swapping, setSwapping] = useState(false)
   const [explain, setExplain] = useState(false)
   const [musclesOpen, setMusclesOpen] = useState(false)
@@ -634,7 +635,10 @@ function ExerciseCard({
           readOnly
             ? undefined
             : variant === 'b' && !isCardio && !timed
-              ? (_, i) => setOpenSet(i)
+              ? (_, i) => {
+                  setAdding(false)
+                  setOpenSet(i)
+                }
               : (setId, i) => ask(w.deleteSet(i + 1)).then((ok) => void (ok && remove.mutate(setId)))
         }
         open={variant === 'b' && !isCardio && !timed}
@@ -661,7 +665,14 @@ function ExerciseCard({
             next={planned ? w.setOf(n, planned) : w.set(n)}
             onDone={onRestEnd}
             onExtend={onRestExtend}
-            onDrop={variant === 'b' && !isCardio && !timed && sets.length ? () => setOpenSet(sets.length - 1) : undefined}
+            onDrop={
+              variant === 'b' && !isCardio && !timed && sets.length
+                ? () => {
+                    setAdding(true)
+                    setOpenSet(sets.length - 1)
+                  }
+                : undefined
+            }
           />
         ) : done && !more ? (
           <Completed sets={sets.length} planned={isCardio ? null : planned} readOnly={readOnly} cardio={isCardio} />
@@ -747,7 +758,7 @@ function ExerciseCard({
             <span className="truncate font-semibold text-neutral-600 tabular-nums">{dropsText(dropsOf(drops))}</span>
             <button
               type="button"
-              className="hit shrink-0 rounded-full bg-accent-600 px-3 py-1 font-bold text-white"
+              className="hit shrink-0 rounded-full bg-neutral-100 px-3 py-1 font-semibold text-neutral-700"
               onClick={() => {
                 setDropsDraft([...drops, nextDrop(drops.at(-1) ?? { reps, load }, needsLoad ? 2.5 : 1)])
                 setEditing(true)
@@ -804,6 +815,7 @@ function ExerciseCard({
         <SetSheet
           index={openSet}
           set={sets[openSet]}
+          adding={adding}
           loadStep={needsLoad ? 2.5 : 1}
           onSave={(setId, d) => {
             setDrops.mutate({ setId, drops: d })
@@ -1426,10 +1438,10 @@ function DropRows({ drops, onChange, onAdd, loadStep }: { drops: DropDraft[]; on
             <button
               type="button"
               aria-label={w.dropRemove(i + 2)}
-              className="hit px-1 text-xs text-neutral-500"
+              className="grid size-8 shrink-0 place-items-center rounded-full bg-neutral-100 text-red-600 active:bg-neutral-200"
               onClick={() => onChange(drops.filter((_, j) => j !== i))}
             >
-              ✕
+              <IconTrash className="size-4" />
             </button>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -1439,7 +1451,7 @@ function DropRows({ drops, onChange, onAdd, loadStep }: { drops: DropDraft[]; on
         </div>
       ))}
       {drops.length < 5 && (
-        <button type="button" className="hit w-full rounded-full bg-accent-600 py-2.5 text-sm font-bold text-white" onClick={onAdd}>
+        <button type="button" className="hit mx-auto block rounded-full bg-neutral-100 px-4 py-1.5 text-xs font-semibold text-neutral-700" onClick={onAdd}>
           {w.dropAdd}
         </button>
       )}
@@ -1455,6 +1467,7 @@ function SetSheet({
   onSave,
   onDelete,
   onClose,
+  adding,
 }: {
   index: number
   set: SessionItem['sets'][number]
@@ -1462,13 +1475,20 @@ function SetSheet({
   onSave: (setId: number, d: { reps: number | null; loadKg: number | null }[]) => void
   onDelete: (setId: number) => void
   onClose: () => void
+  // Opened to add reps (from the rest): one row ready. From a set's pill: what the set has.
+  adding?: boolean
 }) {
   const first = { reps: String(set.reps ?? ''), load: numText(set.loadKg ?? 0) }
-  const [drops, setDrops] = useState<DropDraft[]>(() =>
-    set.drops.length ? set.drops.map((d) => ({ reps: String(d.reps ?? ''), load: numText(d.loadKg ?? 0) })) : [nextDrop(first, loadStep)],
-  )
+  const saved = set.drops.map((d) => ({ reps: String(d.reps ?? ''), load: numText(d.loadKg ?? 0) }))
+  const [drops, setDrops] = useState<DropDraft[]>(() => (adding ? [...saved, nextDrop(saved.at(-1) ?? first, loadStep)] : saved))
+  // No save button: what the sheet shows is kept when it closes.
+  const close = () => {
+    const next = dropsOf(drops)
+    if (JSON.stringify(next) !== JSON.stringify(set.drops)) onSave(set.id, next)
+    else onClose()
+  }
   return (
-    <Sheet title={w.dropTitle(index + 1)} onClose={onClose}>
+    <Sheet title={w.dropTitle(index + 1)} onClose={close}>
       <p className="mb-1 font-display text-3xl leading-none font-extrabold tabular-nums">
         {set.reps ?? '?'} <span className="text-base font-semibold text-neutral-500">{w.repsShort}</span>
         {set.loadKg ? (
@@ -1480,10 +1500,7 @@ function SetSheet({
       </p>
       <p className="mb-4 text-sm text-neutral-500">{w.dropHint}</p>
       <DropRows drops={drops} onChange={setDrops} loadStep={loadStep} onAdd={() => setDrops([...drops, nextDrop(drops.at(-1) ?? first, loadStep)])} />
-      <div className="mt-4 space-y-2">
-        <Button className="w-full py-3.5" onClick={() => onSave(set.id, dropsOf(drops))}>
-          {w.dropSave}
-        </Button>
+      <div className="mt-5">
         <button type="button" className="hit w-full py-1 text-center text-sm text-red-600" onClick={() => onDelete(set.id)}>
           {w.deleteThisSet}
         </button>

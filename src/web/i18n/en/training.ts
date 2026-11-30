@@ -344,7 +344,6 @@ export const training: typeof It = {
     dropRemove: (n) => `Remove reps ${n}`,
     dropTitle: (n) => `Set ${n}`,
     dropHint: 'Right after the set, no rest: less weight, more reps (drop set or pyramid).',
-    dropSave: 'Add to the set',
     deleteThisSet: 'Delete the set',
     enough: 'That’s enough',
     skipExercise: 'Skip exercise',
