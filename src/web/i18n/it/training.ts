@@ -240,9 +240,13 @@ export const training = {
 
   programs: {
     title: 'Schede',
-    new: 'Chiedi al coach',
+    new: 'Nuova',
+    newTitle: 'Nuova scheda',
+    // The two ways a program comes in: the coach makes one, or copies the trainer's.
+    fromCoachOption: { label: 'Chiedi al coach', hint: 'Te la prepara su misura: obiettivo, giorni, attrezzatura' },
+    fromPtOption: { label: 'Importa la scheda del PT', hint: 'Dal PDF del tuo personal trainer, copiata com’è' },
     askText: 'Preparami una nuova scheda di allenamento.',
-    empty: 'Nessuna scheda: le prepara il coach. Tocca “Chiedi al coach”.',
+    empty: 'Nessuna scheda: tocca “Nuova” per farne preparare una al coach o importare quella del tuo PT.',
     weeks: (n: number) => `${n} ${n === 1 ? 'settimana' : 'settimane'}`,
     fromCoach: 'dal Coach',
     fromPt: 'dal PT',

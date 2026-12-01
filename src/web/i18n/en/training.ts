@@ -234,9 +234,12 @@ export const training: typeof It = {
 
   programs: {
     title: 'Programs',
-    new: 'Ask the coach',
+    new: 'New',
+    newTitle: 'New program',
+    fromCoachOption: { label: 'Ask the coach', hint: 'Made for you: goal, days, equipment' },
+    fromPtOption: { label: 'Import your trainer’s program', hint: 'From your personal trainer’s PDF, copied as it is' },
     askText: 'Make me a new training program.',
-    empty: 'No programs: the coach makes them. Tap “Ask the coach”.',
+    empty: 'No programs: tap “New” to have the coach make one or to import your trainer’s.',
     weeks: (n) => `${n} ${n === 1 ? 'week' : 'weeks'}`,
     fromCoach: 'by the Coach',
     fromPt: 'from your trainer',

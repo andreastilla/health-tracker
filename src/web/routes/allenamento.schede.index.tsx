@@ -1,5 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { IconSparkle } from '@/web/components/icons'
+import { useState } from 'react'
+import { IconPlus, IconSparkle } from '@/web/components/icons'
+import { Sheet } from '@/web/components/Sheet'
 import { programsQuery, useActivateProgram, usePrograms, weekdayName } from '@/web/lib/training'
 import { Skeleton, SkeletonGroup } from '@/web/components/ui'
 import { prefetch } from '@/web/lib/query'
@@ -23,20 +25,20 @@ function Programs() {
   const { data, isLoading } = usePrograms()
   const active = data?.find((p) => p.isActive)
   const others = data?.filter((p) => !p.isActive) ?? []
+  const [adding, setAdding] = useState(false)
 
   return (
     <section className="space-y-3">
       <header className="flex items-center justify-between">
         <h1>{w.title}</h1>
-        {/* Programs come only from the coach: the chat opens with the request already written. */}
-        <Link
-          to="/coach/chat"
-          search={{ testo: w.askText }}
+        <button
+          type="button"
+          onClick={() => setAdding(true)}
           className="hit flex items-center gap-1.5 rounded-full bg-accent-600 px-4 py-2 text-xs font-bold tracking-wide text-white uppercase"
         >
-          <IconSparkle className="size-4" />
+          <IconPlus className="size-4" />
           {w.new}
-        </Link>
+        </button>
       </header>
       {isLoading ? (
         <SkeletonGroup className="space-y-3">
@@ -51,18 +53,43 @@ function Programs() {
           {others.length > 0 && <OthersCard programs={others} title={active ? w.others : w.all} />}
         </>
       )}
-      {/* A program from the person's trainer: read from its PDF. */}
-      <Link to="/allenamento/schede/importa" className="flex items-center gap-3 rounded-3xl bg-neutral-50 p-4 transition active:opacity-60">
-        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-neutral-100 text-[11px] font-extrabold text-neutral-700">PDF</span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-bold tracking-wider text-accent-600 uppercase">{t.training.import.cardKicker}</span>
-          <span className="block font-semibold">{t.training.import.cardTitle}</span>
-        </span>
-        <span aria-hidden className="text-neutral-400">
-          ›
-        </span>
-      </Link>
+      {adding && <NewProgram onClose={() => setAdding(false)} />}
     </section>
+  )
+}
+
+/*
+  Programs come from the coach, never written from scratch: either it makes one (the chat opens with the
+  request already written) or it copies the trainer's from a PDF.
+*/
+function NewProgram({ onClose }: { onClose: () => void }) {
+  const row = 'flex items-center gap-3 rounded-2xl bg-neutral-100 px-4 py-3 transition active:opacity-60'
+  const badge = 'grid size-10 shrink-0 place-items-center rounded-2xl bg-neutral-50'
+  return (
+    <Sheet title={w.newTitle} onClose={onClose}>
+      <ul className="space-y-2">
+        <li>
+          <Link to="/coach/chat" search={{ testo: w.askText }} className={row}>
+            <span className={`${badge} text-accent-600`}>
+              <IconSparkle className="size-5" />
+            </span>
+            <span className="min-w-0">
+              <span className="block font-semibold text-neutral-900">{w.fromCoachOption.label}</span>
+              <span className="block text-xs text-neutral-500">{w.fromCoachOption.hint}</span>
+            </span>
+          </Link>
+        </li>
+        <li>
+          <Link to="/allenamento/schede/importa" className={row}>
+            <span className={`${badge} text-[11px] font-extrabold text-neutral-700`}>PDF</span>
+            <span className="min-w-0">
+              <span className="block font-semibold text-neutral-900">{w.fromPtOption.label}</span>
+              <span className="block text-xs text-neutral-500">{w.fromPtOption.hint}</span>
+            </span>
+          </Link>
+        </li>
+      </ul>
+    </Sheet>
   )
 }
 
