@@ -154,6 +154,11 @@ describe('per-user isolation', () => {
     db.insert(bodyWeights).values({ userId: user2, date: '2026-10-30', weightKg: 60 }).run()
     const draft = db.insert(aiProposals).values({ userId: 1, kind: 'scheda', model: 'm', status: 'bozza', draft: {} }).returning().get()
     const failed = db.insert(aiProposals).values({ userId: 1, kind: 'scheda', model: 'm', status: 'errore', error: 'giù' }).returning().get()
+    const imported = db
+      .insert(aiProposals)
+      .values({ userId: 1, kind: 'scheda', origin: 'importazione', model: 'm', status: 'bozza', draft: {}, reply: '{}', sent: [] })
+      .returning()
+      .get()
     const suggestion = db
       .insert(coachMessages)
       .values({ userId: 1, role: 'assistant', kind: 'suggestion', data: { kind: 'scheda', request: 'più corsa' }, content: 'Proposta' })
@@ -166,15 +171,17 @@ describe('per-user isolation', () => {
     expect((await as2('POST', `/coach/proposals/${draft.id}/approve`)).status).toBe(404)
     expect((await as2('POST', `/coach/proposals/${draft.id}/discard`)).status).toBe(404)
     expect((await as2('POST', `/coach/proposals/${failed.id}/retry`)).status).toBe(404)
+    expect((await as2('POST', `/coach/proposals/${imported.id}/correct`, { message: 'Il giorno A è il lunedì' })).status).toBe(404)
     expect((await as2('POST', `/coach/chat/${suggestion.id}/accept`)).status).toBe(404)
     expect((await as2('DELETE', '/coach/chat')).status).toBe(200)
 
     // Untouched for their owner.
     expect(db.select().from(aiProposals).where(eq(aiProposals.id, draft.id)).get()!.status).toBe('bozza')
     expect(db.select().from(aiProposals).where(eq(aiProposals.id, failed.id)).get()!.status).toBe('errore')
+    expect(db.select().from(aiProposals).where(eq(aiProposals.id, imported.id)).get()!.status).toBe('bozza')
     expect(db.select().from(coachMessages).where(eq(coachMessages.id, suggestion.id)).get()!.kind).toBe('suggestion')
-    expect(await json<unknown[]>(req('GET', '/coach/proposals'))).toHaveLength(2)
-    expect(db.select().from(aiProposals).all()).toHaveLength(2)
+    expect(await json<unknown[]>(req('GET', '/coach/proposals'))).toHaveLength(3)
+    expect(db.select().from(aiProposals).all()).toHaveLength(3)
   })
 
   test("shopping: items added by hand are per user; clearing removes only one's own ticked ones", async () => {
