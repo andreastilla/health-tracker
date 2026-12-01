@@ -4,13 +4,11 @@ import { Button, Loading } from '@/web/components/ui'
 import { useCoachStatus, useImportProgram } from '@/web/lib/coach'
 import { pdfText, type PdfText } from '@/web/lib/pdf'
 import { t } from '@/web/lib/i18n'
+import { IMPORT_TEXT_MAX } from '@/shared/training'
 
 const w = t.training.import
 
 export const Route = createFileRoute('/allenamento/schede/importa')({ component: ImportPage })
-
-// What the server takes (IMPORT_TEXT_MAX in server/coach/import.ts).
-const MAX_TEXT = 40_000
 
 type Read = { file: File; pdf: PdfText } | { file: File; error: string }
 
@@ -33,7 +31,7 @@ function ImportPage() {
     setReading(true)
     try {
       const pdf = await pdfText(file)
-      setRead(!pdf.text ? { file, error: w.scanned } : pdf.text.length > MAX_TEXT ? { file, error: w.tooLong } : { file, pdf })
+      setRead(!pdf.text ? { file, error: w.scanned } : pdf.text.length > IMPORT_TEXT_MAX ? { file, error: w.tooLong } : { file, pdf })
     } catch {
       setRead({ file, error: w.notPdf })
     } finally {
