@@ -60,7 +60,6 @@ export const coach: typeof It = {
       counts: (total, fresh, doubts) =>
         [total === 1 ? '1 exercise' : `${total} exercises`, fresh && `${fresh} new`, doubts && `${doubts} to check`].filter(Boolean).join(' · '),
       question: 'Did I get it right?',
-      questionHint: 'Check every day: exercises, sets, reps and rest. If something is off, tell me and I will fix it.',
       yes: 'Yes, create it',
       no: 'No, fix it',
       correctTitle: 'What did I get wrong?',

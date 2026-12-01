@@ -62,7 +62,6 @@ export const coach = {
           .filter(Boolean)
           .join(' · '),
       question: 'L’ho capita bene?',
-      questionHint: 'Controlla ogni giorno: esercizi, serie, ripetizioni e recuperi. Se qualcosa non torna, dimmelo e la correggo.',
       yes: 'Sì, crea la scheda',
       no: 'No, correggi',
       correctTitle: 'Cosa ho capito male?',

@@ -186,31 +186,34 @@ function ImportReview({ p, byId }: { p: Proposal; byId: Map<number, Exercise> })
       key: 'summary',
       label: t.coach.proposal.summary,
       content: (
-        <div className="flex h-full flex-col gap-2">
-          <div className="shrink-0 space-y-1 rounded-3xl bg-neutral-50 p-4">
+        // One card: what was copied on top, then what the coach understood, the trainer's notes and any
+        // warning, scrolling inside the card when they do not fit.
+        <div className="flex h-full flex-col rounded-3xl bg-neutral-50 p-4">
+          <div className="shrink-0 space-y-1">
             <p className="text-[11px] font-bold tracking-wider text-accent-600 uppercase">{im.kicker}</p>
             <p className="font-display text-3xl leading-none font-extrabold uppercase">{d.name}</p>
             <p className="text-sm text-neutral-500">
               {[d.weeks && t.coach.proposal.weeks(d.weeks), t.coach.proposal.days(d.days.length), counts].filter(Boolean).join(' · ')}
             </p>
           </div>
-          {p.explanation && <p className="shrink-0 rounded-3xl bg-neutral-50 p-4 text-[15px] leading-snug text-neutral-700">{p.explanation}</p>}
-          {p.status === 'bozza' && <p className="shrink-0 px-1 text-xs text-neutral-500">{im.questionHint}</p>}
-          {d.notes && (
-            <div className="shrink-0 rounded-3xl bg-neutral-50 p-4 text-sm">
-              <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">{im.trainerNotes}</p>
-              <p className="mt-1 text-neutral-700">{d.notes}</p>
-            </div>
-          )}
-          {p.warnings.length > 0 && (
-            <ul className="shrink-0 space-y-1 rounded-2xl bg-amber-500/10 p-4 text-sm text-amber-600">
-              {p.warnings.map((w) => (
-                <li key={w}>
-                  <Marked text={w} />
-                </li>
-              ))}
-            </ul>
-          )}
+          <div className="mt-3 min-h-0 flex-1 space-y-4 overflow-y-auto border-t border-neutral-200 pt-3 text-sm leading-relaxed">
+            {p.explanation && <p className="whitespace-pre-line text-neutral-700">{p.explanation}</p>}
+            {d.notes && (
+              <div>
+                <p className="text-[11px] font-bold tracking-wider text-neutral-500 uppercase">{im.trainerNotes}</p>
+                <p className="mt-1 whitespace-pre-line text-neutral-600">{d.notes}</p>
+              </div>
+            )}
+            {p.warnings.length > 0 && (
+              <ul className="space-y-1 text-amber-600">
+                {p.warnings.map((w) => (
+                  <li key={w}>
+                    <Marked text={w} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       ),
     },
