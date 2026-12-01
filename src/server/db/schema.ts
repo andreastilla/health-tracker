@@ -417,6 +417,7 @@ export const aiProposals = sqliteTable(
 )
 
 export type AiProposal = typeof aiProposals.$inferSelect
+export type AiCall = typeof aiCalls.$inferSelect
 
 export const coachMessages = sqliteTable(
   'coach_messages',
@@ -474,7 +475,8 @@ export const aiCalls = sqliteTable(
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
     userId: userId(),
-    kind: text('kind', { enum: ['stima_pasto', 'chat'] }).notNull(),
+    // lettura_scheda: photos of a trainer's program read into text (coach/read.ts).
+    kind: text('kind', { enum: ['stima_pasto', 'chat', 'lettura_scheda'] }).notNull(),
     createdAt: integer('created_at', { mode: 'timestamp' })
       .notNull()
       .default(sql`(unixepoch())`),

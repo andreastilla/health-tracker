@@ -4,7 +4,9 @@ import { coachText } from './texts'
 // Two models: COACH_MODEL for the quick calls (chat, review, meal estimates), COACH_PLAN_MODEL for
 // generating meal plans and programs, where a stronger model saves retries (defaults to COACH_MODEL).
 
-export type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: string }
+// A message is text, or (to a model that sees images) text and images as data: URLs.
+type Part = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } }
+export type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: string | Part[] }
 
 export const coachConfig = () => ({
   baseUrl: process.env.REGOLO_BASE_URL ?? 'https://api.regolo.ai/v1',

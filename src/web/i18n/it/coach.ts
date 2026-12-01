@@ -34,7 +34,7 @@ export const coach = {
       piano_alimentare: { label: 'Nuovo piano alimentare', hint: 'Una proposta di menu da zero con i tuoi prodotti' },
       scheda: { label: 'Nuova scheda di allenamento', hint: 'Una scheda da zero, con le versioni corta, media e lunga' },
     },
-    importAction: { label: 'Importa la scheda del PT', hint: 'Dal PDF del tuo personal trainer: diventa una scheda dell’app' },
+    importAction: { label: 'Importa la scheda del PT', hint: 'PDF, foto o testo del tuo personal trainer: diventa una scheda dell’app' },
     examples: ['Stasera ceno fuori, come sistemo la giornata?', 'Ho saltato l’allenamento di ieri: recupero?', 'Perché il peso è fermo?'],
     hello: 'Ciao!',
     introBefore: 'Conosco il tuo profilo, il piano, la scheda e le ultime settimane. Chiedimi qualsiasi cosa, oppure tocca',

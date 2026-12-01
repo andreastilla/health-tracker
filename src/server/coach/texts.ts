@@ -95,6 +95,7 @@ const it = {
     late: 'Il servizio AI non ha risposto in tempo',
     badEstimate: 'Stima non valida dal modello: riprova',
     generic: 'Qualcosa è andato storto: riprova',
+    noProgramInImages: 'Nelle foto non ho trovato una scheda di allenamento leggibile: prova con una foto più nitida, dritta e con tutta la pagina.',
   },
 }
 
@@ -165,6 +166,7 @@ const en: typeof it = {
     late: 'The AI service did not answer in time',
     badEstimate: 'Invalid estimate from the model: try again',
     generic: 'Something went wrong: try again',
+    noProgramInImages: 'I could not find a readable training program in the photos: try a sharper, straight photo with the whole page.',
   },
 }
 

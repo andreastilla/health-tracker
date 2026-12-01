@@ -55,6 +55,10 @@ export const useRequestProposal = () =>
 // The trainer's program read from a PDF: a draft to check (coach/import.ts on the server).
 export const useImportProgram = () => useCoachMutation(async (json: { text: string; note?: string | null }) => unwrap(await c.import.$post({ json })))
 
+// Photos of the program (or a scanned PDF's pages) read into text, to check before the import.
+// Nothing to refresh afterwards: a plain mutation.
+export const useReadImport = () => useMutation({ mutationFn: async (images: string[]) => unwrap(await c.import.read.$post({ json: { images } })) })
+
 // "No, it's not right": a corrected draft from what the person says.
 export const useCorrectImport = () =>
   useCoachMutation(async ({ proposalId, message }: { proposalId: number; message: string }) =>

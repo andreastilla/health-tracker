@@ -2,7 +2,7 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { and, eq } from 'drizzle-orm'
 import { app } from '@/server/app'
 import { db } from '@/server/db/client'
-import { aiProposals, coachMessages, exercises, trainingPrograms } from '@/server/db/schema'
+import { aiCalls, aiProposals, coachMessages, exercises, trainingPrograms } from '@/server/db/schema'
 import { generateImport, importMessages, prescription, type ImportDraft } from '@/server/coach/import'
 
 process.env.REGOLO_API_KEY = 'test'
@@ -90,7 +90,7 @@ const copy = () => ({
 })
 
 afterEach(() => {
-  for (const t of [coachMessages, aiProposals, trainingPrograms]) db.delete(t).run()
+  for (const t of [coachMessages, aiProposals, trainingPrograms, aiCalls]) db.delete(t).run()
   db.delete(exercises).where(eq(exercises.name, 'Overhead extension con elastico')).run()
 })
 
@@ -207,6 +207,34 @@ describe('importing the trainer’s program', () => {
       ['B', null],
     ])
     expect(saved.days[1]!.exercises[0]!.exerciseId).toBe(made[0]!.id)
+  })
+
+  test('photos are read into text by the coach, at most four, counted as a short call', async () => {
+    const photo = 'data:image/jpeg;base64,/9j/AAAA'
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ choices: [{ message: { content: TEXT } }] })))
+    const r = await req('POST', '/coach/import/read', { images: [photo, photo] })
+    const sent = JSON.parse((fetchSpy.mock.calls[0]![1] as RequestInit).body as string) as { messages: { content: unknown }[] }
+    fetchSpy.mockRestore()
+    expect(r.status).toBe(200)
+    expect(((await r.json()) as { text: string }).text).toBe(TEXT)
+    // Both images reach the model, after the request.
+    expect(sent.messages[1]!.content).toEqual([
+      { type: 'text', text: 'Write out this training program.' },
+      { type: 'image_url', image_url: { url: photo } },
+      { type: 'image_url', image_url: { url: photo } },
+    ])
+    expect(db.select().from(aiCalls).where(eq(aiCalls.kind, 'lettura_scheda')).all()).toHaveLength(1)
+
+    expect((await req('POST', '/coach/import/read', { images: Array(5).fill(photo) })).status).toBe(400)
+    expect((await req('POST', '/coach/import/read', { images: ['data:text/html;base64,AAAA'] })).status).toBe(400)
+  })
+
+  test('photos with no program in them: the page is told so', async () => {
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ choices: [{ message: { content: 'NONE' } }] })))
+    const r = await req('POST', '/coach/import/read', { images: ['data:image/png;base64,AAAA'] })
+    fetchSpy.mockRestore()
+    expect(r.status).toBe(502)
+    expect(((await r.json()) as { error: string }).error).toContain('scheda di allenamento leggibile')
   })
 
   test('only imported drafts can be corrected', async () => {

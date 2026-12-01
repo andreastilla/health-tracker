@@ -1,6 +1,6 @@
-import { and, eq, lt, sql } from 'drizzle-orm'
+import { and, eq, lt, ne, sql } from 'drizzle-orm'
 import { db } from '../db/client'
-import { aiCalls, aiProposals } from '../db/schema'
+import { aiCalls, aiProposals, type AiCall } from '../db/schema'
 import { uid } from '../auth/user'
 import { EXPIRED } from './texts'
 
@@ -48,12 +48,13 @@ export const chatToday = () =>
     .where(and(eq(aiCalls.userId, uid()), eq(aiCalls.kind, 'chat'), sql`date(${aiCalls.createdAt}, 'unixepoch', 'localtime') = ${today}`))
     .get()?.n ?? 0
 
-// Meal estimates ("Descrivi") share the chat's daily cap: both are short calls.
-export const estimatesToday = () =>
+// Meal estimates ("Descrivi") and photos of a program read for an import share the chat's daily cap:
+// all are short calls.
+const otherCallsToday = () =>
   db
     .select({ n: sql<number>`count(*)` })
     .from(aiCalls)
-    .where(and(eq(aiCalls.userId, uid()), eq(aiCalls.kind, 'stima_pasto'), sql`date(${aiCalls.createdAt}, 'unixepoch', 'localtime') = ${today}`))
+    .where(and(eq(aiCalls.userId, uid()), ne(aiCalls.kind, 'chat'), sql`date(${aiCalls.createdAt}, 'unixepoch', 'localtime') = ${today}`))
     .get()?.n ?? 0
 
 // Everyone's short calls and proposals today (the app-wide ceiling).
@@ -74,8 +75,8 @@ const appProposalsToday = () =>
  * Why a short call (chat message, meal estimate) must be refused, or null. When it may go ahead it is
  * recorded right away, in the same synchronous step as the check, so parallel requests cannot slip past.
  */
-export function takeQuickCall(kind: 'chat' | 'stima_pasto'): 'coach_chat_limit' | 'coach_app_limit' | null {
-  if (chatToday() + estimatesToday() >= COACH_LIMITS.chatPerDay) return 'coach_chat_limit'
+export function takeQuickCall(kind: AiCall['kind']): 'coach_chat_limit' | 'coach_app_limit' | null {
+  if (chatToday() + otherCallsToday() >= COACH_LIMITS.chatPerDay) return 'coach_chat_limit'
   if (appCallsToday() >= COACH_LIMITS.appCallsPerDay) return 'coach_app_limit'
   db.insert(aiCalls).values({ userId: uid(), kind }).run()
   return null

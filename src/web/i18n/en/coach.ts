@@ -35,7 +35,7 @@ export const coach: typeof It = {
       piano_alimentare: { label: 'New meal plan', hint: 'A menu from scratch with your foods' },
       scheda: { label: 'New training program', hint: 'A program from scratch, in short, medium and long versions' },
     },
-    importAction: { label: 'Import your trainer’s program', hint: 'From your personal trainer’s PDF: it becomes a program in the app' },
+    importAction: { label: 'Import your trainer’s program', hint: 'Your personal trainer’s PDF, photos or text: it becomes a program in the app' },
     examples: ['I’m eating out tonight, how do I adjust the day?', 'I skipped yesterday’s workout: should I make it up?', 'Why isn’t my weight moving?'],
     hello: 'Hi!',
     introBefore: 'I know your profile, plan, program and the last few weeks. Ask me anything, or tap',
