@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "31144a1b-0147-4c5e-aad7-9ec92b72f3c0",
+  "id": "602a3347-e235-4baa-b88a-5171a09e4fa7",
   "prevId": "941cf425-12e6-4f91-9494-31e0d1d01721",
   "tables": {
     "ai_calls": {
@@ -2653,6 +2653,14 @@
           "autoincrement": false,
           "default": "'{}'"
         },
+        "skipped": {
+          "name": "skipped",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'[]'"
+        },
         "duration_min": {
           "name": "duration_min",
           "type": "real",
@@ -2838,14 +2846,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "drops": {
-          "name": "drops",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'[]'"
         },
         "planned_exercise_id": {
           "name": "planned_exercise_id",
