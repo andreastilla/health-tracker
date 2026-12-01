@@ -4,17 +4,15 @@ import { aiProposals, coachMessages, userProfile, type AiProposal } from '../db/
 import { profileSnapshot, serverToday } from '../profile'
 import { exercisesForCoach, recentSessions, userContext } from './context'
 import { currentMonth, foodsForCoach, monthName, seasonOf } from './foods'
-import { CoachError, chat, coachConfig, extractJson, type ChatMessage } from './llm'
+import { CoachError, type ChatMessage } from './llm'
 import { applyNutrition, nutritionSystem, nutritionOutput, validateNutrition, type NutritionDraft } from './nutrition'
 import { withKcal } from '../../shared/energy'
-import { COACH_LIMITS } from './limits'
+import { askForDraft, startInBackground } from './generation'
 import { reviewFacts, type ReviewFacts } from './review'
 import { applyTraining, programToEdit, trainingSystem, trainingOutput, validateTraining, type TrainingDraft } from './training'
 import { uid } from '../auth/user'
 import { applyImport, correctImport, type ImportDraft } from './import'
-import { coachText, replyLanguage, type Problem } from './texts'
-
-const MAX_RETRIES = 2
+import { coachText, replyLanguage } from './texts'
 
 export type ProposalKind = AiProposal['kind']
 type Origin = AiProposal['origin']
@@ -86,116 +84,46 @@ export function buildMessages(kind: ProposalKind, request: string | null, origin
   ]
 }
 
-type Outcome = { draft: NutritionDraft | TrainingDraft; explanation: string; warnings: string[] }
-
-// Ask, validate, and on problems ask again with the list of problems (at most MAX_RETRIES times).
-// All attempts share one deadline: when a correction runs out of time, the last usable draft is kept
-// with its problems as warnings; with no usable draft the generation fails.
+// The coach's own drafts: a meal plan checked against the targets, a program against the profile.
 export async function generate(
   kind: ProposalKind,
   messages: ChatMessage[],
   opts: { model?: string; fetchFn?: typeof fetch; kcalTarget?: number | null; timeoutMs?: number } = {},
 ) {
-  const deadline = Date.now() + (opts.timeoutMs ?? COACH_LIMITS.generationSeconds * 1000)
   const snap = profileSnapshot()
   const profile = snap.profile
   if (!profile || !snap.targets) throw new CoachError(coachText().errors.noProfile)
   const targets = opts.kcalTarget ? withKcal(snap.targets, opts.kcalTarget) : snap.targets
-  const convo = [...messages]
-  let last: Outcome | null = null
-  let reply = ''
-  let pending: Problem[] = []
-  const keepLast = (attempts: number) => {
-    if (!last) throw new CoachError(coachText().errors.noDraft)
-    return { ...last, warnings: [...last.warnings, ...pending.map((p) => p.note)], reply, attempts }
-  }
-  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-    const left = deadline - Date.now()
-    if (left < 1000) {
-      if (last) return keepLast(attempt)
-      throw new CoachError(coachText().errors.late)
-    }
-    // Meal plans: no thinking. With the per-dish preparation the reasoning alone used up 8k+ tokens
-    // (empty replies); without it the plan comes in ~30 s and ~5k tokens, and the validation loop
-    // catches what is off. Programs keep thinking (shorter output, trickier constraints).
-    const meals = kind === 'piano_alimentare'
-    try {
-      reply = await chat(convo, {
-        model: opts.model ?? coachConfig().planModel,
-        fetchFn: opts.fetchFn,
-        thinking: !meals,
-        maxTokens: meals ? 12000 : undefined,
-        timeoutMs: left,
-      })
-    } catch (e) {
-      // A correction that fails or times out still leaves the previous draft.
-      if (last) return keepLast(attempt)
-      throw e
-    }
-    let problems: Problem[]
-    try {
-      const raw = extractJson(reply)
-      if (kind === 'piano_alimentare') {
+  const ask = { model: opts.model, fetchFn: opts.fetchFn, timeoutMs: opts.timeoutMs }
+  // Meal plans: no thinking. With the per-dish preparation the reasoning alone used up 8k+ tokens
+  // (empty replies); without it the plan comes in ~30 s and ~5k tokens, and the validation loop
+  // catches what is off. Programs keep thinking (shorter output, trickier constraints).
+  if (kind === 'piano_alimentare')
+    return askForDraft<NutritionDraft | TrainingDraft>(
+      messages,
+      (raw) => {
         const parsed = nutritionOutput.parse(raw)
-        const v = validateNutrition(parsed, targets, profile.excludedFoods)
-        last = { draft: v.draft, explanation: parsed.explanation, warnings: v.warnings }
-        problems = v.problems
-      } else {
-        const parsed = trainingOutput.parse(raw)
-        const v = validateTraining(parsed, profile)
-        last = { draft: v.draft, explanation: parsed.explanation, warnings: v.warnings }
-        problems = v.problems
-      }
-    } catch (e) {
-      problems = [
-        { fix: `Your reply could not be used: ${(e as Error).message.slice(0, 500)}. Reply with the JSON object only.`, note: coachText().problems.unusable },
-      ]
-    }
-    if (!problems.length) return { ...last!, reply, attempts: attempt + 1 }
-    pending = problems
-    if (attempt === MAX_RETRIES) return keepLast(attempt + 1)
-    convo.push(
-      { role: 'assistant', content: reply },
-      { role: 'user', content: `Fix these problems and reply with the full corrected JSON:\n- ${problems.map((p) => p.fix).join('\n- ')}` },
+        return { ...validateNutrition(parsed, targets, profile.excludedFoods), explanation: parsed.explanation }
+      },
+      { ...ask, thinking: false, maxTokens: 12000 },
     )
-  }
-  throw new CoachError('unreachable')
+  return askForDraft<NutritionDraft | TrainingDraft>(
+    messages,
+    (raw) => {
+      const parsed = trainingOutput.parse(raw)
+      return { ...validateTraining(parsed, profile), explanation: parsed.explanation }
+    },
+    { ...ask, thinking: true },
+  )
 }
 
 // Start a proposal in the background; the client polls it.
 // `targetId`: the program the draft edits (approving updates it instead of creating a new one).
 export function startProposal(kind: ProposalKind, request: string | null, origin: Origin = 'generazione', facts?: ReviewFacts, targetId?: number | null) {
   const messages = buildMessages(kind, request, origin, facts, targetId)
-  const row = db
-    .insert(aiProposals)
-    .values({ userId: uid(), kind, origin, model: coachConfig().planModel, request, sent: messages, targetId: targetId ?? null })
-    .returning()
-    .get()
-  void generate(kind, messages, { kcalTarget: facts?.suggestedKcalTarget })
-    .then((r) =>
-      db
-        .update(aiProposals)
-        .set({
-          status: 'bozza',
-          draft: r.draft,
-          explanation: r.explanation,
-          warnings: r.warnings,
-          reply: r.reply,
-          attempts: r.attempts,
-          updatedAt: sql`(unixepoch())`,
-        })
-        // Not over a draft already marked failed (expired) or discarded meanwhile.
-        .where(and(eq(aiProposals.id, row.id), eq(aiProposals.status, 'in_corso')))
-        .run(),
-    )
-    .catch((e: Error) =>
-      db
-        .update(aiProposals)
-        .set({ status: 'errore', error: e.message, updatedAt: sql`(unixepoch())` })
-        .where(and(eq(aiProposals.id, row.id), eq(aiProposals.status, 'in_corso')))
-        .run(),
-    )
-  return row
+  return startInBackground({ kind, origin, request, sent: messages, targetId: targetId ?? null }, () =>
+    generate(kind, messages, { kcalTarget: facts?.suggestedKcalTarget }),
+  )
 }
 
 /**

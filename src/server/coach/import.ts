@@ -4,8 +4,8 @@ import { db } from '../db/client'
 import { EXERCISE_KINDS, aiProposals, coachMessages, exercises, type AiProposal } from '../db/schema'
 import { createProgram, programExerciseInput } from '../training'
 import { uid } from '../auth/user'
-import { CoachError, chat, coachConfig, extractJson, type ChatMessage } from './llm'
-import { COACH_LIMITS } from './limits'
+import type { ChatMessage } from './llm'
+import { askForDraft, startInBackground } from './generation'
 import { coachText, replyLanguage, type Problem } from './texts'
 import type { TrainingDraft } from './training'
 
@@ -17,10 +17,6 @@ import type { TrainingDraft } from './training'
   asks "did I get it right?": the person approves it or says what is wrong, and a corrected draft
   follows (same conversation, one more turn).
 */
-
-const MAX_RETRIES = 2
-// A few pages of a program; more is not a program.
-export const IMPORT_TEXT_MAX = 40_000
 
 const newExercise = z.object({
   name: z.string().trim().min(1).max(80),
@@ -176,83 +172,23 @@ export function validateImport(out: z.infer<typeof importOutput>) {
     estimatedMinutes: [],
     noAlternative: [],
   }
-  return { draft, problems }
+  return { draft, problems, warnings: [] as string[] }
 }
 
-// Ask, check, and on problems ask again with the list (as generate() does for the coach's own drafts).
-export async function generateImport(messages: ChatMessage[], opts: { fetchFn?: typeof fetch; timeoutMs?: number } = {}) {
-  const deadline = Date.now() + (opts.timeoutMs ?? COACH_LIMITS.generationSeconds * 1000)
-  const convo = [...messages]
-  let last: { draft: ImportDraft; explanation: string } | null = null
-  let reply = ''
-  let pending: Problem[] = []
-  const keepLast = (attempts: number) => {
-    if (!last) throw new CoachError(coachText().errors.noDraft)
-    return { ...last, warnings: pending.map((p) => p.note), reply, attempts }
-  }
-  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-    const left = deadline - Date.now()
-    if (left < 1000) return keepLast(attempt)
-    try {
-      reply = await chat(convo, { model: coachConfig().planModel, fetchFn: opts.fetchFn, thinking: false, maxTokens: 12000, timeoutMs: left })
-    } catch (e) {
-      if (last) return keepLast(attempt)
-      throw e
-    }
-    let problems: Problem[]
-    try {
-      const parsed = importOutput.parse(extractJson(reply))
-      const v = validateImport(parsed)
-      last = { draft: v.draft, explanation: parsed.explanation }
-      problems = v.problems
-    } catch (e) {
-      problems = [
-        { fix: `Your reply could not be used: ${(e as Error).message.slice(0, 500)}. Reply with the JSON object only.`, note: coachText().problems.unusable },
-      ]
-    }
-    if (!problems.length) return { ...last!, warnings: [], reply, attempts: attempt + 1 }
-    pending = problems
-    if (attempt === MAX_RETRIES) return keepLast(attempt + 1)
-    convo.push(
-      { role: 'assistant', content: reply },
-      { role: 'user', content: `Fix these problems and reply with the full corrected JSON:\n- ${problems.map((p) => p.fix).join('\n- ')}` },
-    )
-  }
-  throw new CoachError('unreachable')
+// The same loop as the coach's own drafts (generation.ts), with the copy's own check.
+export function generateImport(messages: ChatMessage[], opts: { fetchFn?: typeof fetch; timeoutMs?: number } = {}) {
+  return askForDraft(
+    messages,
+    (raw) => {
+      const parsed = importOutput.parse(raw)
+      return { ...validateImport(parsed), explanation: parsed.explanation }
+    },
+    { ...opts, thinking: false, maxTokens: 12000 },
+  )
 }
 
-// In the background, like the coach's own drafts: the page polls the proposal.
-function run(messages: ChatMessage[], request: string | null) {
-  const row = db
-    .insert(aiProposals)
-    .values({ userId: uid(), kind: 'scheda', origin: 'importazione', model: coachConfig().planModel, request, sent: messages })
-    .returning()
-    .get()
-  void generateImport(messages)
-    .then((r) =>
-      db
-        .update(aiProposals)
-        .set({
-          status: 'bozza',
-          draft: r.draft,
-          explanation: r.explanation,
-          warnings: r.warnings,
-          reply: r.reply,
-          attempts: r.attempts,
-          updatedAt: sql`(unixepoch())`,
-        })
-        .where(and(eq(aiProposals.id, row.id), eq(aiProposals.status, 'in_corso')))
-        .run(),
-    )
-    .catch((e: Error) =>
-      db
-        .update(aiProposals)
-        .set({ status: 'errore', error: e.message, updatedAt: sql`(unixepoch())` })
-        .where(and(eq(aiProposals.id, row.id), eq(aiProposals.status, 'in_corso')))
-        .run(),
-    )
-  return row
-}
+const run = (messages: ChatMessage[], request: string | null) =>
+  startInBackground({ kind: 'scheda', origin: 'importazione', request, sent: messages }, () => generateImport(messages))
 
 // The chat follows an import like any other draft: what the person asked, then a card for the draft.
 function inChat(asked: string, p: { id: number }) {
@@ -299,15 +235,12 @@ export function correctImport(p: AiProposal, correction: string | null) {
 /** Approved: the new exercises join the person's catalog, then the program is made and becomes the active one. */
 export function applyImport(d: ImportDraft) {
   const ids = new Map<number, number>()
+  // Matched as validateImport does (case and spaces), in JS: SQLite's lower() ignores accented letters.
+  const byName = new Map(catalog().map((e) => [norm(e.name), e.id]))
   for (const n of d.newExercises) {
     const { id: temp, ...fields } = n
-    const have = db
-      .select({ id: exercises.id })
-      .from(exercises)
-      .where(and(eq(exercises.userId, uid()), sql`lower(${exercises.name}) = ${norm(n.name)}`))
-      .get()
     const id =
-      have?.id ??
+      byName.get(norm(n.name)) ??
       db
         .insert(exercises)
         .values({ ...fields, pattern: fields.pattern ?? null, userId: uid() })
