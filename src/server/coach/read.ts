@@ -11,7 +11,7 @@ import { coachText } from './texts'
 
 const SYSTEM = `You read photos or screenshots of a training program written by a personal trainer and write out its text, nothing else.
 - Plain text, the pages in the order given. Headings on their own line; a table as one line per row with the cells separated by " | ", the header row included.
-- Copy exactly as written: same language, same words, numbers and symbols (8-6-6-4, 10/10, 90", 2'30"). Do not translate, correct, complete or explain.
+- Copy exactly as written: same language, same words, numbers and symbols (8-6-6-4, 10/10, 90", 2'30"). Do not translate, correct, complete or explain; gym words stay the trainer's ("superserie" stays "superserie", never "superset").
 - A cell you cannot read: [?].
 - If the images show no training program, reply exactly: NONE`
 
