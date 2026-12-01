@@ -29,7 +29,7 @@ import { targetLabel, useExercises, usePlaceResolver, useProgram, useTrainingTod
 
 export const Route = createFileRoute('/coach/$id')({ component: ProposalPage })
 
-type Exercise = { id: number; name: string; kind: string }
+type Exercise = { id: number; name: string; kind: string; timed?: boolean; sided?: boolean }
 
 // Weekday 1-7 (1 = Monday) in the app's language, capitalised (1 Jan 2024 was a Monday). Inside a
 // sentence use weekdayFormat.long as it is ("lunedì", "Monday").
@@ -244,7 +244,7 @@ function ImportReview({ p, byId }: { p: Proposal; byId: Map<number, Exercise> })
                     )}
                   </div>
                   <p className="text-xs font-semibold text-neutral-700">
-                    {targetLabel({ ...e, cardioType: null, exercise: { kind: ex?.kind ?? 'pesi' } }, { long: true })}
+                    {targetLabel({ ...e, cardioType: null, exercise: { kind: ex?.kind ?? 'pesi', timed: ex?.timed, sided: ex?.sided } }, { long: true })}
                   </p>
                   {e.notes && <p className="text-xs text-neutral-500">{e.notes}</p>}
                   {isNew && <p className="text-xs text-accent-700">{im.freshHint}</p>}

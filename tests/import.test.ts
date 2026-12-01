@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm'
 import { app } from '@/server/app'
 import { db } from '@/server/db/client'
 import { aiProposals, coachMessages, exercises, trainingPrograms } from '@/server/db/schema'
-import { generateImport, importMessages, type ImportDraft } from '@/server/coach/import'
+import { generateImport, importMessages, prescription, type ImportDraft } from '@/server/coach/import'
 
 process.env.REGOLO_API_KEY = 'test'
 
@@ -124,6 +124,19 @@ describe('importing the trainer’s program', () => {
     expect(b!.exercises[0]!.exerciseId).toBe(-1)
     expect(a!.exercises.every((e) => e.minLevel === 1 && e.maxLevel === 3)).toBe(true)
     expect(a!.exercises[1]).toMatchObject({ repsMin: 8, repsMax: 12, notes: '12-10-8', doubt: 'Piramide 12-10-8: per ora 8–12.' })
+  })
+
+  test('the app derives pyramids and per-side reps itself', () => {
+    // The scheme gives the range and stays in the notes (it would be lost once approved).
+    expect(prescription({ repsMin: 6, repsMax: 6, notes: 'ultima al limite' }, '8-6-6-4', false, false)).toEqual({
+      repsMin: 4,
+      repsMax: 8,
+      notes: '8-6-6-4 · ultima al limite',
+    })
+    expect(prescription({ notes: 'piramide 12-10-8' }, '12-10-8', false, false).notes).toBe('piramide 12-10-8')
+    // "10/10": doubled only where the app counts both sides; elsewhere one side's reps, said in the notes.
+    expect(prescription({ repsMin: 10, repsMax: 10 }, null, true, true)).toMatchObject({ repsMin: 20, repsMax: 20 })
+    expect(prescription({ repsMin: 10, repsMax: 10 }, null, true, false)).toEqual({ repsMin: 10, repsMax: 10, notes: 'per lato' })
   })
 
   test('an unknown id goes back to the model to fix', async () => {

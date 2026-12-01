@@ -26,6 +26,8 @@ const it = {
   importAction: 'Importa la scheda del PT',
   importStarted: 'Copio la scheda del tuo PT: quando è pronta controlla che l’abbia capita bene.',
   importCorrection: (text: string) => `Correggi la scheda: ${text}`,
+  // In an imported row's notes: the reps are one side's, on an exercise the app does not count per side.
+  importPerSide: 'per lato',
   suggestion: (kind: string, request: string) => `Proposta: ${kind} (${request}).`,
   // A change for one workout only, offered by the coach during the session ("Panca piana → Piegamenti").
   swaps: (list: string) => `Cambi proposti per oggi: ${list}.`,
@@ -103,6 +105,7 @@ const en: typeof it = {
   importAction: 'Import my trainer’s program',
   importStarted: 'I am copying your trainer’s program: when it is ready, check that I got it right.',
   importCorrection: (text) => `Fix the program: ${text}`,
+  importPerSide: 'per side',
   suggestion: (kind, request) => `Suggestion: ${kind} (${request}).`,
   swaps: (list) => `Changes offered for today: ${list}.`,
   reviewMessage: (notes) => `This week's numbers: ${notes}`,

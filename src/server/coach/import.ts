@@ -36,6 +36,10 @@ const importRow = programExerciseInput.omit({ exerciseId: true, minLevel: true, 
   newExercise: newExercise.nullish(),
   // What the coach is not sure about, for the person to check (null when the row is plain).
   doubt: z.string().trim().max(200).nullish(),
+  // Reps written per side ("10/10"): the reps are one side's, the app doubles them for a sided exercise.
+  perSide: z.boolean().default(false),
+  // Reps that change set by set, as written ("12-10-8"): the app takes the range and keeps it in the notes.
+  scheme: z.string().trim().max(40).nullish(),
 })
 
 export const importOutput = z.object({
@@ -80,14 +84,15 @@ The text comes from a PDF: lines may be broken or columns mixed. Rebuild the tab
 For every exercise:
 - "source": the exercise's line as written in the text (short).
 - Match it to the EXERCISES list by meaning, not by spelling ("Spinte manubri panca 30°" = "Panca inclinata con manubri"; "Lat pulldown" = "Lat machine"). Use "exerciseId" only for the same movement with the same kind of equipment. Otherwise set "exerciseId": null and give "newExercise" with an Italian name in the catalog's style, kind ("pesi" with weights or machines, "corpo_libero" for bodyweight and bands, "cardio"), pattern, muscles and equipment taken from VOCABULARY where they fit, "timed" for held positions (plank, wall sit), "sided" when done one side at a time.
-- sets, repsMin, repsMax, restSec (seconds), targetLoadKg only when the trainer wrote a load. "6-8" = repsMin 6, repsMax 8; "10" = 10 and 10; "10/10" or "10+10" per side = 20 total (reps of "sided" exercises are the total of both sides); "max" = repsMin/repsMax null and say "fino a cedimento" in notes; "30\\"" on a held position = 30 seconds as reps.
-- A pyramid or reps that change set by set ("12-10-8"): repsMin = the lowest, repsMax = the highest, and copy the scheme into "notes" ("12-10-8").
+- sets, repsMin, repsMax, restSec (seconds), targetLoadKg only when the trainer wrote a load. "6-8" = repsMin 6, repsMax 8; "10" = 10 and 10; "max" = repsMin/repsMax null and say "fino a cedimento" in notes; "30\\"" on a held position = 30 seconds as reps.
+- Reps per side ("10/10", "10+10", "10 per gamba"): repsMin/repsMax = ONE side's reps (10) and "perSide": true. Never add the sides up: the app does it.
+- Reps that change set by set (a pyramid, "12-10-8", "8-6-6-4"): "scheme" = the sequence exactly as written; the app takes the range from it. Otherwise "scheme": null.
 - "notes": the trainer's own notes for that exercise (technique, tempo, bench angle, "con set di avvicinamento"), in ${lang}.
-- "doubt": one short sentence in ${lang} when something is unclear or approximated (a pyramid, an unreadable number, an exercise matched to a similar one); null otherwise.
+- "doubt": one short sentence in ${lang} when something is unclear or approximated (an unreadable number, an exercise matched to a similar one, a technique the app cannot track such as a superset or a drop set); null otherwise. Plain words for the person: never name JSON fields (no "repsMin", "perSide"). A per-side count or a pyramid alone is not a doubt.
 Days: keep the trainer's names (e.g. "A", "Scheda B — Tirata"); "weekday" (1 = Monday) only if the trainer or the person's note says which day.
 "explanation" in ${lang}: 2-4 short sentences addressed to the person, saying what you understood (days, how many exercises, anything you approximated) and asking them to check it.
 Reply with ONE JSON object only, no prose, matching:
-{"explanation": string, "program": {"name": string, "goal": string|null, "weeks": number|null, "notes": string|null, "days": [{"name": string, "weekday": 1-7|null, "exercises": [{"source": string, "exerciseId": number|null, "newExercise": {"name": string, "kind": "pesi"|"corpo_libero"|"cardio", "pattern": string|null, "muscles": string[], "equipment": string[], "compound": boolean, "timed": boolean, "sided": boolean}|null, "sets": number|null, "repsMin": number|null, "repsMax": number|null, "restSec": number|null, "targetLoadKg": number|null, "durationMin": number|null, "distanceKm": number|null, "notes": string|null, "doubt": string|null}]}]}}`
+{"explanation": string, "program": {"name": string, "goal": string|null, "weeks": number|null, "notes": string|null, "days": [{"name": string, "weekday": 1-7|null, "exercises": [{"source": string, "exerciseId": number|null, "newExercise": {"name": string, "kind": "pesi"|"corpo_libero"|"cardio", "pattern": string|null, "muscles": string[], "equipment": string[], "compound": boolean, "timed": boolean, "sided": boolean}|null, "sets": number|null, "repsMin": number|null, "repsMax": number|null, "restSec": number|null, "targetLoadKg": number|null, "durationMin": number|null, "distanceKm": number|null, "perSide": boolean, "scheme": string|null, "notes": string|null, "doubt": string|null}]}]}}`
 
 export function importMessages(text: string, note: string | null): ChatMessage[] {
   const all = catalog()
@@ -120,6 +125,32 @@ export function importMessages(text: string, note: string | null): ChatMessage[]
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
 
+/*
+  The numbers the app derives itself rather than trusting the model: a pyramid's range (its scheme stays
+  in the notes, or it is lost once approved) and reps per side, doubled only for an exercise the app
+  counts as sided (its reps are the total of both sides); on any other the count stays one side's and
+  the notes say so.
+*/
+export function prescription(
+  r: { repsMin?: number | null; repsMax?: number | null; notes?: string | null },
+  scheme: string | null,
+  perSide: boolean,
+  sided: boolean,
+) {
+  let { repsMin = null, repsMax = null, notes = null } = r
+  const steps = (scheme?.match(/\d+/g) ?? []).map(Number)
+  if (scheme && steps.length >= 2) {
+    repsMin = Math.min(...steps)
+    repsMax = Math.max(...steps)
+    if (!notes?.includes(scheme)) notes = [scheme, notes].filter(Boolean).join(' · ')
+  }
+  if (perSide && sided) {
+    repsMin = repsMin && repsMin * 2
+    repsMax = repsMax && repsMax * 2
+  } else if (perSide) notes = [coachText().importPerSide, notes].filter(Boolean).join(' · ')
+  return { repsMin, repsMax, notes }
+}
+
 export function validateImport(out: z.infer<typeof importOutput>) {
   const problems: Problem[] = []
   const all = catalog()
@@ -148,8 +179,9 @@ export function validateImport(out: z.infer<typeof importOutput>) {
         }
       } else missing++
       if (id == null) return []
-      const { source, doubt, newExercise: _, exerciseId: __, ...rx } = r
-      return [{ ...rx, exerciseId: id, minLevel: 1, maxLevel: 3, source, doubt: doubt || null }]
+      const { source, doubt, perSide, scheme, newExercise: _, exerciseId: __, ...rx } = r
+      const sided = id < 0 ? [...fresh.values()].some((f) => f.id === id && f.sided) : !!byId.get(id)?.sided
+      return [{ ...rx, ...prescription(rx, scheme ?? null, perSide, sided), exerciseId: id, minLevel: 1, maxLevel: 3, source, doubt: doubt || null }]
     }),
   }))
   if (unknown.length)
