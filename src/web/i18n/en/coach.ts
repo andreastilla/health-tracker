@@ -5,6 +5,7 @@ export const coach: typeof It = {
   kinds: { piano_alimentare: 'Meal plan', scheda: 'Training program' },
   status: { in_corso: 'Preparing…', bozza: 'To approve', errore: 'Error', approvata: 'Approved', scartata: 'Discarded' },
   review: 'review',
+  fromPdf: 'from the trainer’s PDF',
   expired: 'Timed out: the AI service did not answer in time',
   somethingWrong: 'Something went wrong.',
   chat: {
@@ -34,6 +35,7 @@ export const coach: typeof It = {
       piano_alimentare: { label: 'New meal plan', hint: 'A menu from scratch with your foods' },
       scheda: { label: 'New training program', hint: 'A program from scratch, in short, medium and long versions' },
     },
+    importAction: { label: 'Import your trainer’s program', hint: 'Your personal trainer’s PDF, photos or text: it becomes a program in the app' },
     examples: ['I’m eating out tonight, how do I adjust the day?', 'I skipped yesterday’s workout: should I make it up?', 'Why isn’t my weight moving?'],
     hello: 'Hi!',
     introBefore: 'I know your profile, plan, program and the last few weeks. Ask me anything, or tap',
@@ -52,6 +54,24 @@ export const coach: typeof It = {
     observedTdee: (kcal) => `Real needs estimated from your data: ~${kcal} kcal.`,
   },
   proposal: {
+    imported: {
+      title: 'Check it',
+      kicker: 'From your trainer’s PDF',
+      counts: (total, fresh, doubts) =>
+        [total === 1 ? '1 exercise' : `${total} exercises`, fresh && `${fresh} new`, doubts && `${doubts} to check`].filter(Boolean).join(' · '),
+      question: 'Did I get it right?',
+      yes: 'Yes, create it',
+      no: 'No, fix it',
+      correctTitle: 'What did I get wrong?',
+      correctHint: 'Say it as you would to your trainer: I will redo the copy with your correction.',
+      correctPlaceholder: 'e.g. Day B has 4 sets of lat pulldown, not 3',
+      correctSend: 'Fix the program',
+      fresh: 'New',
+      check: 'Check',
+      freshHint: 'New exercise: I will add it to your catalog',
+      inPdf: (line) => `In the PDF: ${line}`,
+      trainerNotes: 'Trainer’s notes',
+    },
     notFound: 'Proposal not found.',
     backToChat: '← Chat',
     titleProgram: 'Proposed program',
@@ -129,6 +149,10 @@ export const coach: typeof It = {
         'Setting sets, reps and rest',
         'The app checks times and equipment',
       ],
+    },
+    importazione: {
+      title: 'The coach is copying your trainer’s program',
+      steps: ['Reading the program’s text', 'Finding days and exercises', 'Matching them to your catalog', 'The app checks the exercises'],
     },
     revisione: {
       title: 'The coach is preparing the plan and the program',

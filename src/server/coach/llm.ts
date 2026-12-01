@@ -1,10 +1,13 @@
 import { coachText } from './texts'
 
 // Chat completions against Regolo (EU, zero data retention; OpenAI-compatible), for the AI coach.
-// Two models: COACH_MODEL for the quick calls (chat, review, meal estimates), COACH_PLAN_MODEL for
-// generating meal plans and programs, where a stronger model saves retries (defaults to COACH_MODEL).
+// Two models: COACH_MODEL for the quick calls (chat, review, meal estimates, reading photos of a program:
+// it must accept images), COACH_PLAN_MODEL for drafts (meal plans, programs, a trainer's program import;
+// defaults to COACH_MODEL). Both qwen3.5-122b since the 2026-12-01 benchmark (SPEC §9.3).
 
-export type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: string }
+// A message is text, or (to a model that sees images) text and images as data: URLs.
+type Part = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } }
+export type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: string | Part[] }
 
 export const coachConfig = () => ({
   baseUrl: process.env.REGOLO_BASE_URL ?? 'https://api.regolo.ai/v1',
@@ -48,7 +51,8 @@ async function request(messages: ChatMessage[], opts: ChatOptions, signal: Abort
       model: opts.model ?? model,
       temperature: 0.4,
       max_tokens: opts.maxTokens ?? 8000,
-      // Honoured by Qwen/GLM templates, ignored by the others.
+      // Honoured by Qwen/GLM templates, ignored by the others. Off unless asked: with it on, drafts used up
+      // their whole token budget reasoning (SPEC §9.3, 2026-12-01).
       chat_template_kwargs: { enable_thinking: opts.thinking ?? false },
       stream: !!opts.onDelta,
       messages,

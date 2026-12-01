@@ -22,6 +22,12 @@ const it = {
   kinds: { piano_alimentare: 'Piano alimentare', scheda: 'Scheda di allenamento' },
   actions: { revisione: 'Revisione settimanale', piano_alimentare: 'Nuovo piano alimentare', scheda: 'Nuova scheda di allenamento' },
   started: (kind: string) => `Ho avviato la bozza: ${kind}.`,
+  // The trainer's program from a PDF (coach/import.ts), as it shows in the chat.
+  importAction: 'Importa la scheda del PT',
+  importStarted: 'Copio la scheda del tuo PT: quando è pronta controlla che l’abbia capita bene.',
+  importCorrection: (text: string) => `Correggi la scheda: ${text}`,
+  // In an imported row's notes: the reps are one side's, on an exercise the app does not count per side.
+  importPerSide: 'per lato',
   suggestion: (kind: string, request: string) => `Proposta: ${kind} (${request}).`,
   // A change for one workout only, offered by the coach during the session ("Panca piana → Piegamenti").
   swaps: (list: string) => `Cambi proposti per oggi: ${list}.`,
@@ -53,6 +59,7 @@ const it = {
     tooShort: (day: string, level: string, min: number, budget: number) => `**${day}** ${level}: solo circa **${min} min** sui ${budget} previsti.`,
     tooLong: (day: string, level: string, min: number, budget: number) => `**${day}** ${level}: circa **${min} min**, oltre i ${budget} previsti.`,
     notNested: (day: string, a: number, b: number, c: number) => `**${day}**: una versione più lunga dura meno di una più corta (${a}/${b}/${c} min).`,
+    importEmptyDay: 'Un giorno della scheda è rimasto senza esercizi.',
   },
   avgDayOff: (kcal: number, target: number) => `In media una giornata vale **${kcal} kcal** contro ${target} di target.`,
   // Version names inside a sentence ("medio").
@@ -88,6 +95,7 @@ const it = {
     late: 'Il servizio AI non ha risposto in tempo',
     badEstimate: 'Stima non valida dal modello: riprova',
     generic: 'Qualcosa è andato storto: riprova',
+    noProgramInImages: 'Nelle foto non ho trovato una scheda di allenamento leggibile: prova con una foto più nitida, dritta e con tutta la pagina.',
   },
 }
 
@@ -95,6 +103,10 @@ const en: typeof it = {
   kinds: { piano_alimentare: 'Meal plan', scheda: 'Training program' },
   actions: { revisione: 'Weekly review', piano_alimentare: 'New meal plan', scheda: 'New training program' },
   started: (kind) => `Draft started: ${kind}.`,
+  importAction: 'Import my trainer’s program',
+  importStarted: 'I am copying your trainer’s program: when it is ready, check that I got it right.',
+  importCorrection: (text) => `Fix the program: ${text}`,
+  importPerSide: 'per side',
   suggestion: (kind, request) => `Suggestion: ${kind} (${request}).`,
   swaps: (list) => `Changes offered for today: ${list}.`,
   reviewMessage: (notes) => `This week's numbers: ${notes}`,
@@ -122,6 +134,7 @@ const en: typeof it = {
     tooShort: (day, level, min, budget) => `**${day}** ${level}: only about **${min} min** of the ${budget} planned.`,
     tooLong: (day, level, min, budget) => `**${day}** ${level}: about **${min} min**, over the ${budget} planned.`,
     notNested: (day, a, b, c) => `**${day}**: a longer version is shorter than a shorter one (${a}/${b}/${c} min).`,
+    importEmptyDay: 'A day of the program was left with no exercises.',
   },
   avgDayOff: (kcal, target) => `On average a day comes to **${kcal} kcal** against a target of ${target}.`,
   levels: { 1: 'short', 2: 'medium', 3: 'long' },
@@ -153,6 +166,7 @@ const en: typeof it = {
     late: 'The AI service did not answer in time',
     badEstimate: 'Invalid estimate from the model: try again',
     generic: 'Something went wrong: try again',
+    noProgramInImages: 'I could not find a readable training program in the photos: try a sharper, straight photo with the whole page.',
   },
 }
 

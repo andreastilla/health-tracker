@@ -14,6 +14,9 @@ import { draftShopping, type NutritionDraft } from '../coach/nutrition'
 import { COACH_LIMITS, coachBusy, expireStale, proposalBlock, proposalsToday, takeQuickCall } from '../coach/limits'
 import { acceptSuggestion, listMessages, mainThread, runAction, sendMessage } from '../coach/chat'
 import { uid } from '../auth/user'
+import { correctImport, startImport } from '../coach/import'
+import { IMPORT_IMAGES_MAX, IMPORT_TEXT_MAX } from '../../shared/training'
+import { readProgramImages } from '../coach/read'
 import { coachText } from '../coach/texts'
 import { applySessionSwaps, listSessionMessages, sendSessionMessage } from '../coach/session'
 
@@ -116,6 +119,54 @@ export const coachRoutes = new Hono()
     if (blocked) return c.json({ error: blocked }, 429)
     const { kind, request } = c.req.valid('json')
     return c.json(startProposal(kind, request || null), 202)
+  })
+  // The trainer's program, as text read from a PDF on the phone: copied by the coach, checked by the person.
+  .post('/import', zValidator('json', z.object({ text: z.string().trim().min(20).max(IMPORT_TEXT_MAX), note: z.string().trim().max(1000).nullish() })), (c) => {
+    if (!isCoachEnabled()) return c.json({ error: 'coach_disabled' }, 503)
+    const blocked = proposalBlock()
+    if (blocked) return c.json({ error: blocked }, 429)
+    const { text, note } = c.req.valid('json')
+    return c.json(startImport(text, note || null), 202)
+  })
+  // Photos of the trainer's program (or a scanned PDF's pages) read into text, for the person to check
+  // before the import. JPEG/PNG as data: URLs, already shrunk on the phone; not stored.
+  .post(
+    '/import/read',
+    zValidator(
+      'json',
+      z.object({
+        images: z
+          .array(
+            z
+              .string()
+              .max(4_000_000)
+              .regex(/^data:image\/(jpeg|png|webp);base64,/),
+          )
+          .min(1)
+          .max(IMPORT_IMAGES_MAX),
+      }),
+    ),
+    async (c) => {
+      if (!isCoachEnabled()) return c.json({ error: 'coach_disabled' }, 503)
+      const limit = takeQuickCall('lettura_scheda')
+      if (limit) return c.json({ error: limit }, 429)
+      try {
+        return c.json({ text: await readProgramImages(c.req.valid('json').images) }, 200)
+      } catch (e) {
+        if (e instanceof CoachError) return c.json({ error: e.message }, 502)
+        throw e
+      }
+    },
+  )
+  // "No, it's not right": an imported draft corrected with what the person says is wrong.
+  .post('/proposals/:id/correct', zValidator('param', idParam), zValidator('json', z.object({ message: z.string().trim().min(1).max(1000) })), (c) => {
+    if (!isCoachEnabled()) return c.json({ error: 'coach_disabled' }, 503)
+    const p = getProposal(c.req.valid('param').id)
+    if (!p || p.origin !== 'importazione') return c.json({ error: 'not_found' }, 404)
+    if (p.status !== 'bozza') return c.json({ error: 'not_a_draft' }, 409)
+    const blocked = proposalBlock()
+    if (blocked) return c.json({ error: blocked }, 429)
+    return c.json(correctImport(p, c.req.valid('json').message), 202)
   })
   .post('/proposals/:id/approve', zValidator('param', idParam), (c) => {
     const p = getProposal(c.req.valid('param').id)

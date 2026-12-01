@@ -1,6 +1,11 @@
 // Training rules computed by code (progression, estimates). The AI coach proposes programs;
 // it does not decide the next load.
 
+// The longest program text read from a trainer's PDF the coach takes (a few pages; more is not a program).
+export const IMPORT_TEXT_MAX = 40_000
+// Photos or screenshots of one program read in one go (or the first pages of a scanned PDF).
+export const IMPORT_IMAGES_MAX = 4
+
 export type ExerciseKind = 'pesi' | 'corpo_libero' | 'cardio'
 
 export type Target = {

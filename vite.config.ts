@@ -43,6 +43,8 @@ export default defineConfig(({ mode }) => ({
         // The whole app is kept by the service worker: it opens with no connection, and the workout runs
         // offline (lib/offline.ts). Fonts: only the Latin subsets (Italian and English).
         globPatterns: ['**/*.{js,css,html}', '**/*-latin-*.woff2'],
+        // The PDF reader (importing a trainer's program, online only) is loaded when used, not kept: ~1.7 MB.
+        globIgnores: ['**/pdf-*.js', '**/pdf.worker*'],
         navigateFallbackDenylist: [/^\/api/],
         // Web Push for the rest timer (public/push-sw.js).
         importScripts: ['/push-sw.js'],
