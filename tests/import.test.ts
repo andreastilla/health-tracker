@@ -126,17 +126,21 @@ describe('importing the trainer’s program', () => {
     expect(a!.exercises[1]).toMatchObject({ repsMin: 8, repsMax: 12, notes: '12-10-8', doubt: 'Piramide 12-10-8: per ora 8–12.' })
   })
 
-  test('the app derives pyramids and per-side reps itself', () => {
+  test('the app derives pyramids, per-side reps and held seconds itself', () => {
     // The scheme gives the range and stays in the notes (it would be lost once approved).
-    expect(prescription({ repsMin: 6, repsMax: 6, notes: 'ultima al limite' }, '8-6-6-4', false, false)).toEqual({
+    expect(prescription({ repsMin: 6, repsMax: 6, notes: 'ultima al limite' }, { scheme: '8-6-6-4' })).toEqual({
       repsMin: 4,
       repsMax: 8,
       notes: '8-6-6-4 · ultima al limite',
     })
-    expect(prescription({ notes: 'piramide 12-10-8' }, '12-10-8', false, false).notes).toBe('piramide 12-10-8')
+    expect(prescription({ notes: 'piramide 12-10-8' }, { scheme: '12-10-8' }).notes).toBe('piramide 12-10-8')
     // "10/10": doubled only where the app counts both sides; elsewhere one side's reps, said in the notes.
-    expect(prescription({ repsMin: 10, repsMax: 10 }, null, true, true)).toMatchObject({ repsMin: 20, repsMax: 20 })
-    expect(prescription({ repsMin: 10, repsMax: 10 }, null, true, false)).toEqual({ repsMin: 10, repsMax: 10, notes: 'per lato' })
+    expect(prescription({ repsMin: 10, repsMax: 10 }, { perSide: true, sided: true })).toMatchObject({ repsMin: 20, repsMax: 20 })
+    expect(prescription({ repsMin: 10, repsMax: 10 }, { perSide: true })).toEqual({ repsMin: 10, repsMax: 10, notes: 'per lato' })
+    // A held position left without seconds: the hold from the line, not the rest after it.
+    expect(prescription({}, { timed: true, source: 'Plank 3x40" rec 30"' })).toMatchObject({ repsMin: 40, repsMax: 40 })
+    expect(prescription({ repsMin: 60, repsMax: 60 }, { timed: true, source: 'Plank 3x40"' })).toMatchObject({ repsMin: 60 })
+    expect(prescription({}, { timed: false, source: 'Squat 3x10 rec 90"' })).toMatchObject({ repsMin: null })
   })
 
   test('an unknown id goes back to the model to fix', async () => {

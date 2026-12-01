@@ -152,7 +152,7 @@ export const coach: typeof It = {
     },
     importazione: {
       title: 'The coach is copying your trainer’s program',
-      steps: ['Reading the text of the PDF', 'Finding days and exercises', 'Matching them to your catalog', 'The app checks the exercises'],
+      steps: ['Reading the program’s text', 'Finding days and exercises', 'Matching them to your catalog', 'The app checks the exercises'],
     },
     revisione: {
       title: 'The coach is preparing the plan and the program',

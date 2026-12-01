@@ -73,14 +73,14 @@ export function Waiting({
   )
 }
 
-// Typical waits with GLM 5.2 (see SPEC §9.3): what each AI call is probably doing meanwhile.
+// Typical waits with qwen3.5-122b (benchmark 2026-12-01, SPEC §9.3): what each AI call is probably doing meanwhile.
 // Not for the chat: its reply streams in within a second, so it only shows three dots until then.
 export const WAITS = {
-  piano_alimentare: { ...t.coach.waiting.piano_alimentare, expectedSec: 150, topics: ['cibo'] as FactTopic[] },
-  scheda: { ...t.coach.waiting.scheda, expectedSec: 150, topics: ['allenamento'] as FactTopic[] },
+  piano_alimentare: { ...t.coach.waiting.piano_alimentare, expectedSec: 120, topics: ['cibo'] as FactTopic[] },
+  scheda: { ...t.coach.waiting.scheda, expectedSec: 60, topics: ['allenamento'] as FactTopic[] },
   // The trainer's program, copied from its PDF.
-  importazione: { ...t.coach.waiting.importazione, expectedSec: 90, topics: ['allenamento'] as FactTopic[] },
+  importazione: { ...t.coach.waiting.importazione, expectedSec: 30, topics: ['allenamento'] as FactTopic[] },
   // A weekly review: plan and program are drafted side by side, shown as one wait.
-  revisione: { ...t.coach.waiting.revisione, expectedSec: 150, topics: ['cibo', 'allenamento'] as FactTopic[] },
+  revisione: { ...t.coach.waiting.revisione, expectedSec: 120, topics: ['cibo', 'allenamento'] as FactTopic[] },
   stima: { ...t.coach.waiting.stima, expectedSec: 3, topics: ['cibo'] as FactTopic[] },
 } as const

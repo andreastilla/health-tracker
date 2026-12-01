@@ -130,15 +130,21 @@ const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
   The numbers the app derives itself rather than trusting the model: a pyramid's range (its scheme stays
   in the notes, or it is lost once approved) and reps per side, doubled only for an exercise the app
   counts as sided (its reps are the total of both sides); on any other the count stays one side's and
-  the notes say so.
+  the notes say so. And a held position the model left without seconds ("Plank 3x40\""): its seconds
+  from the line as written.
 */
-export function prescription(
-  r: { repsMin?: number | null; repsMax?: number | null; notes?: string | null },
-  scheme: string | null,
-  perSide: boolean,
-  sided: boolean,
-) {
+type Facts = { scheme?: string | null; perSide?: boolean; sided?: boolean; timed?: boolean; source?: string }
+// Seconds written after a number: 40", 40″, 40'', 40s, 40 sec (not 2' = minutes).
+const SECONDS = /(\d+)\s*(?:"|″|''|s\b|sec)/g
+
+export function prescription(r: { repsMin?: number | null; repsMax?: number | null; notes?: string | null }, f: Facts = {}) {
+  const { scheme = null, perSide = false, sided = false, timed = false, source = '' } = f
   let { repsMin = null, repsMax = null, notes = null } = r
+  if (timed && repsMin == null && repsMax == null) {
+    // The first seconds on the line are the hold (a rest, when written, comes after it).
+    const held = [...source.matchAll(SECONDS)][0]
+    if (held) repsMin = repsMax = Number(held[1])
+  }
   const steps = (scheme?.match(/\d+/g) ?? []).map(Number)
   if (scheme && steps.length >= 2) {
     repsMin = Math.min(...steps)
@@ -181,8 +187,9 @@ export function validateImport(out: z.infer<typeof importOutput>) {
       } else missing++
       if (id == null) return []
       const { source, doubt, perSide, scheme, newExercise: _, exerciseId: __, ...rx } = r
-      const sided = id < 0 ? [...fresh.values()].some((f) => f.id === id && f.sided) : !!byId.get(id)?.sided
-      return [{ ...rx, ...prescription(rx, scheme ?? null, perSide, sided), exerciseId: id, minLevel: 1, maxLevel: 3, source, doubt: doubt || null }]
+      const ex = id < 0 ? [...fresh.values()].find((f) => f.id === id) : byId.get(id)
+      const facts = { scheme, perSide, sided: !!ex?.sided, timed: !!ex?.timed, source }
+      return [{ ...rx, ...prescription(rx, facts), exerciseId: id, minLevel: 1, maxLevel: 3, source, doubt: doubt || null }]
     }),
   }))
   if (unknown.length)

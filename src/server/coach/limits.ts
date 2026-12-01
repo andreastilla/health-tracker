@@ -8,7 +8,8 @@ import { EXPIRED } from './texts'
 // (the app also disables its buttons, but the server is what actually protects the bill).
 // A draft (all its attempts together) gets at most `generationSeconds`: a typical one takes ~150 s.
 // On top of the per-user caps, a ceiling for the whole app (all users together), so the bill has an upper
-// bound whatever happens: ~€1–2 a day at most with GLM 5.2.
+// bound whatever happens: ~€6 a day at most with qwen3.5-122b (60 drafts at ~€0.06, 400 short calls at
+// ~€0.007; SPEC §9.3).
 export const COACH_LIMITS = { proposalsPerDay: 10, chatPerDay: 50, generationSeconds: 360, appCallsPerDay: 400, appProposalsPerDay: 60 } as const
 
 // A generation that never came back (server restart, provider hang) must not block forever: a minute

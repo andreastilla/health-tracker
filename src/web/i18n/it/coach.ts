@@ -156,7 +156,7 @@ export const coach = {
     },
     importazione: {
       title: 'Il coach copia la scheda del PT',
-      steps: ['Legge il testo del PDF', 'Riconosce giorni ed esercizi', 'Li abbina al tuo catalogo', 'L’app controlla gli esercizi'],
+      steps: ['Legge il testo della scheda', 'Riconosce giorni ed esercizi', 'Li abbina al tuo catalogo', 'L’app controlla gli esercizi'],
     },
     revisione: {
       title: 'Il coach prepara piano e scheda',
