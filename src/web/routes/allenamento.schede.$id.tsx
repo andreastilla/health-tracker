@@ -89,6 +89,13 @@ function ProgramView({ full }: { full: FullProgram }) {
   const index = selected == null ? 0 : Math.min(selected, days.length - 1)
   const day = days[index]!
 
+  const removeDay =
+    days.length > 1
+      ? () =>
+          void ask(w.deleteDay(day.name), { message: w.sessionsStay }).then(
+            (ok) => void (ok && apply((p) => ({ ...p, days: p.days.filter((_, i) => i !== index) })).then(() => setSelected(null))),
+          )
+      : undefined
   const addDay = (weekday: number | null) =>
     apply(
       (p) => ({ ...p, days: [...p.days, { id: null, name: w.dayName(letter(p.days.length)), weekday, exercises: [] }] }),
@@ -109,7 +116,14 @@ function ProgramView({ full }: { full: FullProgram }) {
       <Link to="/allenamento/schede" className="hit -mt-1 self-start text-[11px] font-bold tracking-wider text-neutral-500 uppercase">
         {w.back}
       </Link>
-      <DayStrip days={days} selected={selected == null ? null : index} onSelect={setSelected} onAdd={addDay} disabled={!!order || save.isPending} />
+      <DayStrip
+        days={days}
+        selected={selected == null ? null : index}
+        // Tapping the day already open asks to delete it (as "⋯" → "Elimina giornata"); a program keeps at least one day.
+        onSelect={(i) => (i != null && i === selected ? removeDay?.() : setSelected(i))}
+        onAdd={addDay}
+        disabled={!!order || save.isPending}
+      />
       {selected == null ? (
         <ProgramCard key={program.id} full={full} onDay={setSelected} onAskCoach={() => askCoach(w.askProgram(program.name))} />
       ) : order ? (
@@ -123,14 +137,7 @@ function ProgramView({ full }: { full: FullProgram }) {
           onAdd={() => setEditing({ kind: 'add', day: index })}
           onEditDay={() => setEditing({ kind: 'day', day: index })}
           onAskCoach={() => askCoach(w.askDay(program.name, day.name))}
-          onRemove={
-            days.length > 1
-              ? () =>
-                  void ask(w.deleteDay(day.name), { message: w.sessionsStay }).then(
-                    (ok) => void (ok && apply((p) => ({ ...p, days: p.days.filter((_, i) => i !== index) })).then(() => setSelected(null))),
-                  )
-              : undefined
-          }
+          onRemove={removeDay}
           onReorder={() => setOrder(day.exercises.map((_, i) => i))}
         />
       )}
