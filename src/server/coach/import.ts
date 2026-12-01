@@ -89,6 +89,7 @@ For every exercise:
 - Reps that change set by set (a pyramid, "12-10-8", "8-6-6-4"): "scheme" = the sequence exactly as written; the app takes the range from it. Otherwise "scheme": null.
 - "notes": the trainer's own notes for that exercise (technique, tempo, bench angle, "con set di avvicinamento"), in ${lang}.
 - "doubt": one short sentence in ${lang} when something is unclear or approximated (an unreadable number, an exercise matched to a similar one, a technique the app cannot track such as a superset or a drop set); null otherwise. Plain words for the person: never name JSON fields (no "repsMin", "perSide"). A per-side count or a pyramid alone is not a doubt.
+Instructions written once for many rows ("recuperi 2-3' sui fondamentali, 60-90" il resto", "tutto a 3 serie") apply to each row they cover: set each row's value from them, the range's upper end when a range is given (and say so in "doubt" only if unsure which rows they cover).
 Days: keep the trainer's names (e.g. "A", "Scheda B — Tirata"); "weekday" (1 = Monday) only if the trainer or the person's note says which day.
 "explanation" in ${lang}: 2-4 short sentences addressed to the person, saying what you understood (days, how many exercises, anything you approximated) and asking them to check it.
 Reply with ONE JSON object only, no prose, matching:

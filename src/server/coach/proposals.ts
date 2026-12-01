@@ -95,9 +95,10 @@ export async function generate(
   if (!profile || !snap.targets) throw new CoachError(coachText().errors.noProfile)
   const targets = opts.kcalTarget ? withKcal(snap.targets, opts.kcalTarget) : snap.targets
   const ask = { model: opts.model, fetchFn: opts.fetchFn, timeoutMs: opts.timeoutMs }
-  // Meal plans: no thinking. With the per-dish preparation the reasoning alone used up 8k+ tokens
-  // (empty replies); without it the plan comes in ~30 s and ~5k tokens, and the validation loop
-  // catches what is off. Programs keep thinking (shorter output, trickier constraints).
+  // No thinking for either. Meal plans: with the per-dish preparation the reasoning alone used up 8k+
+  // tokens (empty replies). Programs, measured 2026-12-01: glm5.2, qwen3.8-27b and qwen3.5-122b all
+  // spent the whole 8k on reasoning in the first attempt (no program; GLM and Qwen 3.8 then ran out of
+  // time and failed); without it qwen3.5-122b writes one in ~20 s a call, and the validation loop catches what is off.
   if (kind === 'piano_alimentare')
     return askForDraft<NutritionDraft | TrainingDraft>(
       messages,
@@ -113,7 +114,7 @@ export async function generate(
       const parsed = trainingOutput.parse(raw)
       return { ...validateTraining(parsed, profile), explanation: parsed.explanation }
     },
-    { ...ask, thinking: true },
+    { ...ask, thinking: false, maxTokens: 12000 },
   )
 }
 
