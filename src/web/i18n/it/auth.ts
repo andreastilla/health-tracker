@@ -180,7 +180,7 @@ export const auth = {
         },
         {
           b: 'Quello che registri',
-          text: ': diario dei pasti, piani alimentari e lista della spesa, schede e sessioni di allenamento, fatica e note, messaggi scambiati con il coach e le sue proposte.',
+          text: ': diario dei pasti, piani alimentari e lista della spesa, schede e sessioni di allenamento, fatica e note, messaggi scambiati con il coach e le sue proposte; se importi la scheda del tuo personal trainer, il testo letto dal PDF (che può contenere anche il nome del trainer), salvato con la bozza.',
         },
         {
           b: 'Dati tecnici',
@@ -220,7 +220,7 @@ export const auth = {
         },
         {
           b: 'Regolo.ai',
-          text: ' (fornitore europeo, server nell’UE): il modello di intelligenza artificiale del coach. Quando usi il coach gli arrivano i dati che servono a rispondere (profilo, obiettivi, ultime settimane di diario e allenamenti, i tuoi messaggi); non li conserva dopo la risposta.',
+          text: ' (fornitore europeo, server nell’UE): il modello di intelligenza artificiale del coach. Quando usi il coach gli arrivano i dati che servono a rispondere (profilo, obiettivi, ultime settimane di diario e allenamenti, i tuoi messaggi) e, se importi la scheda del tuo personal trainer, il testo del PDF: il file lo legge il tuo dispositivo e non viene inviato. Regolo non conserva nulla dopo la risposta.',
         },
       ],
     },

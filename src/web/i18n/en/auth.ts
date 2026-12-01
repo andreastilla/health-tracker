@@ -177,7 +177,7 @@ export const auth: typeof It = {
         },
         {
           b: 'What you record',
-          text: ': meal diary, meal plans and shopping list, training programs and sessions, effort and notes, messages exchanged with the coach and its proposals.',
+          text: ': meal diary, meal plans and shopping list, training programs and sessions, effort and notes, messages exchanged with the coach and its proposals; if you import your personal trainer’s program, the text read from the PDF (which may include the trainer’s name), saved with the draft.',
         },
         {
           b: 'Technical data',
@@ -216,7 +216,7 @@ export const auth: typeof It = {
         },
         {
           b: 'Regolo.ai',
-          text: ' (European provider, servers in the EU): the coach’s artificial intelligence model. When you use the coach it receives the data needed to answer (profile, goals, the last few weeks of diary and workouts, your messages); it does not keep them after the answer.',
+          text: ' (European provider, servers in the EU): the coach’s artificial intelligence model. When you use the coach it receives the data needed to answer (profile, goals, the last few weeks of diary and workouts, your messages) and, if you import your personal trainer’s program, the text of the PDF: the file is read by your device and is not sent. Regolo keeps nothing after the answer.',
         },
       ],
     },
