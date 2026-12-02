@@ -162,6 +162,33 @@ export const it = {
     row: 'Aggiungi alla Home',
     rowHint: 'Usa NunMollapp come un’app, con i promemoria',
   },
+  // How far the active program (feminine: la scheda, `f`) or meal plan (il piano) is, and when to change it.
+  duration: {
+    weekOf: (week: number, weeks: number) => `Settimana ${week} di ${weeks}`,
+    until: (date: string) => `fino al ${date}`,
+    left: (weeks: number, f: boolean) => `Ancora ${weeks === 1 ? '1 settimana' : `${weeks} settimane`}, poi conviene ${f ? 'cambiarla' : 'cambiarlo'}.`,
+    endsOn: (day: string, f: boolean) => `Finisce ${day}: poi conviene ${f ? 'cambiarla' : 'cambiarlo'}.`,
+    endedOn: (date: string, f: boolean) => `${f ? 'Finita' : 'Finito'} il ${date}`,
+    pastWeek: (week: number, weeks: number) => `settimana ${week} di ${weeks}`,
+    change: (f: boolean) => `È ora di ${f ? 'cambiarla' : 'cambiarlo'}, oppure di ${f ? 'allungarla' : 'allungarlo'} se va ancora bene.`,
+    changeShort: (f: boolean) => `È ora di ${f ? 'cambiarla' : 'cambiarlo'}.`,
+    extend: '+2 settimane',
+    askCoach: 'Chiedi al coach',
+    askProgram: 'La mia scheda è finita: preparamene una nuova.',
+    askPlan: 'Il mio piano alimentare è finito: preparamene uno nuovo.',
+    since: (date: string, f: boolean) => `${f ? 'Attiva' : 'Attivo'} dal ${date}`,
+    weeks: (n: number) => (n === 1 ? '1 settimana' : `${n} settimane`),
+    noEnd: 'Nessuna scadenza.',
+    setWeeks: 'Imposta la durata',
+    setWeeksIntro: (f: boolean) => `Per quante settimane seguir${f ? 'la' : 'lo'}, da quando è ${f ? 'attiva' : 'attivo'}.`,
+    usedFromTo: (from: string, to: string) => `dal ${from} al ${to}`,
+    today: 'oggi',
+    tomorrow: 'domani',
+    onDay: (weekday: string) => weekday.toLowerCase(),
+    // On Oggi: the program or plan in its last week, or over.
+    notice: (f: boolean, over: boolean, day: string) =>
+      over ? `${f ? 'La scheda è finita' : 'Il piano è finito'}: è ora di ${f ? 'cambiarla' : 'cambiarlo'}` : `${f ? 'La scheda' : 'Il piano'} finisce ${day}`,
+  },
   whatsNew: {
     title: 'Novità',
     items: {
@@ -194,6 +221,26 @@ export const it = {
         title: 'Allenamento più leggibile',
         body: 'La schermata dell’esercizio mostra solo quello che serve mentre ti alleni: la foto più grande con scritto sopra come metterti, una casella per ogni serie con quello che hai fatto e i numeri da fare in grande. Sotto ogni serie da fare vedi quanto avevi fatto la volta scorsa, e una ↑ quando la superi. Sulla foto una piccola figura del corpo ti mostra quali muscoli stai allenando: toccala per vederla in grande. “Cambia” mostra le alternative con la foto e l’attrezzatura che serve.',
         action: 'Vai all’allenamento',
+      },
+      cleanerToday: {
+        title: 'Oggi più chiaro',
+        body: 'In Alimentazione il pasto di adesso è aperto con ogni alimento e le sue kcal: lo tocchi per aggiungere o segnare quello suggerito; gli altri pasti stanno su una riga con ✓, quanti alimenti e le kcal. Il tipo di giorno è una pastiglia piccola sotto le kcal mangiate. Nel pasto vedi il totale, tocchi un alimento per cambiarne la quantità o toglierlo, e "Aggiungi" mette in fila le opzioni del piano, la ricerca di un alimento e Descrivi.',
+        action: 'Vai a Oggi',
+      },
+      plansList: {
+        title: 'Tutti i tuoi piani',
+        body: 'Piani è fatta come Schede: in alto il piano che segui, sotto quelli di prima, da riaprire o rimettere attivi con un tocco. Dentro un piano trovi la panoramica della settimana (media, macro, ogni giorno contro l’obiettivo) e i giorni uno per uno: tocca un pasto per scegliere cosa suggerire quel giorno.',
+        action: 'Vai ai piani',
+      },
+      whenToChange: {
+        title: 'Quando cambiare scheda e piano',
+        body: 'La scheda e il piano alimentare attivi dicono a che settimana sei e fino a quando seguirli; nell’ultima settimana te lo ricorda anche Oggi. Quando finiscono puoi allungarli di 2 settimane o chiederne uno nuovo al coach, che ora dice lui per quante settimane seguire un piano. Nelle schede e nei piani di prima vedi da quando a quando li hai usati.',
+        action: 'Vai alle schede',
+      },
+      nutritionInsights: {
+        title: 'Cosa dice il tuo diario',
+        body: 'Lo Storico ora si sfoglia: oltre alla settimana, le ultime 4 settimane ti dicono quanto mangi in più nel weekend, quale pasto esce più spesso dal piano e quanti giorni raggiungi le proteine. In Andamento, con 3 settimane di diario e 2 pesate a settimana, vedi quanto consumi davvero.',
+        action: 'Vai allo Storico',
       },
     },
   },
