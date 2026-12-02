@@ -27,7 +27,7 @@ Il DB è in `./data/health.sqlite` (override con `DATA_DIR`).
 
 Configurazione in `.env` (vedi `.env.example`, Bun lo carica da solo). `REGOLO_API_KEY` abilita il coach.
 
-**Installarla per conto tuo**, senza un dominio (Tailscale Funnel + Gmail): [docs/self-hosting.md](docs/self-hosting.md).
+**Installarla per conto tuo**, senza un dominio (Tailscale Funnel + Gmail): [docs/self-hosting.md](docs/self-hosting.md). Un server di casa completo (Ubuntu Server + CasaOS + cloud privato): [docs/home-server.md](docs/home-server.md).
 
 ## App iOS (NunMollapp)
 

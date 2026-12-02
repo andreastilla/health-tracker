@@ -8,6 +8,8 @@ Come far girare l'app su una tua macchina, raggiungibile da internet per te e pe
 
 Costo: zero, a parte il consumo di Regolo.
 
+Se parti da un mini PC da preparare (Ubuntu Server, CasaOS, Nextcloud e Immich insieme all'app): [home-server.md](home-server.md).
+
 ## Cosa serve
 
 - Una macchina **sempre accesa** con Docker e git: un PC o un mini-PC con Linux, un Mac, un Raspberry Pi 4/5, o un server in cloud. Quando è spenta l'app non risponde (l'allenamento già aperto sul telefono continua a funzionare senza rete e si sincronizza dopo).
