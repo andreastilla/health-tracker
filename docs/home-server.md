@@ -3,7 +3,8 @@
 Guida completa per trasformare un mini PC (qui un Beelink con AMD Ryzen 3) in un server di casa che fa girare:
 
 - **questa app**, pubblica per te e per gli amici, tramite Tailscale Funnel;
-- **Nextcloud** (file, calendario, contatti) e **Immich** (foto e video dal telefono), **privati**: li raggiungi da ovunque, ma solo dai tuoi dispositivi, tramite Tailscale;
+- **Nextcloud** (file, calendario, contatti) e **Immich** (foto e video dal telefono), **privati**: li raggiungi da ovunque, ma solo dai tuoi dispositivi, tramite Tailscale. I dati stanno su un **hard disk esterno**; Immich mostra anche le foto della cartella Foto di Nextcloud, in sola lettura;
+- **Homepage**, la pagina unica con tutti i servizi, e più avanti **Pocket ID**, un solo login per Immich e Nextcloud;
 - **CasaOS**, un pannello web per installare e gestire le app con un clic.
 
 ```
@@ -14,10 +15,12 @@ Guida completa per trasformare un mini PC (qui un Beelink con AMD Ryzen 3) in un
            │ Tailscale Funnel                │ rete privata Tailscale
            ▼                                 ▼
  ┌──────────────────────── mini PC: Ubuntu Server ─────────────────────────┐
- │  Health Tracker (:3000)   CasaOS (:80)   Nextcloud   Immich             │
+ │  Health Tracker (:3000)   CasaOS   Homepage   Nextcloud   Immich        │
  │  ◄── pubblico ──►         ◄────────── solo per te (Tailscale) ──────►   │
  │                              Docker                                     │
- └─────────────────────────────────────────────────────────────────────────┘
+ └───────────────────────────────────┬─────────────────────────────────────┘
+                                     │ USB
+                    hard disk esterno /mnt/dati: nextcloud/  immich/
 ```
 
 Regola d'oro: **su Funnel va solo questa app.** CasaOS, Nextcloud e Immich restano sulla rete privata Tailscale: da internet sono invisibili.
@@ -25,6 +28,7 @@ Regola d'oro: **su Funnel va solo questa app.** CasaOS, Nextcloud e Immich resta
 ## Cosa serve
 
 - Il mini PC, collegato al router **con il cavo di rete** (non wifi).
+- Un hard disk (o SSD) esterno USB per foto e file, e più avanti un secondo disco per il backup.
 - Una chiavetta USB da almeno 8 GB (verrà cancellata).
 - Per l'installazione, una volta sola: un monitor (HDMI) e una tastiera collegati al mini PC.
 - Il tuo PC Windows, da cui scaricare i file e poi gestire il server.
@@ -152,53 +156,110 @@ Con il server su Tailscale, il tuo account principale lo crei **dal tuo PC o tel
 
 I dati dell'app sono in `~/health-tracker-data`.
 
-## 8. Nextcloud (file, calendario, contatti)
+## 8. L'hard disk esterno
 
-1. Pannello di CasaOS (`http://casa` dal PC con Tailscale, o `http://192.168.1.50` da casa) → **App Store** → **Nextcloud** → **Install**.
-2. A installazione finita, clicca l'icona: si apre sulla sua porta (tipo `http://casa:10081`). Annota la porta. Crea l'utente amministratore.
-3. Se compare **"Accesso attraverso un dominio non attendibile"** quando lo apri con il nome `casa` o `casa.tailXXXX.ts.net`: Nextcloud accetta solo gli indirizzi che conosce. Va aggiunto il nome alla sua lista `trusted_domains`. Con l'immagine ufficiale di Nextcloud:
+Foto e file vanno sul disco esterno; sul disco interno restano sistema, app e database (più veloci lì).
+
+Collega il disco e trovalo:
+
+```sh
+lsblk -o NAME,SIZE,MODEL,FSTYPE,MOUNTPOINT
+```
+
+È quello con la dimensione giusta, tipo `sdb`. **Attenzione: i passi seguenti cancellano tutto il disco.** Se ci sono dati, copiali prima altrove. Sostituisci `sdb` con il nome vero:
+
+```sh
+sudo parted /dev/sdb --script mklabel gpt mkpart dati ext4 0% 100%
+sudo mkfs.ext4 -L dati /dev/sdb1
+sudo mkdir -p /mnt/dati
+```
+
+Perché si monti da solo a ogni avvio, sempre nello stesso punto:
+
+```sh
+echo "LABEL=dati /mnt/dati ext4 defaults,nofail 0 2" | sudo tee -a /etc/fstab
+sudo systemctl daemon-reload
+sudo mount -a
+df -h /mnt/dati          # deve mostrare la dimensione del disco
+sudo mkdir -p /mnt/dati/nextcloud /mnt/dati/immich
+```
+
+`nofail` fa partire il server anche se il disco è scollegato (le app di foto e file in quel caso non vedranno i dati finché non lo ricolleghi e riavvii).
+
+## 9. Nextcloud (file, calendario, contatti)
+
+1. Pannello di CasaOS (`http://casa` dal PC con Tailscale, o `http://192.168.1.50` da casa) → **App Store** → **Nextcloud**. Prima di installare (o dopo, da **⋯ → Settings** sull'icona), alla voce **Volumes** cambia la cartella sul server (la colonna "Host") di quella che contiene i **dati** dei file (quella collegata a `/var/www/html` o a `.../data` dentro il container) in `/mnt/dati/nextcloud`. Le altre cartelle lasciale come sono. Se la schermata non è chiara, mandami una foto prima di confermare.
+2. Clicca l'icona: si apre sulla sua porta (tipo `http://casa:10081`). Annota la porta. Crea l'utente amministratore.
+3. Se compare **"Accesso attraverso un dominio non attendibile"** quando lo apri con il nome `casa` o `casa.tailXXXX.ts.net`: Nextcloud accetta solo gli indirizzi che conosce. Con l'immagine ufficiale di Nextcloud:
    ```sh
    docker ps --format '{{.Names}}' | grep -i nextcloud      # il nome del container
    docker exec -u www-data NOME_CONTAINER php occ config:system:set trusted_domains 1 --value=casa
    docker exec -u www-data NOME_CONTAINER php occ config:system:set trusted_domains 2 --value=casa.tailXXXX.ts.net
    ```
-   (Se il container di CasaOS usa un'immagine diversa e il comando non funziona, cerca "trusted_domains" + il nome dell'immagine, o chiedi.)
-4. Sul telefono e sul PC installa le app **Nextcloud** e come indirizzo del server metti `http://casa.tailXXXX.ts.net:PORTA` (con Tailscale acceso). Da lì: sincronizzazione file, e calendario/contatti via CalDAV/CardDAV.
+   (Se il container usa un'immagine diversa e il comando non funziona, chiedi.)
+4. Crea in Nextcloud una cartella **Foto**: è quella che vedrà anche Immich (punto 10).
+5. Sul telefono e sul PC installa le app **Nextcloud**, indirizzo `http://casa.tailXXXX.ts.net:PORTA` (con Tailscale acceso).
 
-Il traffico passa dentro Tailscale, che è già cifrato: `http` qui va bene.
+Una regola: **i file di Nextcloud si aggiungono solo da Nextcloud** (app, sito, sincronizzazione), mai copiandoli a mano in `/mnt/dati/nextcloud`, altrimenti Nextcloud non li vede.
 
-## 9. Immich (foto e video)
+## 10. Immich (foto e video), che vede anche le foto di Nextcloud
 
-1. CasaOS → **App Store** → **Immich** → **Install**. Annota la porta dall'icona.
-2. Apri `http://casa:PORTA` e crea l'account amministratore.
-3. Sul telefono installa l'app **Immich**, indirizzo `http://casa.tailXXXX.ts.net:PORTA`, entra e attiva il **backup** delle foto. Il primo caricamento richiede ore se le foto sono tante: lascia il telefono in carica sul wifi.
+1. CasaOS → **App Store** → **Immich**. Come per Nextcloud, alla voce **Volumes** porta la cartella degli **upload** (quella collegata a `/usr/src/app/upload` o `/data` dentro il container) su `/mnt/dati/immich`. Il database di Immich resta dov'è (disco interno).
+2. Sempre nei **Volumes** del container principale di Immich (`immich-server`) **aggiungi** una cartella:
+   - Host: `/mnt/dati/nextcloud/TUOUTENTE/files/Foto` (TUOUTENTE = il tuo utente di Nextcloud; controlla il percorso con `sudo ls /mnt/dati/nextcloud`)
+   - Container: `/mnt/nextcloud-foto`
+   - in **sola lettura** (opzione "Read only" / `:ro`).
+3. Apri `http://casa:PORTA` e crea l'account amministratore.
+4. **Amministrazione → Librerie esterne** (External Libraries) → crea una libreria con percorso `/mnt/nextcloud-foto` → **Scansiona**. Le foto messe in Nextcloud → Foto compaiono anche in Immich.
+5. Sul telefono installa l'app **Immich**, indirizzo `http://casa.tailXXXX.ts.net:PORTA`, e attiva il **backup** delle foto. Il primo caricamento richiede ore se le foto sono tante: lascia il telefono in carica sul wifi.
 
-Immich riconosce volti e oggetti nelle foto: i primi giorni il mini PC lavora parecchio, poi si calma.
+Perché non ci sono conflitti: **ogni cartella ha un solo padrone che scrive**. Immich scrive solo in `/mnt/dati/immich`; Nextcloud solo in `/mnt/dati/nextcloud`; Immich legge la cartella Foto di Nextcloud ma non può modificarla (sola lettura). Quindi:
+- le foto del telefono → backup con l'app **Immich**;
+- documenti e tutto il resto → **Nextcloud**;
+- foto che ti arrivano come file (da un amico, da una fotocamera) → nella cartella **Foto** di Nextcloud, e le vedi anche in Immich.
 
-Spazio: foto e video riempiono il disco in fretta. Controlla con `df -h /` e, se serve, aggiungi un secondo SSD (molti Beelink hanno uno slot libero).
+Immich riconosce volti e oggetti: i primi giorni il mini PC lavora parecchio, poi si calma.
 
-## 10. Backup: la parte che non si salta
+## 11. Homepage, la pagina unica
 
-Un server in casa è un solo disco: se si rompe, senza backup perdi tutto (foto comprese).
+1. CasaOS → **App Store** → **Homepage** → **Install**.
+2. La si configura con un file di testo (`services.yaml`, nella sua cartella dentro `/DATA/AppData`), con un riquadro per servizio: Health Tracker, Immich, Nextcloud, CasaOS. Quando ci arrivi, lo scriviamo insieme in due minuti.
+3. Sul telefono aprila in Safari e **Aggiungi alla schermata Home**: è la tua "app" di partenza. Metti le app Immich e Nextcloud nella stessa cartella.
+
+## 12. Pocket ID, un solo login (più avanti)
+
+Quando Immich e Nextcloud funzionano, Pocket ID li unisce sotto un solo accesso, con **passkey** (Face ID, impronta) al posto delle password:
+
+1. Si installa Pocket ID e lo si raggiunge in HTTPS sulla rete Tailscale (le passkey funzionano solo su HTTPS).
+2. Crei il tuo utente e registri la passkey dal telefono.
+3. In Pocket ID aggiungi due "client" (Immich e Nextcloud); in Immich (**Amministrazione → Impostazioni → OAuth**) e in Nextcloud (app **OpenID Connect user backend**) inserisci i dati che ti dà.
+
+Da lì, entrambi mostrano "Accedi con Pocket ID". È il passo più delicato della guida: fallo con calma, e chiedi pure aiuto quando ci arrivi.
+
+## 13. Backup: la parte che non si salta
+
+Il disco esterno con foto e file è **una sola copia**: se si rompe, senza backup perdi tutto.
 
 Dove stanno i dati:
 - app: `~/health-tracker-data` (con copie notturne in `backups/`);
-- CasaOS, Nextcloud, Immich: `/DATA` (in particolare `/DATA/AppData`).
+- file di Nextcloud: `/mnt/dati/nextcloud`; foto di Immich: `/mnt/dati/immich`;
+- configurazioni e database di CasaOS, Nextcloud, Immich, Homepage: `/DATA/AppData`.
 
-La regola minima: **una copia su un disco esterno USB**, aggiornata ogni settimana. Per esempio, con il disco collegato al mini PC e montato in `/mnt/backup`:
+La regola minima: **un secondo disco**, diverso da quello dei dati, con una copia aggiornata ogni settimana. Per esempio, con il secondo disco montato in `/mnt/backup`:
 
 ```sh
 sudo rsync -a --delete ~/health-tracker-data/ /mnt/backup/health-tracker-data/
+sudo rsync -a --delete /mnt/dati/ /mnt/backup/dati/
 sudo rsync -a --delete /DATA/ /mnt/backup/DATA/
 ```
 
-Meglio ancora, una seconda copia fuori casa (cloud o da un parente). Per renderla automatica, chiedi: si imposta una volta sola.
+Per i database di Nextcloud e Immich la copia è sicura solo con le app ferme (da CasaOS: Stop, poi copia, poi Start). Meglio ancora una terza copia fuori casa. Per rendere tutto automatico, chiedi: si imposta una volta sola.
 
 ## Sicurezza in breve
 
 - **Funnel solo per l'app** (`tailscale funnel status` deve mostrare solo la porta 3000).
 - Il router non deve avere porte aperte verso il mini PC: con Tailscale non servono.
-- CasaOS, Nextcloud e Immich: password robuste e diverse tra loro.
+- CasaOS, Nextcloud, Immich e Homepage: password robuste e diverse tra loro (o, più avanti, Pocket ID).
 - Aggiornamenti: Ubuntu da solo (sicurezza) + una volta al mese `sudo apt full-upgrade`; le app di CasaOS si aggiornano dal suo pannello.
 
 ## Comandi utili
@@ -210,6 +271,6 @@ Meglio ancora, una seconda copia fuori casa (cloud o da un parente). Per renderl
 | Log dell'app | `cd ~/health-tracker && docker compose logs -f app` |
 | Aggiornare l'app | `cd ~/health-tracker && git pull && docker compose up -d --build` |
 | Stato di Funnel | `tailscale funnel status` |
-| Spazio su disco | `df -h /` |
+| Spazio su disco | `df -h / /mnt/dati` |
 | Riavviare il server | `sudo reboot` |
 | Spegnerlo | `sudo poweroff` |
