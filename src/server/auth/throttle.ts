@@ -10,6 +10,11 @@ import type { Context } from 'hono'
   Behind the Cloudflare tunnel every request reaches the app from localhost: the visitor's address is
   in CF-Connecting-IP, which Cloudflare sets (and overwrites if a visitor sends it). Requests without it
   come from the tailnet.
+  Behind Tailscale Funnel instead (TAILSCALE_FUNNEL=1, a public site with no domain of its own) a
+  visitor from the internet carries Tailscale-Funnel-Request and their address in X-Forwarded-For, both
+  set by tailscaled (which drops a Tailscale-Funnel-Request the visitor sent); requests without it come
+  from the tailnet or this machine. CF-Connecting-IP is ignored there: nothing overwrites it, so a
+  visitor could send any value.
   An attempt is recorded before the password is checked and dropped if it was right, so a burst of
   parallel requests cannot get past the counter while the checks are running.
 */
@@ -28,10 +33,17 @@ setInterval(() => {
   }
 }, 5 * 60_000).unref()
 
-export const fromTailnet = (c: Context) => !c.req.header('cf-connecting-ip')
+// The visitor's address for a request from the internet, null for one from the tailnet.
+function internetAddress(c: Context) {
+  if (process.env.TAILSCALE_FUNNEL !== '1') return c.req.header('cf-connecting-ip') ?? null
+  if (!c.req.header('tailscale-funnel-request')) return null
+  return c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || 'funnel'
+}
+
+export const fromTailnet = (c: Context) => internetAddress(c) === null
 
 const keysFor = (c: Context, email?: string) => {
-  const ip = `ip:${c.req.header('cf-connecting-ip') ?? 'tailnet'}`
+  const ip = `ip:${internetAddress(c) ?? 'tailnet'}`
   if (!email) return { ip, all: [ip] }
   const pair = `pair:${email}|${ip}`
   const mail = `email:${email}`
