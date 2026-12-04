@@ -3,6 +3,7 @@ import { app } from '@/server/app'
 import { db } from '@/server/db/client'
 import { plans, products } from '@/server/db/schema'
 import { shopAmount } from '@/shared/shopping'
+import { serverToday } from '@/server/profile'
 
 const req = (method: string, path: string, body?: unknown) =>
   app.request(`/api/plans${path}`, {
@@ -60,6 +61,37 @@ describe('plans API', () => {
     expect((await json<Full>(req('GET', '/active'))).plan.id).toBe(b.id)
     await req('DELETE', `/${b.id}`)
     expect((await json<Full>(req('GET', '/active'))).plan.id).toBe(a.id)
+  })
+
+  test('the list puts the active plan first, each with its options and kcal a day', async () => {
+    const old = await json<{ id: number }>(req('POST', '', { name: 'Vecchio' }))
+    const now = await json<{ id: number }>(req('POST', '', { name: 'Nuovo' }))
+    await req('POST', `/${now.id}/options`, { mealSlot: 'pranzo', name: 'Pasta', items: [{ productId: pasta, quantity: 100 }] })
+    await req('POST', `/${now.id}/options`, { mealSlot: 'pranzo', name: 'Tonno', items: [{ productId: tonno, quantity: 100 }] })
+    await req('POST', `/${now.id}/options`, { mealSlot: 'cena', name: 'Tonno', items: [{ productId: tonno, quantity: 50 }] })
+    await req('POST', `/${now.id}/activate`)
+
+    const list = await json<{ id: number; isActive: boolean; options: number; kcalMin: number; kcalMax: number }[]>(req('GET', ''))
+    // Lunch 200–350, dinner 100.
+    expect(list[0]).toMatchObject({ id: now.id, isActive: true, options: 3, kcalMin: 300, kcalMax: 450 })
+    expect(list[1]).toMatchObject({ id: old.id, isActive: false, options: 0, kcalMin: 0, kcalMax: 0 })
+  })
+
+  test('activating a plan dates it, and its weeks can change with the name', async () => {
+    const today = serverToday()
+    const a = await json<{ id: number; activeSince: string | null }>(req('POST', '', { name: 'A' }))
+    expect(a.activeSince).toBe(today)
+    const b = await json<{ id: number }>(req('POST', '', { name: 'B', weeks: 6 }))
+    await req('POST', `/${b.id}/activate`)
+    // Activating it again does not restart its weeks.
+    await req('POST', `/${b.id}/activate`)
+    type Row = { id: number; isActive: boolean; weeks: number | null; activeSince: string | null; activeUntil: string | null }
+    const list = await json<Row[]>(req('GET', ''))
+    expect(list.find((p) => p.id === b.id)).toMatchObject({ isActive: true, weeks: 6, activeSince: today, activeUntil: null })
+    expect(list.find((p) => p.id === a.id)).toMatchObject({ isActive: false, activeUntil: today })
+    await req('PUT', `/${b.id}`, { name: 'B', weeks: 8 })
+    await req('PUT', `/${b.id}`, { name: 'B bis' })
+    expect((await json<Row[]>(req('GET', ''))).find((p) => p.id === b.id)).toMatchObject({ weeks: 8 })
   })
 
   test('update items, duplicate, schedule cells', async () => {

@@ -1,9 +1,10 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { IconPlus, IconSparkle } from '@/web/components/icons'
+import { ActiveDuration, usedRange } from '@/web/components/ActiveDuration'
 import { Sheet } from '@/web/components/Sheet'
 import { programsQuery, useActivateProgram, usePrograms, weekdayName } from '@/web/lib/training'
-import { Skeleton, SkeletonGroup } from '@/web/components/ui'
+import { ShowMore, Skeleton, SkeletonGroup, useShowMore } from '@/web/components/ui'
 import { prefetch } from '@/web/lib/query'
 import { t } from '@/web/lib/i18n'
 
@@ -105,6 +106,7 @@ function ActiveCard({ program: p }: { program: Program }) {
         <p className="font-display text-3xl leading-none font-extrabold uppercase">{p.name}</p>
         {p.goal && <p className="mt-1 text-xs text-neutral-500 first-letter:uppercase">{p.goal}</p>}
       </div>
+      <ActiveDuration since={p.activeSince} weeks={p.weeks} feminine />
       {p.days.length > 0 && (
         <ul className="divide-y divide-neutral-200">
           {p.days.map((d, i) => (
@@ -128,16 +130,19 @@ function ActiveCard({ program: p }: { program: Program }) {
 
 function OthersCard({ programs, title }: { programs: Program[]; title: string }) {
   const activate = useActivateProgram()
+  const more = useShowMore(programs)
   return (
     <div className="rounded-3xl bg-neutral-50 px-4 py-3">
       <p className="text-[11px] font-bold tracking-wider text-accent-600 uppercase">{title}</p>
       <ul className="divide-y divide-neutral-200">
-        {programs.map((p) => (
+        {more.shown.map((p) => (
           <li key={p.id} className="flex items-center gap-3">
             {/* The whole row opens the program, not only its text. */}
             <Link to="/allenamento/schede/$id" params={{ id: String(p.id) }} className="min-w-0 flex-1 py-2.5 transition active:opacity-60">
               <span className="block truncate text-sm font-semibold text-neutral-900">{p.name}</span>
-              <span className="block truncate text-xs text-neutral-500">{facts(p).join(' · ') || w.program}</span>
+              <span className="block text-xs text-neutral-500">
+                {[usedRange(p.activeSince, p.activeUntil), ...facts(p)].filter(Boolean).join(' · ') || w.program}
+              </span>
             </Link>
             <button
               type="button"
@@ -150,6 +155,7 @@ function OthersCard({ programs, title }: { programs: Program[]; title: string })
           </li>
         ))}
       </ul>
+      <ShowMore hidden={more.hidden} all={more.all} feminine onToggle={more.toggle} />
     </div>
   )
 }

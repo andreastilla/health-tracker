@@ -25,6 +25,9 @@ export const it = {
     edit: 'Modifica',
     add: 'Aggiungi',
     back: 'Indietro',
+    // A long list shows its first rows; `f`: the rows are feminine (schede).
+    showMore: (n: number, f: boolean) => `Mostra ${f ? 'altre' : 'altri'} ${n}`,
+    showLess: 'Mostra meno',
     next: 'Avanti',
     done: 'Fatto',
     confirm: 'Conferma',
@@ -111,6 +114,7 @@ export const it = {
       too_many_attempts: 'Troppi tentativi: riprova tra un quarto d’ora',
       invite_invalid: 'Invito non valido: è già stato usato o è scaduto',
       email_taken: 'Esiste già un account con questa email',
+      email_same: 'È già la tua email',
       already_set_up: 'L’account principale esiste già: accedi',
       forbidden: 'Non hai i permessi per farlo',
       code_invalid: 'Codice sbagliato o scaduto: controlla l’email più recente, o chiedine uno nuovo',
@@ -162,13 +166,100 @@ export const it = {
     row: 'Aggiungi alla Home',
     rowHint: 'Usa NunMollapp come un’app, con i promemoria',
   },
+  // How far the active program (feminine: la scheda, `f`) or meal plan (il piano) is, and when to change it.
+  duration: {
+    weekOf: (week: number, weeks: number) => `Settimana ${week} di ${weeks}`,
+    until: (date: string) => `fino al ${date}`,
+    left: (weeks: number, f: boolean) => `Ancora ${weeks === 1 ? '1 settimana' : `${weeks} settimane`}, poi conviene ${f ? 'cambiarla' : 'cambiarlo'}.`,
+    endsOn: (day: string, f: boolean) => `Finisce ${day}: poi conviene ${f ? 'cambiarla' : 'cambiarlo'}.`,
+    endedOn: (date: string, f: boolean) => `${f ? 'Finita' : 'Finito'} il ${date}`,
+    pastWeek: (week: number, weeks: number) => `settimana ${week} di ${weeks}`,
+    change: (f: boolean) => `È ora di ${f ? 'cambiarla' : 'cambiarlo'}, oppure di ${f ? 'allungarla' : 'allungarlo'} se va ancora bene.`,
+    changeShort: (f: boolean) => `È ora di ${f ? 'cambiarla' : 'cambiarlo'}.`,
+    extend: '+2 settimane',
+    askCoach: 'Chiedi al coach',
+    askProgram: 'La mia scheda è finita: preparamene una nuova.',
+    askPlan: 'Il mio piano alimentare è finito: preparamene uno nuovo.',
+    since: (date: string, f: boolean) => `${f ? 'Attiva' : 'Attivo'} dal ${date}`,
+    weeks: (n: number) => (n === 1 ? '1 settimana' : `${n} settimane`),
+    noEnd: 'Nessuna scadenza.',
+    setWeeks: 'Imposta la durata',
+    setWeeksIntro: (f: boolean) => `Per quante settimane seguir${f ? 'la' : 'lo'}, da quando è ${f ? 'attiva' : 'attivo'}.`,
+    usedFromTo: (from: string, to: string) => `dal ${from} al ${to}`,
+    today: 'oggi',
+    tomorrow: 'domani',
+    onDay: (weekday: string) => weekday.toLowerCase(),
+    // On Oggi: the program or plan in its last week, or over.
+    notice: (f: boolean, over: boolean, day: string) =>
+      over ? `${f ? 'La scheda è finita' : 'Il piano è finito'}: è ora di ${f ? 'cambiarla' : 'cambiarlo'}` : `${f ? 'La scheda' : 'Il piano'} finisce ${day}`,
+  },
   whatsNew: {
     title: 'Novità',
     items: {
       reminders: {
         title: 'Promemoria',
-        body: 'Ora l’app può ricordarti di pesarti, di segnare i pasti, di allenarti nei giorni della scheda e di fare la revisione della domenica. Arrivano solo se la cosa è ancora da fare, all’ora che scegli tu.',
-        action: 'Attiva i promemoria',
+        body: 'Peso, pasti, allenamento e revisione: arrivano solo se la cosa è ancora da fare.',
+        action: 'Attiva',
+      },
+      trainerProgram: {
+        title: 'La scheda del tuo PT',
+        body: 'Importala da PDF, foto o testo: il coach la trascrive com’è.',
+      },
+      moreExercises: {
+        title: 'Più esercizi',
+        body: '22 esercizi nuovi nel catalogo, con foto e consigli, da usare nelle tue schede.',
+      },
+      pyramids: {
+        title: 'Piramidi e avvicinamento',
+        body: 'Ripetizioni diverse a ogni serie (12-10-8) e serie di avvicinamento con i carichi già calcolati.',
+      },
+      supersets: {
+        title: 'Superserie',
+        body: 'Passi subito all’esercizio dopo; il recupero parte a fine giro. Anche triserie e circuiti.',
+      },
+      cleanerSession: {
+        title: 'Allenamento più leggibile',
+        body: 'Foto più grande, una casella per serie con la volta scorsa, e i muscoli che stai allenando.',
+      },
+      cleanerToday: {
+        title: 'Oggi più chiaro',
+        body: 'Il pasto di adesso è aperto con i suoi alimenti: toccane uno per cambiarlo o toglierlo.',
+      },
+      plansList: {
+        title: 'Tutti i tuoi piani',
+        body: 'Piani funziona come Schede: i piani di prima restano, e ogni piano si sfoglia giorno per giorno.',
+      },
+      whenToChange: {
+        title: 'Quando cambiare scheda e piano',
+        body: 'Vedi a che settimana sei e fino a quando seguirli; nell’ultima te lo ricorda Oggi.',
+      },
+      dietitianPlan: {
+        title: 'Il piano del tuo nutrizionista',
+        body: 'Importalo in Piani da PDF, foto o testo: il coach lo copia com’è e lo controlli prima di salvarlo.',
+      },
+      nutritionInsights: {
+        title: 'Cosa dice il tuo diario',
+        body: 'Lo Storico mostra weekend, pasti fuori piano e proteine; Andamento quanto consumi davvero.',
+      },
+      changeEmail: {
+        title: 'Cambia email',
+        body: 'In Impostazioni → Account tocca la tua email per usarne un’altra: confermi con un codice.',
+      },
+      devices: {
+        title: 'Dove sei connesso',
+        body: 'In Impostazioni → Account → Dispositivi vedi dove è aperto il tuo account e lo chiudi dove vuoi. A ogni nuovo accesso ti arriva un’email.',
+      },
+      glass: {
+        title: 'Un tocco di vetro',
+        body: 'La barra in basso ora fluttua, e barra, selettore delle aree e fogli sono in vetro smerigliato.',
+      },
+      andamento: {
+        title: 'Andamento più chiaro',
+        body: 'Il peso e il suo grafico in alto; tocca obiettivo, misure, consumo o costanza per una spiegazione in una frase.',
+      },
+      chats: {
+        title: 'Una chat nuova ogni volta',
+        body: 'La bolla del coach apre sempre una chat nuova; le precedenti le riapri dall’orologio in alto. Nei pasti, le altre opzioni stanno in una riga da aprire.',
       },
     },
   },

@@ -7,7 +7,17 @@ import { routinesFor } from './routines'
   the phone when a session is changed with no connection (web/lib/offline.ts).
 */
 
-type ExerciseLike = { id: number; name: string; kind: ExerciseKind; compound: boolean; timed: boolean; pattern: string | null; equipment: string[] }
+type ExerciseLike = {
+  id: number
+  name: string
+  kind: ExerciseKind
+  compound: boolean
+  timed: boolean
+  pattern: string | null
+  equipment: string[]
+  media: string | null
+  muscles: string[]
+}
 // Today's target for a program slot, set by the session coach (null clears a planned value).
 export type TargetChange = {
   sets?: number | null
@@ -31,7 +41,16 @@ type SessionLike = {
   targets?: Record<string, TargetChange>
 }
 type SetLike = { exerciseId: number; plannedExerciseId: number | null; reps: number | null; loadKg: number | null; distanceKm: number | null }
-type PlannedLike = { exerciseId: number; sets: number | null; repsMin: number | null; repsMax: number | null; targetLoadKg: number | null }
+type PlannedLike = {
+  exerciseId: number
+  warmupSets?: number | null
+  sets: number | null
+  repsMin: number | null
+  repsMax: number | null
+  targetLoadKg: number | null
+  // Missing in programs cached on the phone before pyramids existed.
+  repsBySet?: number[] | null
+}
 type LastLike = { rpe: number | null; sets: DoneSet[] }
 
 export type SessionViewInput<E, S, W, P, L> = {
@@ -69,14 +88,17 @@ export function buildSessionView<E extends ExerciseLike, S extends SessionLike, 
     const original = byId.get(plan.exerciseId)!
     // Today's target: the program's, with what the coach changed for this session on top.
     const change = session.targets?.[String(plan.exerciseId)]
-    const target = change ? { ...plan, ...change, exerciseId: plan.exerciseId } : plan
+    // New sets or reps for today replace a pyramid: the day becomes the plain range it says.
+    const flat = change && ('sets' in change || 'repsMin' in change || 'repsMax' in change)
+    const target = change ? { ...plan, ...change, ...(flat && { repsBySet: null }), exerciseId: plan.exerciseId } : plan
     const chosen = byId.get(session.swaps[String(target.exerciseId)] ?? -1)
     const auto = autos[i]!
     const exercise = chosen ?? auto.exercise
     // What else would do the same job here (the planned one included, if it can be done).
     const alternatives = [original, ...alternativesFor(original, catalog, available)]
       .filter((e) => e.id !== exercise.id && doableWith(e, available))
-      .map((e) => ({ id: e.id, name: e.name }))
+      // What the swap sheet shows to choose by: the photo, the equipment and the muscles.
+      .map((e) => ({ id: e.id, name: e.name, kind: e.kind, equipment: e.equipment, media: e.media, muscles: e.muscles }))
     return {
       target,
       // The program's own target (the phone rebuilds the view from it with no connection).
@@ -100,7 +122,7 @@ export function buildSessionView<E extends ExerciseLike, S extends SessionLike, 
       original: null,
       exercise: byId.get(x)!,
       missing: false,
-      alternatives: [] as { id: number; name: string }[],
+      alternatives: [] as { id: number; name: string; kind: ExerciseKind; equipment: string[]; media: string | null; muscles: string[] }[],
     }))
 
   const items = [...fromPlan, ...extra].map((item) => {
@@ -117,6 +139,7 @@ export function buildSessionView<E extends ExerciseLike, S extends SessionLike, 
               repsMin: target?.repsMin ?? null,
               repsMax: target?.repsMax ?? null,
               targetLoadKg: target?.targetLoadKg ?? null,
+              repsBySet: target?.repsBySet ?? null,
             },
             last?.sets ?? [],
             exercise.timed,
@@ -138,6 +161,10 @@ export function buildSessionView<E extends ExerciseLike, S extends SessionLike, 
           session.level as Level,
         )
       : null
+  // The trainer's own ramp-up sets on the first lift replace the generic tip about them.
+  const tip = routines?.warmup.tip
+  const ramp = tip?.code === 'ramp' ? items.find((i) => i.exercise.name === tip.exercise)?.target?.warmupSets : null
+  if (routines && tip?.code === 'ramp' && ramp) routines.warmup.tip = { code: 'ramp_planned', exercise: tip.exercise, sets: ramp }
 
   return {
     session,

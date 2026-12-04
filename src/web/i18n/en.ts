@@ -23,6 +23,8 @@ export const en: Messages = {
     edit: 'Edit',
     add: 'Add',
     back: 'Back',
+    showMore: (n: number, _f: boolean) => `Show ${n} more`,
+    showLess: 'Show less',
     next: 'Next',
     done: 'Done',
     confirm: 'Confirm',
@@ -104,6 +106,7 @@ export const en: Messages = {
       too_many_attempts: 'Too many attempts: try again in fifteen minutes',
       invite_invalid: 'Invalid invite: it has already been used or has expired',
       email_taken: 'An account with this email already exists',
+      email_same: 'That is already your email',
       already_set_up: 'The main account already exists: sign in',
       forbidden: 'You are not allowed to do this',
       code_invalid: 'Wrong or expired code: check the most recent email, or ask for a new one',
@@ -154,13 +157,98 @@ export const en: Messages = {
     row: 'Add to Home Screen',
     rowHint: 'Use NunMollapp like an app, with reminders',
   },
+  duration: {
+    weekOf: (week: number, weeks: number) => `Week ${week} of ${weeks}`,
+    until: (date: string) => `until ${date}`,
+    left: (weeks: number, _f: boolean) => `${weeks === 1 ? '1 week' : `${weeks} weeks`} left, then it's time for a new one.`,
+    endsOn: (day: string, _f: boolean) => `Ends ${day}: then it's time for a new one.`,
+    endedOn: (date: string, _f: boolean) => `Ended on ${date}`,
+    pastWeek: (week: number, weeks: number) => `week ${week} of ${weeks}`,
+    change: (_f: boolean) => 'Time to change it, or to extend it if it still works.',
+    changeShort: (_f: boolean) => 'Time to change it.',
+    extend: '+2 weeks',
+    askCoach: 'Ask the coach',
+    askProgram: 'My program has ended: make me a new one.',
+    askPlan: 'My meal plan has ended: make me a new one.',
+    since: (date: string, _f: boolean) => `Active since ${date}`,
+    weeks: (n: number) => (n === 1 ? '1 week' : `${n} weeks`),
+    noEnd: 'No end date.',
+    setWeeks: 'Set how long it lasts',
+    setWeeksIntro: (_f: boolean) => 'How many weeks to follow it, from when it became active.',
+    usedFromTo: (from: string, to: string) => `${from} – ${to}`,
+    today: 'today',
+    tomorrow: 'tomorrow',
+    onDay: (weekday: string) => `on ${weekday}`,
+    notice: (f: boolean, over: boolean, day: string) =>
+      over ? `${f ? 'Your program has ended' : 'Your meal plan has ended'}: time to change it` : `${f ? 'Your program' : 'Your meal plan'} ends ${day}`,
+  },
   whatsNew: {
     title: 'What’s new',
     items: {
       reminders: {
         title: 'Reminders',
-        body: 'The app can now remind you to weigh in, log your meals, train on your program’s days and do the Sunday review. They only arrive if the thing is still to do, at the time you choose.',
-        action: 'Turn on reminders',
+        body: 'Weight, meals, workout and review: they only come if the thing is still to do.',
+        action: 'Turn on',
+      },
+      trainerProgram: {
+        title: 'Your trainer’s program',
+        body: 'Import it from a PDF, a photo or text: the coach copies it as it is.',
+      },
+      moreExercises: {
+        title: 'More exercises',
+        body: '22 new exercises in the catalog, with photos and tips, ready for your programs.',
+      },
+      pyramids: {
+        title: 'Pyramids and ramp-up sets',
+        body: 'Different reps on each set (12-10-8) and ramp-up sets with the loads already worked out.',
+      },
+      supersets: {
+        title: 'Supersets',
+        body: 'Go straight to the next exercise; rest starts after the round. Tri-sets and circuits too.',
+      },
+      cleanerSession: {
+        title: 'A clearer workout',
+        body: 'A bigger photo, a box per set with last time, and the muscles you are training.',
+      },
+      cleanerToday: {
+        title: 'A clearer Today',
+        body: 'The meal of now is open with its foods: tap one to change or remove it.',
+      },
+      plansList: {
+        title: 'All your plans',
+        body: 'Plans works like Programs: earlier plans stay, and each plan goes day by day.',
+      },
+      whenToChange: {
+        title: 'When to change program and plan',
+        body: 'See which week you are in and until when; in the last one Today reminds you.',
+      },
+      dietitianPlan: {
+        title: 'Your nutritionist’s plan',
+        body: 'Import it in Plans from a PDF, photos or text: the coach copies it as it is and you check it before saving.',
+      },
+      nutritionInsights: {
+        title: 'What your diary says',
+        body: 'History shows weekends, meals off plan and protein; Progress what you really burn.',
+      },
+      changeEmail: {
+        title: 'Change email',
+        body: 'In Settings → Account tap your email to use another one: you confirm it with a code.',
+      },
+      devices: {
+        title: 'Where you are signed in',
+        body: 'In Settings → Account → Devices you see where your account is open and sign out wherever you like. Every new sign-in sends you an email.',
+      },
+      glass: {
+        title: 'A touch of glass',
+        body: 'The bottom bar now floats, and the bar, the area switcher and the sheets are frosted glass.',
+      },
+      andamento: {
+        title: 'Clearer Progress',
+        body: 'Your weight and its chart on top; tap goal, measurements, burn or consistency for a one-sentence explanation.',
+      },
+      chats: {
+        title: 'A fresh chat every time',
+        body: 'The coach bubble always opens a new chat; reopen the previous ones from the clock at the top. In meals, the other options fold into one line you can open.',
       },
     },
   },

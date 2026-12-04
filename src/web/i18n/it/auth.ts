@@ -180,11 +180,11 @@ export const auth = {
         },
         {
           b: 'Quello che registri',
-          text: ': diario dei pasti, piani alimentari e lista della spesa, schede e sessioni di allenamento, fatica e note, messaggi scambiati con il coach e le sue proposte; se importi la scheda del tuo personal trainer, il suo testo (letto dal PDF, dalle foto o incollato da te; può contenere anche il nome del trainer), salvato con la bozza. Le foto non vengono salvate.',
+          text: ': diario dei pasti, piani alimentari e lista della spesa, schede e sessioni di allenamento, fatica e note, messaggi scambiati con il coach e le sue proposte; se importi la scheda del tuo personal trainer o il piano del tuo nutrizionista, il loro testo (letto dal PDF, dalle foto o incollato da te; può contenere anche il nome del trainer o del nutrizionista), salvato con la bozza. Le foto non vengono salvate.',
         },
         {
           b: 'Dati tecnici',
-          text: ': l’indirizzo IP, usato solo per limitare i tentativi di accesso sbagliati (tenuto in memoria 15 minuti); la sessione di accesso (salvata cifrata); se attivi le notifiche, l’indirizzo del servizio di notifica del tuo dispositivo e gli orari dei promemoria che scegli.',
+          text: ': l’indirizzo IP, usato solo per limitare i tentativi di accesso sbagliati (tenuto in memoria 15 minuti); la sessione di accesso (salvata cifrata), con il tipo di dispositivo e browser (per esempio «iPhone · Safari», niente di più preciso), per mostrarti in Impostazioni dove sei connesso e avvisarti via email a ogni nuovo accesso; se attivi le notifiche, l’indirizzo del servizio di notifica del tuo dispositivo e gli orari dei promemoria che scegli.',
         },
       ],
       note: 'Non ci sono pubblicità, statistiche di navigazione, tracciamento né cookie di profilazione: l’app salva nel tuo dispositivo solo la sessione, le preferenze (tema, suoni) e una copia dei dati di allenamento e del profilo, per funzionare anche senza connessione; la copia sparisce quando esci dall’account.',
@@ -216,11 +216,11 @@ export const auth = {
         },
         {
           b: 'Resend, Inc.',
-          text: ' (USA): invia le email dell’app (i codici per entrare, iscriversi o eliminare l’account). Riceve solo il tuo indirizzo email e il testo del messaggio. Trasferimento coperto dalle clausole contrattuali standard.',
+          text: ' (USA): invia le email dell’app (i codici per entrare, iscriversi o eliminare l’account e gli avvisi di nuovo accesso). Riceve solo il tuo indirizzo email e il testo del messaggio. Trasferimento coperto dalle clausole contrattuali standard.',
         },
         {
           b: 'Regolo.ai',
-          text: ' (fornitore europeo, server nell’UE): il modello di intelligenza artificiale del coach. Quando usi il coach gli arrivano i dati che servono a rispondere (profilo, obiettivi, ultime settimane di diario e allenamenti, i tuoi messaggi) e, se importi la scheda del tuo personal trainer, il suo testo; se la importi da foto, screenshot o PDF scansionato, anche quelle immagini, perché il modello le legga (un PDF con testo invece lo legge il tuo dispositivo e non viene inviato). Regolo non conserva nulla dopo la risposta.',
+          text: ' (fornitore europeo, server nell’UE): il modello di intelligenza artificiale del coach. Quando usi il coach gli arrivano i dati che servono a rispondere (profilo, obiettivi, ultime settimane di diario e allenamenti, i tuoi messaggi) e, se importi la scheda del tuo personal trainer o il piano del tuo nutrizionista, il loro testo; se li importi da foto, screenshot o PDF scansionato, anche quelle immagini, perché il modello le legga (un PDF con testo invece lo legge il tuo dispositivo e non viene inviato). Regolo non conserva nulla dopo la risposta.',
         },
       ],
     },

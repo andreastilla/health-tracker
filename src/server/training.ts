@@ -4,7 +4,24 @@ import { db } from './db/client'
 import { exercises, programDays, programExercises, trainingPrograms, workoutSessions, workoutSets } from './db/schema'
 import type { Tx } from './db/client'
 import { weekdayOf } from '../shared/nutrition'
+import { setReps } from '../shared/training'
 import { uid } from './auth/user'
+import { serverToday } from './profile'
+
+/*
+  Makes a program the active one: the one active until now ends today (activeUntil), the new one starts
+  today (activeSince). Activating the program already active changes nothing, so its weeks keep counting.
+*/
+export function activateProgram(tx: Tx, id: number, today = serverToday()) {
+  tx.update(trainingPrograms)
+    .set({ isActive: false, activeUntil: today })
+    .where(and(eq(trainingPrograms.userId, uid()), eq(trainingPrograms.isActive, true), ne(trainingPrograms.id, id)))
+    .run()
+  tx.update(trainingPrograms)
+    .set({ isActive: true, activeSince: today, activeUntil: null })
+    .where(and(eq(trainingPrograms.userId, uid()), eq(trainingPrograms.id, id), eq(trainingPrograms.isActive, false)))
+    .run()
+}
 
 const posInt = z.number().int().positive()
 const optNum = z.number().min(0).nullish()
@@ -15,6 +32,12 @@ export const programExerciseInput = z.object({
   // Seconds for held positions (exercises.timed), hence the high cap.
   repsMin: z.number().int().min(1).max(600).nullish(),
   repsMax: z.number().int().min(1).max(600).nullish(),
+  // A pyramid ("12-10-8"): one number per set; sets and range follow from it (setReps()).
+  repsBySet: z.array(z.number().int().min(1).max(600)).max(20).nullish(),
+  // Ramp-up sets before the work sets, suggested on the session card.
+  warmupSets: z.number().int().min(0).max(5).nullish(),
+  // Done alternating with the next row, resting after the round (a superset; chained rows = a giant set).
+  supersetWithNext: z.boolean().default(false),
   targetLoadKg: optNum,
   targetRpe: z.number().min(1).max(10).nullish(),
   restSec: z.number().int().min(0).max(900).nullish(),
@@ -90,7 +113,17 @@ export function writeDays(tx: Tx, programId: number, days: ProgramInput['days'])
     }
     if (d.exercises.length)
       tx.insert(programExercises)
-        .values(d.exercises.map((e, i) => ({ ...e, userId: uid(), dayId, position: i })))
+        .values(
+          d.exercises.map((e, i, all) => ({
+            ...setReps(e),
+            warmupSets: e.warmupSets || null,
+            // The last row has no next one to pair with.
+            supersetWithNext: !!e.supersetWithNext && i < all.length - 1,
+            userId: uid(),
+            dayId,
+            position: i,
+          })),
+        )
         .run()
   })
 }
@@ -103,15 +136,15 @@ export function createProgram(input: ProgramInput, source: 'manuale' | 'ai' | 'p
       .where(and(eq(trainingPrograms.userId, uid()), eq(trainingPrograms.isActive, true)))
       .get()
     const makeActive = activate ?? !hasActive
-    if (makeActive) tx.update(trainingPrograms).set({ isActive: false }).where(eq(trainingPrograms.userId, uid())).run()
     const { days, ...rest } = input
     const row = tx
       .insert(trainingPrograms)
-      .values({ ...rest, userId: uid(), source, isActive: makeActive })
+      .values({ ...rest, userId: uid(), source })
       .returning()
       .get()
+    if (makeActive) activateProgram(tx, row.id)
     writeDays(tx, row.id, days)
-    return row
+    return makeActive ? { ...row, isActive: true, activeSince: serverToday() } : row
   })
 }
 

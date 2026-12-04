@@ -59,6 +59,11 @@ export const plans = sqliteTable('plans', {
   name: text('name').notNull(),
   // At most one active plan per user, enforced by the API.
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(false),
+  // How many weeks to follow it before changing it (set by the coach, changeable); null = no end.
+  weeks: integer('weeks'),
+  // Local days (YYYY-MM-DD) it was last made active and stopped being active: its end is activeSince + weeks.
+  activeSince: text('active_since'),
+  activeUntil: text('active_until'),
   ...timestamps(),
 })
 
@@ -221,6 +226,8 @@ export const exercises = sqliteTable(
     id: integer('id').primaryKey({ autoIncrement: true }),
     userId: userId(),
     name: text('name').notNull(),
+    // Other names for the same movement (English, gym slang, a trainer's wording): shared/exercise-names.ts.
+    aliases: text('aliases', { mode: 'json' }).$type<string[]>().notNull().default([]),
     kind: text('kind', { enum: EXERCISE_KINDS }).notNull(),
     // Multi-joint lifts progress by +5% instead of a flat +2.5 kg.
     compound: integer('compound', { mode: 'boolean' }).notNull().default(false),
@@ -256,6 +263,9 @@ export const trainingPrograms = sqliteTable('training_programs', {
     .notNull()
     .default('manuale'),
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(false),
+  // Local days (YYYY-MM-DD) it was last made active and stopped being active: its end is activeSince + weeks.
+  activeSince: text('active_since'),
+  activeUntil: text('active_until'),
   ...timestamps(),
 })
 
@@ -294,6 +304,14 @@ export const programExercises = sqliteTable(
     sets: integer('sets'),
     repsMin: integer('reps_min'),
     repsMax: integer('reps_max'),
+    // Reps that change set by set (a pyramid, "12-10-8"): one number per set. When set, `sets` is its length
+    // and repsMin/repsMax its lowest and highest (shared/training.ts setReps()). Null = the same range every set.
+    repsBySet: text('reps_by_set', { mode: 'json' }).$type<number[]>(),
+    // Ramp-up sets before the work sets ("con 2 serie di avvicinamento"): suggested, not logged.
+    warmupSets: integer('warmup_sets'),
+    // Done in a superset with the next row of the day ("A + B", "in superserie con"): the two (or more, chained)
+    // alternate set by set, resting only after the round. The last row of a chain has it false.
+    supersetWithNext: integer('superset_with_next', { mode: 'boolean' }).notNull().default(false),
     targetLoadKg: real('target_load_kg'),
     targetRpe: real('target_rpe'),
     restSec: integer('rest_sec'),
@@ -421,6 +439,21 @@ export const aiProposals = sqliteTable(
 export type AiProposal = typeof aiProposals.$inferSelect
 export type AiCall = typeof aiCalls.$inferSelect
 
+// The coach's main conversations: the chat bubble always starts a new one, the old ones stay to reopen.
+// Its title is the first thing asked, until the user renames it (`title`).
+export const coachChats = sqliteTable(
+  'coach_chats',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: userId(),
+    title: text('title'),
+    createdAt: integer('created_at', { mode: 'timestamp' })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [index('coach_chats_user').on(t.userId)],
+)
+
 export const coachMessages = sqliteTable(
   'coach_messages',
   {
@@ -440,13 +473,15 @@ export const coachMessages = sqliteTable(
     data: text('data', { mode: 'json' }).$type<unknown>(),
     // Set when the message is about a draft (plan or program change) to approve.
     proposalId: integer('proposal_id').references(() => aiProposals.id, { onDelete: 'set null' }),
+    // The conversation of the main chat it belongs to (null for a workout's talk).
+    chatId: integer('chat_id').references(() => coachChats.id, { onDelete: 'cascade' }),
     // Set for the talk during a workout (asked from the session screen): its own thread, not in the main chat.
     sessionId: integer('session_id').references(() => workoutSessions.id, { onDelete: 'cascade' }),
     createdAt: integer('created_at', { mode: 'timestamp' })
       .notNull()
       .default(sql`(unixepoch())`),
   },
-  (t) => [index('coach_messages_user').on(t.userId, t.id)],
+  (t) => [index('coach_messages_user').on(t.userId, t.id), index('coach_messages_chat').on(t.chatId)],
 )
 
 // Body measurements, at most one set per day (a second entry overwrites). All optional: log what you measure.
@@ -575,6 +610,9 @@ export const sessions = sqliteTable(
       .notNull()
       .default(sql`(unixepoch())`),
     expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
+    // What signed in, read from the User-Agent ("iPhone · App", "Mac · Safari"; auth/device.ts): only this
+    // label is kept, never the raw header. Null when it could not be told.
+    device: text('device'),
   },
   (t) => [uniqueIndex('sessions_token').on(t.tokenHash), index('sessions_user').on(t.userId)],
 )
@@ -632,7 +670,7 @@ export const emailTokens = sqliteTable(
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
     userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }),
-    kind: text('kind', { enum: ['login', 'signup', 'delete'] }).notNull(),
+    kind: text('kind', { enum: ['login', 'signup', 'delete', 'email_change'] }).notNull(),
     email: text('email').notNull(),
     inviteId: integer('invite_id').references(() => invites.id, { onDelete: 'cascade' }),
     tokenHash: text('token_hash').notNull(),

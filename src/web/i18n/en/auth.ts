@@ -177,11 +177,11 @@ export const auth: typeof It = {
         },
         {
           b: 'What you record',
-          text: ': meal diary, meal plans and shopping list, training programs and sessions, effort and notes, messages exchanged with the coach and its proposals; if you import your personal trainer’s program, its text (read from the PDF or the photos, or pasted by you; it may include the trainer’s name), saved with the draft. Photos are not saved.',
+          text: ': meal diary, meal plans and shopping list, training programs and sessions, effort and notes, messages exchanged with the coach and its proposals; if you import your personal trainer’s program or your nutritionist’s meal plan, its text (read from the PDF or the photos, or pasted by you; it may include the trainer’s or nutritionist’s name), saved with the draft. Photos are not saved.',
         },
         {
           b: 'Technical data',
-          text: ': your IP address, used only to limit failed sign-in attempts (kept in memory for 15 minutes); the sign-in session (stored encrypted); if you turn on notifications, the address of your device’s notification service and the reminder times you choose.',
+          text: ': your IP address, used only to limit failed sign-in attempts (kept in memory for 15 minutes); the sign-in session (stored encrypted), with the kind of device and browser (for example “iPhone · Safari”, nothing more precise), to show you in Settings where you are signed in and to email you at every new sign-in; if you turn on notifications, the address of your device’s notification service and the reminder times you choose.',
         },
       ],
       note: 'There is no advertising, no browsing analytics, no tracking and no profiling cookies: the app stores on your device only the session, your preferences (theme, sounds) and a copy of your training and profile data, so it also works with no connection; the copy is removed when you sign out.',
@@ -212,11 +212,11 @@ export const auth: typeof It = {
         },
         {
           b: 'Resend, Inc.',
-          text: ' (USA): sends the app’s emails (the codes to sign in, sign up or delete your account). It receives only your email address and the text of the message. Transfer covered by the standard contractual clauses.',
+          text: ' (USA): sends the app’s emails (the codes to sign in, sign up or delete your account, and the new sign-in alerts). It receives only your email address and the text of the message. Transfer covered by the standard contractual clauses.',
         },
         {
           b: 'Regolo.ai',
-          text: ' (European provider, servers in the EU): the coach’s artificial intelligence model. When you use the coach it receives the data needed to answer (profile, goals, the last few weeks of diary and workouts, your messages) and, if you import your personal trainer’s program, its text; if you import it from photos, screenshots or a scanned PDF, those images too, for the model to read them (a PDF with text is read by your device instead and is not sent). Regolo keeps nothing after the answer.',
+          text: ' (European provider, servers in the EU): the coach’s artificial intelligence model. When you use the coach it receives the data needed to answer (profile, goals, the last few weeks of diary and workouts, your messages) and, if you import your personal trainer’s program or your nutritionist’s meal plan, its text; if you import it from photos, screenshots or a scanned PDF, those images too, for the model to read them (a PDF with text is read by your device instead and is not sent). Regolo keeps nothing after the answer.',
         },
       ],
     },

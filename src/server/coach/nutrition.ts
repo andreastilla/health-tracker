@@ -1,9 +1,10 @@
 import { z } from 'zod'
-import { eq } from 'drizzle-orm'
 import { db } from '../db/client'
 import { mealOptionItems, mealOptions, planSchedule, plans } from '../db/schema'
 import { FOOD_BY_ID, FOOD_BY_NAME, SAME_KIND, byAisle, currentMonth, inSeason, monthName, seasonOf, type Aisle, type Food } from './foods'
 import { productFor } from '../food-products'
+import type { NewFood } from './plan-import'
+import { activatePlan } from '../plans'
 import { MEAL_SLOTS, macrosFor, slotBudgets, sumMacros, type MealSlot } from '../../shared/nutrition'
 import { shoppingList } from '../../shared/shopping'
 import type { EnergyResult } from '../../shared/energy'
@@ -15,6 +16,8 @@ export const nutritionOutput = z.object({
   explanation: z.string().min(1),
   plan: z.object({
     name: z.string().min(1),
+    // How many weeks to follow it before changing it.
+    weeks: z.number().int().min(2).max(16).nullish(),
     slots: z.array(z.enum(MEAL_SLOTS)).min(1),
     // The shopping list the model commits to before writing the dishes (a planning aid, not checked).
     foods: z.array(z.string()).optional(),
@@ -39,6 +42,8 @@ export type NutritionOutput = z.infer<typeof nutritionOutput>
 // The validated, rescaled draft that the user sees and can approve.
 export type NutritionDraft = {
   name: string
+  // Weeks to follow it, from the coach (drafts since 2026-12-02).
+  weeks?: number | null
   kcalTarget: number
   protein: number
   carbs: number
@@ -49,9 +54,13 @@ export type NutritionDraft = {
     mealSlot: MealSlot
     name: string
     prep?: string | null
-    // `food` = FOODS id (drafts made before 2026-10-31 carry a catalog `productId` instead).
-    items: { food?: string; productId?: number; name: string; quantity: number; unit: string }[]
+    // `food` = FOODS id (drafts made before 2026-10-31 carry a catalog `productId` instead); `newFood` = the
+    // key of one of `newFoods` (an imported plan's food the table lacks). `source`/`doubt`: imports only.
+    items: { food?: string; productId?: number; newFood?: string; name: string; quantity: number; unit: string; source?: string; doubt?: string | null }[]
     totals: ReturnType<typeof sumMacros>
+    // An imported plan: the nutritionist's notes for the meal and what the coach is unsure about.
+    notes?: string | null
+    doubt?: string | null
   }[]
   schedule: { weekday: number; mealSlot: MealSlot; option: number }[]
   // "autunno · novembre": the season the plan was made for (Italian, also in the prompts).
@@ -59,6 +68,11 @@ export type NutritionDraft = {
   // The month behind `season` (1-12), so the app can name it in the user's language (drafts since 2026-11-09).
   month?: number
   missingProducts: { name: string; why: string }[]
+  // A plan copied from the person's nutritionist (plan-import.ts): the foods the table lacks, with the
+  // coach's estimated values, and the daily kcal the plan states (else its average).
+  imported?: true
+  newFoods?: NewFood[]
+  dietitianKcal?: number | null
 }
 
 // The week's shopping list of a draft, before it becomes a plan: the same lines as the plan's
@@ -123,9 +137,10 @@ Hard rules:
 - For every option write "prep": how to make it in 2-4 short steps in ${lang} (one sentence each, separated by newlines), using only its own ingredients and quantities plus calorie-free additions (salt, pepper, spices, herbs, lemon, vinegar). Mention cooking times when useful; don't repeat the quantities (the app fine-tunes portions). No extra oil, butter, sugar or honey beyond what the items list, not even "if you like".
 - Only combine foods that a person would really eat together (no chicken with chocolate sauce). Vegetables at lunch and dinner, fruit every day, fish 2-3 times a week, legumes 2-3 times a week, all from the same short list.
 - "schedule" assigns an option index (0-based, into "options") to every weekday 1-7 (1 = Monday) and every used meal: 7 × meals cells. Never the same lunch or dinner on two consecutive days, and use every option at least once.
+- "weeks": how many weeks to follow this plan before changing it (4-12), from the goal and the season: usually 6-8; shorter while cutting hard or when the season is about to turn, longer for maintenance. Mention it in the explanation.
 - Write "explanation" in ${lang}, 4-8 short sentences: the logic of the plan, how it fits the goal and the person. No medical claims.
 Reply with ONE JSON object only, no prose, matching:
-{"explanation": string, "plan": {"name": string, "foods": [string, ...], "slots": ["colazione"|"spuntino"|"pranzo"|"merenda"|"cena", ...], "options": [{"mealSlot": slot, "name": string, "prep": string, "items": [{"food": string, "quantity": number}]}], "schedule": [{"weekday": 1-7, "mealSlot": slot, "option": number}]}}`
+{"explanation": string, "plan": {"name": string, "weeks": number, "foods": [string, ...], "slots": ["colazione"|"spuntino"|"pranzo"|"merenda"|"cena", ...], "options": [{"mealSlot": slot, "name": string, "prep": string, "items": [{"food": string, "quantity": number}]}], "schedule": [{"weekday": 1-7, "mealSlot": slot, "option": number}]}}`
 
 // The foods that make a meal (condiments under CONDIMENT_G don't count as repeats).
 const foodsOf = (o: { items: { name: string; quantity: number }[] }) => o.items.filter((i) => i.quantity > CONDIMENT_G).map((i) => i.name)
@@ -301,6 +316,7 @@ export function validateNutrition(out: NutritionOutput, targets: EnergyResult, e
 
   const draft: NutritionDraft = {
     name: out.plan.name,
+    weeks: out.plan.weeks ?? null,
     kcalTarget: targets.kcalTarget,
     protein: targets.protein,
     carbs: targets.carbs,
@@ -316,12 +332,22 @@ export function validateNutrition(out: NutritionOutput, targets: EnergyResult, e
   return { draft, problems, warnings }
 }
 
+// An imported food the table lacks, as a table food: the product gets the coach's estimate.
+const estimatedFood = (d: NutritionDraft, key: string): Food => {
+  const n = d.newFoods!.find((x) => x.key === key)!
+  return { id: n.key, name: n.name, unit: n.unit, kcal: n.kcal, protein: n.protein, carbs: n.carbs, fat: n.fat, aisle: 'Altro' }
+}
+
 // Approve: the draft becomes the active plan (the previous one is kept, inactive). Targets are not
 // copied: they live in the profile (see profileSnapshot).
 export function applyNutrition(d: NutritionDraft) {
   return db.transaction((tx) => {
-    tx.update(plans).set({ isActive: false }).where(eq(plans.userId, uid())).run()
-    const plan = tx.insert(plans).values({ userId: uid(), name: d.name, isActive: true }).returning().get()
+    const plan = tx
+      .insert(plans)
+      .values({ userId: uid(), name: d.name, weeks: d.weeks ?? null })
+      .returning()
+      .get()
+    activatePlan(tx, plan.id)
     const optionIds = d.options.map((o) => {
       const row = tx
         .insert(mealOptions)
@@ -333,7 +359,7 @@ export function applyNutrition(d: NutritionDraft) {
           o.items.map((i) => ({
             userId: uid(),
             mealOptionId: row.id,
-            productId: i.productId ?? productFor(tx, FOOD_BY_ID.get(i.food!)!),
+            productId: i.productId ?? productFor(tx, i.newFood ? estimatedFood(d, i.newFood) : FOOD_BY_ID.get(i.food!)!),
             quantity: i.quantity,
           })),
         )

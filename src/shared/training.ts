@@ -13,6 +13,63 @@ export type Target = {
   repsMin: number | null
   repsMax: number | null
   targetLoadKg: number | null
+  // Reps set by set (a pyramid): see setReps().
+  repsBySet?: number[] | null
+}
+
+/*
+  Reps that change set by set ("12-10-8", "8-6-6-4") are kept as one number per set. The row's sets and
+  range follow from them, so everything that reads only sets/repsMin/repsMax (estimates, the coach,
+  older screens) still reads a sensible "3 × 8–12".
+*/
+export function setReps<T extends { sets?: number | null; repsMin?: number | null; repsMax?: number | null; repsBySet?: number[] | null }>(row: T): T {
+  const steps = row.repsBySet
+  if (!steps || steps.length < 2) return { ...row, repsBySet: null }
+  return { ...row, sets: steps.length, repsMin: Math.min(...steps), repsMax: Math.max(...steps) }
+}
+
+/** The reps to aim for in set `n` (1 = the first): its own number in a pyramid, else the top of the range. */
+export const repsForSet = (t: { repsBySet?: number[] | null; repsMin?: number | null; repsMax?: number | null }, n: number) =>
+  t.repsBySet?.length ? (t.repsBySet[n - 1] ?? t.repsBySet.at(-1)!) : (t.repsMax ?? t.repsMin ?? null)
+
+export const schemeText = (steps: number[]) => steps.join('-')
+
+/**
+ * The ramp-up sets the trainer asked for before the work sets ("2 serie di avvicinamento"): lighter
+ * and shorter as they near the working load (2 sets: 50% × 8, 75% × 4). Loads only when the working
+ * load is known, rounded to 2.5 kg. Suggested on the card, not logged.
+ */
+export function warmupLadder(count: number, workLoadKg: number | null) {
+  const n = Math.min(Math.max(Math.round(count), 0), 5)
+  const ladders: Record<number, [number, number][]> = {
+    1: [[0.5, 8]],
+    2: [
+      [0.5, 8],
+      [0.75, 4],
+    ],
+    3: [
+      [0.4, 8],
+      [0.6, 5],
+      [0.8, 3],
+    ],
+    4: [
+      [0.4, 8],
+      [0.55, 5],
+      [0.7, 3],
+      [0.85, 2],
+    ],
+    5: [
+      [0.4, 8],
+      [0.5, 6],
+      [0.65, 4],
+      [0.75, 3],
+      [0.85, 2],
+    ],
+  }
+  return (ladders[n] ?? []).map(([pct, reps]) => {
+    const load = workLoadKg ? roundTo(workLoadKg * pct, 2.5) : 0
+    return { reps, loadKg: load > 0 ? load : null }
+  })
 }
 
 export type DoneSet = { reps: number | null; loadKg: number | null }
@@ -32,8 +89,15 @@ export type ProgressionNote =
   | { code: 'hold_hard'; sec: number; rpe: number | null }
   | { code: 'hold_up'; sec: number; next: number }
   | { code: 'hold_target'; sec: number }
+  // Reps set by set ("12-10-8").
+  | { code: 'pyr_target'; scheme: string }
+  | { code: 'pyr_bw_done'; scheme: string }
+  | { code: 'pyr_hard'; scheme: string; rpe: number | null }
+  | { code: 'pyr_up'; scheme: string; step: number; easy: boolean }
+  | { code: 'pyr_same'; scheme: string; step: number }
 
-export type Suggestion = { loadKg: number | null; reps: number | null; note: ProgressionNote }
+// `loadsBySet`: a pyramid's load for each set (last time's, plus the step when it is time to go up).
+export type Suggestion = { loadKg: number | null; reps: number | null; loadsBySet?: (number | null)[]; note: ProgressionNote }
 
 const roundTo = (n: number, step: number) => Math.round(n / step) * step
 
@@ -52,6 +116,7 @@ const effortOf = (rpe: number | null | undefined) => (rpe == null ? 'ok' : rpe >
  */
 export function progression(kind: ExerciseKind, compound: boolean, target: Target, last: DoneSet[], timed = false, lastRpe: number | null = null): Suggestion {
   if (timed) return holdProgression(target, last, lastRpe)
+  if (target.repsBySet && target.repsBySet.length >= 2) return pyramidProgression(kind, compound, target.repsBySet, target.targetLoadKg, last, lastRpe)
   const effort = effortOf(lastRpe)
   const top = target.repsMax ?? target.repsMin
   if (!last.length) {
@@ -81,6 +146,45 @@ export function progression(kind: ExerciseKind, compound: boolean, target: Targe
   }
   // Same load as the floor; the note says what unlocks the next step.
   return { loadKg: lastLoad, reps: top, note: { code: 'load_same', reps: top, load: lastLoad, next: lastLoad + base } }
+}
+
+/**
+ * Reps set by set: the same double progression, set against set. Every set reached its own reps
+ * (12, then 10, then 8) → each set's load goes up by the step next time; otherwise the same loads.
+ */
+function pyramidProgression(
+  kind: ExerciseKind,
+  compound: boolean,
+  steps: number[],
+  targetLoad: number | null,
+  last: DoneSet[],
+  lastRpe: number | null,
+): Suggestion {
+  const scheme = schemeText(steps)
+  const first = steps[0]!
+  if (!last.length) {
+    if (kind === 'corpo_libero') return { loadKg: null, reps: first, note: { code: 'first_bodyweight' } }
+    return { loadKg: targetLoad, reps: first, note: { code: 'first_load' } }
+  }
+  const effort = effortOf(lastRpe)
+  const lastLoad = Math.max(...last.map((s) => s.loadKg ?? 0))
+  const hit = last.length >= steps.length && steps.every((reps, i) => (last[i]!.reps ?? 0) >= reps)
+  if (kind === 'pesi' && lastLoad === 0) return { loadKg: targetLoad, reps: first, note: { code: 'no_load' } }
+  if (kind === 'corpo_libero' || lastLoad === 0)
+    return { loadKg: null, reps: first, note: hit && effort !== 'hard' ? { code: 'pyr_bw_done', scheme } : { code: 'pyr_target', scheme } }
+  const base = compound ? Math.max(2.5, roundTo(lastLoad * 0.05, 2.5)) : 2.5
+  // Each set's load of last time (a set not done then takes the last one done).
+  const loads = (add: number) =>
+    steps.map((_, i) => {
+      const kg = last[i]?.loadKg ?? last.at(-1)?.loadKg ?? null
+      return kg ? kg + add : null
+    })
+  if (hit && effort === 'hard') return { loadKg: lastLoad, reps: first, loadsBySet: loads(0), note: { code: 'pyr_hard', scheme, rpe: lastRpe } }
+  if (hit) {
+    const step = effort === 'easy' ? base * 2 : base
+    return { loadKg: lastLoad + step, reps: first, loadsBySet: loads(step), note: { code: 'pyr_up', scheme, step, easy: effort === 'easy' } }
+  }
+  return { loadKg: lastLoad, reps: first, loadsBySet: loads(0), note: { code: 'pyr_same', scheme, step: base } }
 }
 
 // Held positions: `reps` are seconds. All sets at the top of the range → +5 s next time.
@@ -226,17 +330,19 @@ type DayLike = {
     distanceKm?: number | null
     minLevel?: number
     maxLevel?: number
+    supersetWithNext?: boolean | null
   }[]
 }
 
 // Rough session length of one version of a day: ~45 s per set plus rest, cardio as planned, plus
-// 10 min for the warm-up and cool-down the app adds (shared/routines.ts: ~4–6 min each).
+// 10 min for the warm-up and cool-down the app adds (shared/routines.ts: ~4–6 min each). In a
+// superset the rest comes only after the round, so a row paired with the next one rests nothing.
 export function estimateMinutes(day: DayLike, kinds: Map<number, string>, level: Level = 3) {
   let sec = 600
   for (const e of day.exercises) {
     if (!inLevel({ minLevel: e.minLevel ?? 1, maxLevel: e.maxLevel ?? 3 }, level)) continue
     if (kinds.get(e.exerciseId) === 'cardio') sec += (e.durationMin ?? (e.distanceKm ? e.distanceKm * 6.5 : 20)) * 60
-    else sec += (e.sets ?? 3) * (45 + (e.restSec ?? 90))
+    else sec += (e.sets ?? 3) * (45 + (e.supersetWithNext ? 0 : (e.restSec ?? 90)))
   }
   return Math.round(sec / 60)
 }
@@ -249,7 +355,7 @@ export function equipmentAt(place: Place, byPlace: Partial<Record<'casa' | 'aper
   return place === 'palestra' ? null : new Set(byPlace[place] ?? [])
 }
 
-type Ex = { id: number; name: string; kind: string; compound: boolean; pattern: string | null; equipment: string[] }
+type Ex = { id: number; name: string; kind: string; compound: boolean; timed?: boolean; pattern: string | null; equipment: string[] }
 
 export const doableWith = (e: { equipment: string[] }, available: Set<string> | null) => !available || e.equipment.every((x) => available.has(x))
 
@@ -264,17 +370,21 @@ export function alternativesFor<E extends Ex>(exercise: E, catalog: E[], availab
     .sort(
       (a, b) =>
         Number(b.kind === exercise.kind) - Number(a.kind === exercise.kind) ||
+        Number(!b.timed === !exercise.timed) - Number(!a.timed === !exercise.timed) ||
         Number(b.compound === exercise.compound) - Number(a.compound === exercise.compound) ||
         a.name.localeCompare(b.name),
     )
 }
 
 // The exercise to actually do here: the planned one if possible, else its best alternative
-// (skipping ids in `taken`, unless nothing else is left).
+// (skipping ids in `taken`, unless nothing else is left). A held position (wall sit) stands in for
+// reps (leg press) only when nothing done in reps is left: repeating one is better.
 export function resolveExercise<E extends Ex>(exercise: E, catalog: E[], available: Set<string> | null, taken: Set<number> = new Set()) {
   if (doableWith(exercise, available)) return { exercise, substituted: false, missing: false }
   const alts = alternativesFor(exercise, catalog, available)
-  const alt = alts.find((a) => !taken.has(a.id)) ?? alts[0]
+  const alike = alts.filter((a) => !a.timed === !exercise.timed)
+  const pool = alike.length ? alike : alts
+  const alt = pool.find((a) => !taken.has(a.id)) ?? pool[0]
   return alt ? { exercise: alt, substituted: true, missing: false } : { exercise, substituted: false, missing: true }
 }
 
@@ -329,4 +439,54 @@ export function doneResult(kind: ExerciseKind, timed: boolean, sets: DoneSetLike
   else if (last.length && total !== sum(before)) delta = { reps: total - sum(before) }
   const volume = Math.round(sum(sets.map((x) => (x.reps ?? 0) * (x.loadKg ?? 0))) * 10) / 10
   return { kind: 'reps', reps, loads: loads.sort((a, b) => a - b), total, volume, delta }
+}
+
+/**
+ * The supersets of a day, rows in order: for each row the [first, last] index of its superset, null
+ * when done alone. A row paired with the next (`supersetWithNext`) chains to it only when that one is
+ * really the next row of the day (`position`, when known): a version that leaves a row out breaks the
+ * pair rather than pairing with whatever comes after.
+ */
+export function supersetGroups(rows: ({ supersetWithNext?: boolean | null; position?: number } | null)[]) {
+  const linked = (i: number) => {
+    const a = rows[i]
+    const b = rows[i + 1]
+    return !!a?.supersetWithNext && !!b && (a.position == null || b.position == null || b.position === a.position + 1)
+  }
+  const out: ([number, number] | null)[] = rows.map(() => null)
+  for (let i = 0; i < rows.length; i++) {
+    if (!linked(i)) continue
+    let end = i
+    while (linked(end)) end++
+    for (let k = i; k <= end; k++) out[k] = [i, end]
+    i = end
+  }
+  return out
+}
+
+/**
+ * Where a superset goes after a set of exercise `i` (indices of its exercises in `members`, in order;
+ * `left(k)`: exercise k still has sets to do, the one just logged counted): straight on to the next
+ * partner with sets left (no rest); else, the round over, rest and start the next round from the
+ * first one with sets left; else the superset is done.
+ */
+export function supersetStep(members: number[], i: number, left: (k: number) => boolean): { to: 'partner' | 'round'; at: number } | { to: 'done' } {
+  const partner = members.find((k) => k > i && left(k))
+  if (partner !== undefined) return { to: 'partner', at: partner }
+  const round = members.find(left)
+  return round !== undefined ? { to: 'round', at: round } : { to: 'done' }
+}
+
+/*
+  The coach sees exercises by numeric id (and a session's exercises by "slot") and sometimes writes one into
+  a note or a reply ("usa Rematore con manubrio (id 12)", "già fatto (slot 31)"): an id means nothing to
+  the person, so notes and replies are shown and saved without them.
+*/
+export function withoutIds(text: string | null): string | null {
+  if (!text) return text
+  const out = text
+    .replace(/\s*[([]\s*(?:(?:exercise)?\s*id|slot)\s*[:=#]?\s*\d+\s*[)\]]/gi, '')
+    .replace(/\s*,?\s*\bexerciseId\s*[:=]?\s*\d+/gi, '')
+    .trim()
+  return out || null
 }

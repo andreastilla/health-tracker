@@ -3,7 +3,7 @@ import type { ProgressionNote } from '@/shared/training'
 
 type Note<C extends ProgressionNote['code']> = Extract<ProgressionNote, { code: C }>
 const reps = (n: number | null) => `${n ?? '?'} ripetizioni`
-const kg = (n: number) => `${String(Math.round(n * 100) / 100).replace('.', ',')} kg`
+const kg = (n: number) => `${String(Math.round(n * 100) / 100).replace('.', ',')}\u00a0kg`
 
 // Italian texts of the training area (see it.ts).
 export const training = {
@@ -32,6 +32,7 @@ export const training = {
     setsTimes: (n: number | string, reps: number | string, timed: boolean) => `${n} serie × ${reps} ${timed ? 's' : 'rip'}`,
     halfPerSide: 'metà per lato',
     halfPerSideShort: '½ per lato',
+    warmup: (n: number) => (n === 1 ? '+1 serie di avvicinamento' : `+${n} serie di avvicinamento`),
     rest: 'rec',
   },
 
@@ -45,11 +46,16 @@ export const training = {
     bw_harder: (n: Note<'bw_harder'>) => `Tutte le serie a ${n.reps}${n.easy ? ' e facili' : ''}: è ora di una variante più difficile.`,
     bw_target: (n: Note<'bw_target'>) => `Obiettivo: ${reps(n.reps)} in tutte le serie.`,
     load_hard: (n: Note<'load_hard'>) => `Tutte a ${n.reps}, ma era al limite (fatica ${n.rpe}): resta a ${kg(n.load)} e consolida.`,
-    load_up: (n: Note<'load_up'>) => `Tutte le serie a ${n.reps}${n.easy ? ' senza fatica' : ''}: oggi sali a ${kg(n.load)} (+${kg(n.step)}).`,
-    load_same: (n: Note<'load_same'>) => `Minimo ${kg(n.load)}. Quando fai ${reps(n.reps)} in tutte le serie, sali a ${kg(n.next)}.`,
+    load_up: (n: Note<'load_up'>) => `Tutte a ${n.reps}${n.easy ? ' senza fatica' : ''}: oggi sali a ${kg(n.load)} (+${kg(n.step)}).`,
+    load_same: (n: Note<'load_same'>) => `Fai ${reps(n.reps)} in tutte le serie, poi sali a ${kg(n.next)}.`,
     hold_hard: (n: Note<'hold_hard'>) => `Tutte a ${n.sec} s, ma era al limite (fatica ${n.rpe}): oggi consolida.`,
     hold_up: (n: Note<'hold_up'>) => `Tutte le serie a ${n.sec} s: oggi prova ${n.next} s.`,
     hold_target: (n: Note<'hold_target'>) => `Obiettivo: ${n.sec} s in tutte le serie.`,
+    pyr_target: (n: Note<'pyr_target'>) => `Obiettivo: ${n.scheme} ripetizioni, una serie dopo l’altra.`,
+    pyr_bw_done: (n: Note<'pyr_bw_done'>) => `Tutte le serie fatte (${n.scheme}): è ora di una variante più difficile.`,
+    pyr_hard: (n: Note<'pyr_hard'>) => `Tutte le serie fatte (${n.scheme}), ma era al limite (fatica ${n.rpe}): stessi carichi dell’ultima volta.`,
+    pyr_up: (n: Note<'pyr_up'>) => `Tutte le serie fatte (${n.scheme})${n.easy ? ' senza fatica' : ''}: oggi +${kg(n.step)} su ogni serie.`,
+    pyr_same: (n: Note<'pyr_same'>) => `Stessi carichi dell’ultima volta. Quando chiudi tutte le serie (${n.scheme}), sali di ${kg(n.step)}.`,
   },
 
   // Fixed equipment codes (lib/profile.ts EQUIPMENT); anything typed by the user is shown as is.
@@ -78,21 +84,10 @@ export const training = {
     femorali: 'femorali',
     glutei: 'glutei',
     polpacci: 'polpacci',
+    adduttori: 'adduttori',
     core: 'core',
   },
   // Where each muscle is and what it does, for the "Muscoli" sheet of an exercise.
-  muscleWhere: {
-    petto: 'Pettorali: la parte davanti del torace. Spingono le braccia in avanti e le chiudono verso il centro.',
-    dorso: 'Gran dorsale, romboidi e trapezio: la schiena, dalle scapole ai fianchi. Tirano le braccia verso il corpo e tengono ferme le scapole.',
-    spalle: 'Deltoidi: la parte tonda in cima al braccio. Alzano le braccia in avanti, di lato e indietro.',
-    bicipiti: 'La parte davanti del braccio, tra spalla e gomito. Piegano il gomito.',
-    tricipiti: 'La parte dietro del braccio. Distendono il gomito.',
-    quadricipiti: 'La parte davanti della coscia. Distendono il ginocchio.',
-    femorali: 'La parte dietro della coscia. Piegano il ginocchio e portano l’anca indietro.',
-    glutei: 'Il sedere. Distendono l’anca (alzarsi, spingere) e tengono stabile il bacino.',
-    polpacci: 'La parte dietro della gamba, sotto il ginocchio. Ti alzano sulle punte.',
-    core: 'Addominali, obliqui e muscoli bassi della schiena: il tronco. Tengono ferma la colonna mentre braccia e gambe lavorano.',
-  },
 
   home: {
     title: 'Oggi',
@@ -149,7 +144,7 @@ export const training = {
 
   exercisePicker: {
     add: 'Aggiungi esercizio',
-    create: (name: string) => `+ Crea "${name}"`,
+    noResults: 'Nessun esercizio trovato.',
     noneLeft: 'Nessun altro esercizio in questo gruppo.',
   },
 
@@ -298,6 +293,12 @@ export const training = {
       timed: 'Fai {sets} serie da {reps} secondi, poi riposa {rest}.',
       cardio: 'Per {duration}, {distance}, in {zone}, al passo {pace}. Tipo: {type}.',
       versions: 'Vale per {versions}.',
+      warmup: 'Prima {warmup} di avvicinamento.',
+      warmupSets: (n: number) => (n === 1 ? '1 serie' : `${n} serie`),
+      noWarmup: 'nessuna serie',
+      superset: 'In superserie con l’esercizio dopo: {superset}.',
+      supersetYes: 'sì',
+      supersetNo: 'no',
       notes: 'Note: {notes}',
       noLoad: 'senza peso',
       minutes: (n: string) => `${n} minuti`,
@@ -335,6 +336,11 @@ export const training = {
     swapHint: (name: string) => `Al posto di ${name}: serie, ripetizioni e recupero restano.`,
     backToExercise: '← Indietro',
     reps: 'Ripetizioni',
+    repsSame: 'Uguali in ogni serie',
+    supersetTag: 'Superserie',
+    repsBySet: 'Serie per serie',
+    setN: (n: number) => `${n}ª serie`,
+    warmupSets: 'Serie di avvicinamento',
     seconds: 'Secondi',
     rest: 'Recupero',
     restOther: 'Altro',
@@ -388,16 +394,17 @@ export const training = {
     swap: 'Cambia',
     missing: 'Qui manca l’attrezzatura e non c’è un’alternativa: fallo se puoi, oppure salta.',
     whatMeans: 'Cosa significa',
-    musclesTitle: 'Muscoli allenati',
+    bodyFront: 'Davanti',
+    showPhoto: 'Torna alla foto',
+    showMuscles: (names: string) => `Muscoli allenati: ${names}. Mostra in grande`,
+    bodyBack: 'Dietro',
     primary: 'Principale',
-    secondary: 'Coinvolto',
     weekCap: (last: number, cap: number) => `Ultimi 7 giorni ${last} km: resta sotto ${cap} km questa settimana.`,
     deleteSet: (n: number) => `Eliminare la serie ${n}?`,
     howTo: 'Come si fa',
     tipsSteps: 'Esecuzione',
     tipsMistakes: 'Errori da evitare',
     tipsCue: 'Da ricordare',
-    info: 'Info',
     run: {
       start: '▶ Avvia il timer',
       pause: 'Pausa',
@@ -411,7 +418,9 @@ export const training = {
       finished: 'Finito',
       finishedHint: 'Minuti segnati qui sotto: aggiungi km e FC se li hai, poi salva.',
     },
-    lastTime: 'Ultima volta',
+    was: (set: string) => `era ${set}`,
+    beatLast: 'meglio della volta scorsa',
+    goalReps: (reps: number | string, timed: boolean) => `${reps} ${timed ? 's' : 'rip'}`,
     benchAt: (deg: number) => `Panca inclinata a ${deg}°`,
     benchAngle: 'Inclinazione della panca',
     benchHint:
@@ -444,6 +453,11 @@ export const training = {
     kgExtra: 'Kg extra',
     repsShort: 'rip.',
     perSide: (n: number) => `${n} per lato`,
+    // The trainer's ramp-up sets, before the first work set.
+    warmupTitle: 'Avvicinamento',
+    // A superset: done alternating with these, resting after each round.
+    supersetWith: (names: string[]) => `Superserie con ${names.join(' e ')}`,
+    warmupLight: (reps: number[]) => `${reps.length === 1 ? '1 serie leggera' : `${reps.length} serie leggere`} da ${reps.join(', ')} rip., carico che sale`,
     nextExercise: 'Prossimo esercizio →',
     closeWorkout: 'Chiudi l’allenamento →',
     extraSet: '+ Serie extra',
@@ -473,6 +487,11 @@ export const training = {
     more: (label: string) => `${label} più`,
     swapTitle: 'Cambia esercizio',
     askCoachSwap: 'Non sai cosa scegliere? Chiedi al coach',
+    swapInstead: 'Al posto di',
+    swapKeeps: 'Serie, ripetizioni e recupero restano',
+    swapSame: 'Stesso movimento · con quello che hai qui',
+    otherMuscles: 'Altri muscoli',
+    inCatalog: 'Nel catalogo',
     pickLoad: 'Scegli il peso',
     pickLoadHint: 'Prima della serie: con quanti kg la fai?',
     coach: {
@@ -491,12 +510,9 @@ export const training = {
       applied: 'Applicati ✓',
       disabled: 'Coach non configurato: manca REGOLO_API_KEY sul server.',
     },
-    swapHint: 'Stesso movimento, con l’attrezzatura che hai qui.',
-    swapNone: 'Nessuna alternativa per lo stesso movimento con l’attrezzatura di qui: cercane uno qualsiasi.',
-    current: 'attuale',
+    swapNone: 'Nessuna alternativa per lo stesso movimento con l’attrezzatura di qui: cercane una nel catalogo.',
     asPlanned: 'come da scheda',
-    anotherExercise: 'Un altro esercizio',
-    searchCatalog: 'Cerca nel catalogo esercizi',
+    searchCatalog: 'Cerca un altro esercizio',
     finishedQ: 'Hai finito?',
     exercisesLabel: 'Esercizi',
     soFar: 'Finora',
@@ -537,6 +553,10 @@ export const training = {
       load: 'Carico consigliato.',
       rpe: (rpe: number, margin: number) => `Fatica a fine serie (10 = non ne fai un’altra): ${rpe} vuol dire circa ${margin} ripetizioni di margine.`,
       rest: 'Secondi di recupero tra una serie e l’altra: il timer parte da solo.',
+      pyramid: (steps: number[]) =>
+        `Ripetizioni serie per serie: ${steps.map((n, i) => `${i + 1}ª ${n}`).join(', ')}. Di solito il carico sale mentre le ripetizioni scendono. Quando le fai tutte, la volta dopo l’app ti propone più carico su ogni serie.`,
+      warmupKey: (n: number) => `+${n} avv.`,
+      warmup: 'Serie di avvicinamento prima delle serie vere: leggere, con il carico che sale verso quello di lavoro. Non si segnano.',
     },
     finish: 'Termina',
   },
@@ -563,6 +583,8 @@ export const training = {
     tips: {
       run: () => 'Poi parti dal ritmo più lento della corsa: i primi minuti sono ancora riscaldamento.',
       ramp: (tip: Extract<RoutineTip, { code: 'ramp' }>) => `Poi 1–2 serie leggere di ${tip.exercise}, con metà carico, prima della prima serie vera.`,
+      ramp_planned: (tip: Extract<RoutineTip, { code: 'ramp_planned' }>) =>
+        `Poi ${tip.sets === 1 ? '1 serie' : `${tip.sets} serie`} di avvicinamento di ${tip.exercise}, come dice la scheda: i carichi sono sulla sua card.`,
     },
   },
 

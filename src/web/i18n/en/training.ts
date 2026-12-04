@@ -1,7 +1,7 @@
 import type { training as It } from '../it/training'
 
 const reps = (n: number | null) => `${n ?? '?'} reps`
-const kg = (n: number) => `${Math.round(n * 100) / 100} kg`
+const kg = (n: number) => `${Math.round(n * 100) / 100}\u00a0kg`
 
 // English texts of the training area: the same keys as it/training.ts.
 export const training: typeof It = {
@@ -29,6 +29,7 @@ export const training: typeof It = {
     setsTimes: (n, reps, timed) => `${n} ${n === 1 ? 'set' : 'sets'} × ${reps} ${timed ? 's' : 'reps'}`,
     halfPerSide: 'half per side',
     halfPerSideShort: '½ per side',
+    warmup: (n) => (n === 1 ? '+1 warm-up set' : `+${n} warm-up sets`),
     rest: 'rest',
   },
 
@@ -41,11 +42,16 @@ export const training: typeof It = {
     bw_harder: (n) => `Every set at ${n.reps}${n.easy ? ' and easy' : ''}: time for a harder variation.`,
     bw_target: (n) => `Goal: ${reps(n.reps)} in every set.`,
     load_hard: (n) => `All at ${n.reps}, but it was at your limit (effort ${n.rpe}): stay at ${kg(n.load)} and consolidate.`,
-    load_up: (n) => `Every set at ${n.reps}${n.easy ? ' with ease' : ''}: today go up to ${kg(n.load)} (+${kg(n.step)}).`,
-    load_same: (n) => `At least ${kg(n.load)}. Once you do ${reps(n.reps)} in every set, go up to ${kg(n.next)}.`,
+    load_up: (n) => `All at ${n.reps}${n.easy ? ' with ease' : ''}: today go up to ${kg(n.load)} (+${kg(n.step)}).`,
+    load_same: (n) => `Do ${reps(n.reps)} in every set, then go up to ${kg(n.next)}.`,
     hold_hard: (n) => `All at ${n.sec} s, but it was at your limit (effort ${n.rpe}): today consolidate.`,
     hold_up: (n) => `Every set at ${n.sec} s: today try ${n.next} s.`,
     hold_target: (n) => `Goal: ${n.sec} s in every set.`,
+    pyr_target: (n) => `Goal: ${n.scheme} reps, one set after the other.`,
+    pyr_bw_done: (n) => `Every set done (${n.scheme}): time for a harder variant.`,
+    pyr_hard: (n) => `Every set done (${n.scheme}), but it was at your limit (effort ${n.rpe}): same loads as last time.`,
+    pyr_up: (n) => `Every set done (${n.scheme})${n.easy ? ' with ease' : ''}: today +${kg(n.step)} on each set.`,
+    pyr_same: (n) => `Same loads as last time. Once you complete every set (${n.scheme}), go up ${kg(n.step)}.`,
   },
 
   equipment: {
@@ -72,20 +78,8 @@ export const training: typeof It = {
     femorali: 'hamstrings',
     glutei: 'glutes',
     polpacci: 'calves',
+    adduttori: 'adductors',
     core: 'core',
-  },
-  muscleWhere: {
-    petto: 'Pecs: the front of the chest. They push the arms forward and bring them together.',
-    dorso:
-      'Lats, rhomboids and traps: the back, from the shoulder blades down to the sides. They pull the arms towards the body and hold the shoulder blades in place.',
-    spalle: 'Delts: the round part at the top of the arm. They raise the arms forward, to the side and back.',
-    bicipiti: 'The front of the upper arm. They bend the elbow.',
-    tricipiti: 'The back of the upper arm. They straighten the elbow.',
-    quadricipiti: 'The front of the thigh. They straighten the knee.',
-    femorali: 'The back of the thigh. They bend the knee and drive the hip back.',
-    glutei: 'Your backside. They extend the hip (standing up, pushing) and keep the pelvis steady.',
-    polpacci: 'The back of the lower leg, below the knee. They lift you onto your toes.',
-    core: 'Abs, obliques and lower back: the trunk. They keep the spine still while arms and legs work.',
   },
 
   home: {
@@ -143,7 +137,7 @@ export const training: typeof It = {
 
   exercisePicker: {
     add: 'Add exercise',
-    create: (name) => `+ Create "${name}"`,
+    noResults: 'No exercise found.',
     noneLeft: 'No other exercise in this group.',
   },
 
@@ -290,6 +284,12 @@ export const training: typeof It = {
       timed: 'Do {sets} sets of {reps} seconds, then rest {rest}.',
       cardio: 'For {duration}, {distance}, in {zone}, at {pace} pace. Type: {type}.',
       versions: 'Part of {versions}.',
+      warmup: 'First {warmup} of warm-up.',
+      warmupSets: (n) => (n === 1 ? '1 set' : `${n} sets`),
+      noWarmup: 'no sets',
+      superset: 'In a superset with the next exercise: {superset}.',
+      supersetYes: 'yes',
+      supersetNo: 'no',
       notes: 'Notes: {notes}',
       noLoad: 'no weight',
       minutes: (n) => `${n} minutes`,
@@ -332,6 +332,11 @@ export const training: typeof It = {
     swapHint: (name) => `Instead of ${name}: sets, reps and rest stay.`,
     backToExercise: '← Back',
     reps: 'Reps',
+    repsSame: 'Same every set',
+    supersetTag: 'Superset',
+    repsBySet: 'Set by set',
+    setN: (n) => `Set ${n}`,
+    warmupSets: 'Warm-up sets',
     seconds: 'Seconds',
     rest: 'Rest',
     restOther: 'Other',
@@ -385,16 +390,17 @@ export const training: typeof It = {
     swap: 'Swap',
     missing: 'The equipment is missing here and there’s no alternative: do it if you can, or skip it.',
     whatMeans: 'What it means',
-    musclesTitle: 'Muscles worked',
+    bodyFront: 'Front',
+    showPhoto: 'Back to the photo',
+    showMuscles: (names: string) => `Muscles worked: ${names}. Show large`,
+    bodyBack: 'Back',
     primary: 'Main',
-    secondary: 'Also works',
     weekCap: (last, cap) => `Last 7 days ${last} km: stay under ${cap} km this week.`,
     deleteSet: (n) => `Delete set ${n}?`,
     howTo: 'How to do it',
     tipsSteps: 'Execution',
     tipsMistakes: 'Mistakes to avoid',
     tipsCue: 'Keep in mind',
-    info: 'Info',
     run: {
       start: '▶ Start the timer',
       pause: 'Pause',
@@ -408,7 +414,9 @@ export const training: typeof It = {
       finished: 'Done',
       finishedHint: 'Minutes filled in below: add km and HR if you have them, then save.',
     },
-    lastTime: 'Last time',
+    was: (set) => `was ${set}`,
+    beatLast: 'better than last time',
+    goalReps: (reps, timed) => `${reps} ${timed ? 's' : 'reps'}`,
     benchAt: (deg) => `Incline bench at ${deg}°`,
     benchAngle: 'Bench incline',
     benchHint:
@@ -440,6 +448,9 @@ export const training: typeof It = {
     kgExtra: 'Extra kg',
     repsShort: 'reps',
     perSide: (n) => `${n} per side`,
+    warmupTitle: 'Warm-up sets',
+    supersetWith: (names) => `Superset with ${names.join(' and ')}`,
+    warmupLight: (reps) => `${reps.length === 1 ? '1 light set' : `${reps.length} light sets`} of ${reps.join(', ')} reps, load going up`,
     nextExercise: 'Next exercise →',
     closeWorkout: 'Wrap up the workout →',
     extraSet: '+ Extra set',
@@ -469,6 +480,11 @@ export const training: typeof It = {
     more: (label) => `${label} up`,
     swapTitle: 'Swap exercise',
     askCoachSwap: 'Not sure what to pick? Ask the coach',
+    swapInstead: 'Instead of',
+    swapKeeps: 'Sets, reps and rest stay',
+    swapSame: 'Same movement · with what you have here',
+    otherMuscles: 'Other muscles',
+    inCatalog: 'In the catalog',
     pickLoad: 'Pick the weight',
     pickLoadHint: 'Before the set: how many kg?',
     coach: {
@@ -488,12 +504,9 @@ export const training: typeof It = {
       applied: 'Applied ✓',
       disabled: 'Coach not configured: REGOLO_API_KEY is missing on the server.',
     },
-    swapHint: 'Same movement, with the equipment you have here.',
-    swapNone: 'No alternative for the same movement with the equipment here: search for any exercise.',
-    current: 'current',
+    swapNone: 'No alternative for the same movement with the equipment here: search the catalog.',
     asPlanned: 'as programmed',
-    anotherExercise: 'Another exercise',
-    searchCatalog: 'Search the exercise catalog',
+    searchCatalog: 'Search another exercise',
     finishedQ: 'All done?',
     exercisesLabel: 'Exercises',
     soFar: 'So far',
@@ -536,6 +549,10 @@ export const training: typeof It = {
       load: 'Suggested load.',
       rpe: (rpe, margin) => `Effort at the end of the set (10 = you couldn’t do another): ${rpe} means about ${margin} reps to spare.`,
       rest: 'Seconds of rest between sets: the timer starts by itself.',
+      pyramid: (steps) =>
+        `Reps set by set: ${steps.map((n, i) => `set ${i + 1}: ${n}`).join(', ')}. The load usually goes up as the reps go down. Once you do them all, next time the app suggests more load on each set.`,
+      warmupKey: (n) => `+${n} warm-up`,
+      warmup: 'Ramp-up sets before the real ones: light, with the load climbing towards the working one. Not logged.',
     },
     finish: 'Finish',
   },
@@ -562,6 +579,8 @@ export const training: typeof It = {
     tips: {
       run: () => 'Then start at your slowest running pace: the first minutes are still warm-up.',
       ramp: (tip) => `Then 1–2 light sets of ${tip.exercise}, at half the load, before the first real set.`,
+      ramp_planned: (tip) =>
+        `Then ${tip.sets === 1 ? '1 warm-up set' : `${tip.sets} warm-up sets`} of ${tip.exercise}, as the program says: the loads are on its card.`,
     },
   },
 

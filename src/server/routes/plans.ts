@@ -6,13 +6,15 @@ import { db } from '../db/client'
 import { mealOptionItems, mealOptions, planSchedule, plans, products } from '../db/schema'
 import { FOOD_BY_NAME, byAisle } from '../coach/foods'
 import { shoppingList } from '../../shared/shopping'
-import { loadPlan } from '../plans'
-import { MEAL_SLOTS } from '../../shared/nutrition'
+import { activatePlan, loadPlan } from '../plans'
+import { MEAL_SLOTS, dailyRange } from '../../shared/nutrition'
 import { uid } from '../auth/user'
+import { serverToday } from '../profile'
 import { locale } from '../i18n'
 
 // A plan is the menu (options and weekly suggestions); the targets come from the profile.
-const planInput = z.object({ name: z.string().trim().min(1) })
+// `weeks`: how long to follow it (null = no end); left out, it stays as it is.
+const planInput = z.object({ name: z.string().trim().min(1), weeks: z.number().int().min(1).max(52).nullish() })
 
 const optionInput = z.object({ mealSlot: z.enum(MEAL_SLOTS), name: z.string().trim().min(1) })
 const itemsInput = z.object({
@@ -44,15 +46,7 @@ const ownPlan = (id: number) =>
     .where(and(mine(), eq(plans.id, id)))
     .get()
 
-function activate(id: number) {
-  db.transaction((tx) => {
-    tx.update(plans).set({ isActive: false }).where(mine()).run()
-    tx.update(plans)
-      .set({ isActive: true })
-      .where(and(mine(), eq(plans.id, id)))
-      .run()
-  })
-}
+const activate = (id: number) => db.transaction((tx) => activatePlan(tx, id))
 
 function replaceItems(optionId: number, items: { productId: number; quantity: number }[]) {
   db.transaction((tx) => {
@@ -76,7 +70,23 @@ function missingProducts(items: { productId: number }[]) {
 }
 
 export const planRoutes = new Hono()
-  .get('/', (c) => c.json(db.select().from(plans).where(mine()).orderBy(desc(plans.isActive), asc(plans.name)).all()))
+  // Every plan, the active one first, each with what it is in one line: kcal a day (cheapest to richest option) and how many options.
+  .get('/', (c) =>
+    c.json(
+      db
+        .select()
+        .from(plans)
+        .where(mine())
+        // The active one, then the most recently used (never-used ones last, newest first).
+        .orderBy(desc(plans.isActive), desc(plans.activeUntil), desc(plans.updatedAt), asc(plans.name))
+        .all()
+        .map((p) => {
+          const slots = loadPlan(p.id)?.slots ?? []
+          const range = dailyRange(slots.map((s) => ({ slot: s.slot, options: s.options.map((o) => ({ id: o.id, kcal: o.totals.kcal })) })))
+          return { ...p, options: slots.reduce((n, s) => n + s.options.length, 0), kcalMin: Math.round(range.min), kcalMax: Math.round(range.max) }
+        }),
+    ),
+  )
   // The active plan in full, or null when none exists yet.
   .get('/active', (c) => {
     const active = db
@@ -132,7 +142,7 @@ export const planRoutes = new Hono()
       .get()
     const row = db
       .insert(plans)
-      .values({ ...c.req.valid('json'), userId: uid(), isActive: !hasActive })
+      .values({ ...c.req.valid('json'), userId: uid(), isActive: !hasActive, activeSince: hasActive ? null : serverToday() })
       .returning()
       .get()
     return c.json(row, 201)

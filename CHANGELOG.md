@@ -1,5 +1,86 @@
 # Changelog
 
+## [1.49.2](https://github.com/vip-pana/health-tracker/compare/v1.49.1...v1.49.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* bottom bar at the screen's real bottom edge in the PWA ([#155](https://github.com/vip-pana/health-tracker/issues/155)) ([fdc3cb0](https://github.com/vip-pana/health-tracker/commit/fdc3cb0285a10e267b5cd3dba780e4cb738522ef))
+* open the meal to log it, denser bottom bar ([#158](https://github.com/vip-pana/health-tracker/issues/158)) ([f82c36e](https://github.com/vip-pana/health-tracker/commit/f82c36e7d88304c419d0acd86cf1de6ebf5a8dae))
+* readable session card and a coach that stops repeating itself ([#157](https://github.com/vip-pana/health-tracker/issues/157)) ([8ad6987](https://github.com/vip-pana/health-tracker/commit/8ad698743c4b82c365d234341ff0c353f114815d))
+
+## [1.49.1](https://github.com/vip-pana/health-tracker/compare/v1.49.0...v1.49.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* keep the bottom bar down in the PWA ([#153](https://github.com/vip-pana/health-tracker/issues/153)) ([a630832](https://github.com/vip-pana/health-tracker/commit/a630832e40b638520b60a29aa874300e659bb3b0))
+
+## [1.49.0](https://github.com/vip-pana/health-tracker/compare/v1.48.0...v1.49.0) (2026-12-04)
+
+
+### Features
+
+* a clearer coach chat: bigger buttons, which proposal is which, back to the latest message ([#152](https://github.com/vip-pana/health-tracker/issues/152)) ([dc14aaf](https://github.com/vip-pana/health-tracker/commit/dc14aaf98867a02e6d6fadd8998c7a8736d10a6d))
+* a new coach chat every time, previous chats with their proposals, and other meal options folded ([#150](https://github.com/vip-pana/health-tracker/issues/150)) ([8d0b730](https://github.com/vip-pana/health-tracker/commit/8d0b7307dc07aa544482a5d5159252f42eedc5fc))
+
+## [1.48.0](https://github.com/vip-pana/health-tracker/compare/v1.47.0...v1.48.0) (2026-12-03)
+
+
+### Features
+
+* change the account email from Settings ([#147](https://github.com/vip-pana/health-tracker/issues/147)) ([d3af9e4](https://github.com/vip-pana/health-tracker/commit/d3af9e4ff46295c62910e58578b044dec8c10e42))
+* devices list, new sign-in email and a blocking CSP ([#148](https://github.com/vip-pana/health-tracker/issues/148)) ([3de7e55](https://github.com/vip-pana/health-tracker/commit/3de7e550e8a8c5286cdd7eb885c27d9df9f8d0db))
+
+
+### Bug Fixes
+
+* bigger body figures on the session's muscle view ([#145](https://github.com/vip-pana/health-tracker/issues/145)) ([27b29d8](https://github.com/vip-pana/health-tracker/commit/27b29d81e78be25b5e432b033d50fe1b76c33b3b))
+
+## [1.47.0](https://github.com/vip-pana/health-tracker/compare/v1.46.0...v1.47.0) (2026-12-03)
+
+
+### Features
+
+* Impostazioni redone like Schede and Piani ([#144](https://github.com/vip-pana/health-tracker/issues/144)) ([4d5f1a4](https://github.com/vip-pana/health-tracker/commit/4d5f1a44c60d06a134e524c5abb3eebcbca86cbf))
+* lighter "Novità" sheet and folded lists of programs and plans ([#140](https://github.com/vip-pana/health-tracker/issues/140)) ([faba435](https://github.com/vip-pana/health-tracker/commit/faba4350d64380bdbd3d69110b56d31bd00d65f6))
+
+
+### Bug Fixes
+
+* no meal suggested between midnight and 5 am ([#142](https://github.com/vip-pana/health-tracker/issues/142)) ([91952b3](https://github.com/vip-pana/health-tracker/commit/91952b3335bbbe35e6bd8dd6260cc92eb41fa50e))
+
+## [1.46.0](https://github.com/vip-pana/health-tracker/compare/v1.45.0...v1.46.0) (2026-12-02)
+
+
+### Features
+
+* Alimentazione redone like Allenamento (Oggi, meal sheet, plans) ([#137](https://github.com/vip-pana/health-tracker/issues/137)) ([dfecf55](https://github.com/vip-pana/health-tracker/commit/dfecf55d36c273435d0276f9083648a1a41c4ca6))
+
+## [1.45.0](https://github.com/vip-pana/health-tracker/compare/v1.44.1...v1.45.0) (2026-12-02)
+
+
+### Features
+
+* a cleaner exercise card in the session, muscle map and new swap sheet ([#135](https://github.com/vip-pana/health-tracker/issues/135)) ([1fcbb0a](https://github.com/vip-pana/health-tracker/commit/1fcbb0a47098db9f7e7c8962e9c7f1c257bfa291))
+
+## [1.44.1](https://github.com/vip-pana/health-tracker/compare/v1.44.0...v1.44.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* server starts again (relative imports; 1.44.0 rolled back) ([#133](https://github.com/vip-pana/health-tracker/issues/133)) ([3e30f71](https://github.com/vip-pana/health-tracker/commit/3e30f711e46bac8449060a4e2c1f8761b28e3acf))
+
+## [1.44.0](https://github.com/vip-pana/health-tracker/compare/v1.43.0...v1.44.0) (2026-12-02)
+
+
+### Features
+
+* 22 more exercises trainers use (catalog 100 → 122) ([#130](https://github.com/vip-pana/health-tracker/issues/130)) ([6427f2b](https://github.com/vip-pana/health-tracker/commit/6427f2b48c11b5f1f152ec5c99c9837602d92a55))
+* imports recognise trainers' exercises (other names, shorthand, 38 more exercises) ([#128](https://github.com/vip-pana/health-tracker/issues/128)) ([a8eb311](https://github.com/vip-pana/health-tracker/commit/a8eb3113d8d72f94e72baebd10405884a8aa666f))
+* pyramids (reps set by set) and the trainer's warm-up sets ([#131](https://github.com/vip-pana/health-tracker/issues/131)) ([cc647b4](https://github.com/vip-pana/health-tracker/commit/cc647b479f03fedf4c7f8efeefcae91139626787))
+* supersets (also tri-sets and circuits) done alternating, rest after the round ([#132](https://github.com/vip-pana/health-tracker/issues/132)) ([96fc3a1](https://github.com/vip-pana/health-tracker/commit/96fc3a13efac5770f53420f77c99a45ed279ffd7))
+
 ## [1.43.0](https://github.com/vip-pana/health-tracker/compare/v1.42.0...v1.43.0) (2026-12-01)
 
 

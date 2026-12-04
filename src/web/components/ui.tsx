@@ -60,6 +60,26 @@ export type Macro = (typeof MACROS)[number]
 export const MACRO_BG: Record<Macro, string> = { protein: 'bg-protein', carbs: 'bg-carbs', fat: 'bg-fat' }
 export const MACRO_TEXT: Record<Macro, string> = { protein: 'text-protein', carbs: 'text-carbs', fat: 'text-fat' }
 
+// One macro against its target: name with its dot, "74 di 169 g" (amber when over) and a bar.
+export function MacroBar({ label, color, value, target }: { label: string; color: string; value: number; target: number }) {
+  const over = value > target
+  return (
+    <div className="min-w-0 space-y-1">
+      <p className="flex items-center gap-1.5 truncate text-[11px] font-semibold text-neutral-500">
+        <span className={`size-1.5 shrink-0 rounded-full ${color}`} />
+        {label}
+      </p>
+      <p className="text-xs leading-none">
+        <b className={over ? 'font-semibold text-amber-600' : 'font-semibold text-neutral-900'}>{Math.round(value)}</b>
+        <span className="text-neutral-400">{t.nutrition.today.ofGrams(Math.round(target))}</span>
+      </p>
+      <div className="h-1.5 overflow-hidden rounded-full bg-neutral-200">
+        <div className={`h-full rounded-full ${color}`} style={{ width: `${Math.min(100, (value / target) * 100)}%` }} />
+      </div>
+    </div>
+  )
+}
+
 // "P 20 · C 40 · G 10": each letter (or `labels`, e.g. full names) in its macro's color.
 export function MacroLine({
   labels = t.shell.macros,
@@ -200,12 +220,15 @@ export function PillSelect<T extends string | number>({
   "Modifica con il coach" reads as two different ways and not as a text field to fill; `danger`
   actions (Elimina) are red and set apart at the bottom.
 */
+// `triggerClassName`: the button's look when it sits inside other chrome (the chat's glass pill), instead of its own grey circle.
 export function ActionMenu({
   label,
   items,
+  triggerClassName,
 }: {
   label: string
   items: { label: string; hint?: string; icon?: ReactNode; onSelect: () => void; danger?: boolean }[]
+  triggerClassName?: string
 }) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -229,7 +252,7 @@ export function ActionMenu({
         aria-label={label}
         onClick={() => setOpen(!open)}
         className={cx(
-          'hit flex size-8 items-center justify-center rounded-full bg-neutral-100 text-neutral-600 transition',
+          triggerClassName ?? 'hit flex size-8 items-center justify-center rounded-full bg-neutral-100 text-neutral-600 transition',
           open && 'ring-2 ring-neutral-900 ring-inset',
         )}
       >
@@ -439,5 +462,29 @@ export function Loading({ size = 'md', className }: { size?: 'sm' | 'md'; classN
       </svg>
       <span className="sr-only">{t.shell.loading}</span>
     </div>
+  )
+}
+
+// A long list in a card: its first `limit` rows, then one row to open the rest in place (and close them
+// again), so a card of many plans or programs never makes the page scroll through all of them.
+// Hiding a single row saves nothing: the list folds only when at least two would go.
+export function useShowMore<T>(rows: T[], limit = 3) {
+  const [all, setAll] = useState(false)
+  const folds = rows.length > limit + 1
+  return { shown: all || !folds ? rows : rows.slice(0, limit), hidden: folds ? rows.length - limit : 0, all, toggle: () => setAll(!all) }
+}
+
+export function ShowMore({ hidden, all, feminine = false, onToggle }: { hidden: number; all: boolean; feminine?: boolean; onToggle: () => void }) {
+  if (hidden <= 0) return null
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={all}
+      className="hit flex w-full items-center justify-center gap-1 pt-2.5 text-xs font-semibold text-neutral-600"
+    >
+      {all ? t.common.showLess : t.common.showMore(hidden, feminine)}
+      <IconChevronDown className={`size-3.5 transition-transform ${all ? 'rotate-180' : ''}`} />
+    </button>
   )
 }
