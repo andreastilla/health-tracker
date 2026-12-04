@@ -39,8 +39,12 @@ type Props = {
 export function MealCard({ date, slot, entries, options, suggestedId, fits, now, skipped, scale, focus, today }: Props) {
   const [open, setOpen] = useState(false)
   const [eating, setEating] = useState<PlanOption | null>(null)
-  // What the sheet shows: the meal, the ways to add to it, the product search, the AI description.
-  const [view, setView] = useState<'main' | 'add' | 'search' | 'describe'>('main')
+  // What the sheet shows: the meal, the ways to add to it (plan options + "Descrivi"), the AI description.
+  // Off plan there is only "Descrivi cosa hai mangiato" (the product search was dropped on 2026-12-03:
+  // meals are always described), so "+ Fuori piano" opens it straight away.
+  const [view, setView] = useState<'main' | 'add' | 'describe'>('main')
+  // Where "Descrivi" goes back to: the page that opened it.
+  const [via, setVia] = useState<'main' | 'add'>('add')
   // A logged food being changed: it takes the whole sheet (no inline form pushing the list around).
   const [editing, setEditing] = useState<DiaryEntry | null>(null)
   const eaten = sumMacros(entries)
@@ -89,7 +93,7 @@ export function MealCard({ date, slot, entries, options, suggestedId, fits, now,
   }
 
   // Oggi is one screen: compact rows, and the meal of now open with each food; the meal itself opens in a sheet.
-  // Back one step: from the add page to the meal, from search or describe to the add page.
+  // Back one step: from the add page to the meal, from "Descrivi" to the page that opened it.
   const back = (to: 'main' | 'add') => (
     <button type="button" className="hit -mt-1 text-sm font-semibold text-neutral-500" onClick={() => setView(to)}>
       ‹ {to === 'main' ? t.labels.slots[slot] : t.common.back}
@@ -103,8 +107,10 @@ export function MealCard({ date, slot, entries, options, suggestedId, fits, now,
       fitOf={fitOf}
       eatenIds={eatenIds}
       onEat={eat}
-      onSearch={() => setView('search')}
-      onDescribe={() => setView('describe')}
+      onDescribe={() => {
+        setVia('add')
+        setView('describe')
+      }}
     />
   )
 
@@ -112,7 +118,7 @@ export function MealCard({ date, slot, entries, options, suggestedId, fits, now,
     The meal's sheet. Logged: the meal's total, each food with its quantity and kcal (a tap opens it to
     change or remove), "+ Aggiungi a …". Still to eat: the suggested option with "Mangiato", the other
     options as rows, then "Fuori piano" and "Salto". Adding: the plan's options (suggested first), then
-    off plan a product search or "Descrivi". One primary button per screen; deleting only inside a food.
+    off plan "Descrivi" (the AI estimate); "+ Fuori piano" opens "Descrivi" directly. One primary button per screen; deleting only inside a food.
   */
   const sheet = (
     <>
@@ -125,13 +131,8 @@ export function MealCard({ date, slot, entries, options, suggestedId, fits, now,
               <EatOption date={date} slot={slot} option={eating} scale={k} onDone={close} />
             ) : view === 'describe' ? (
               <>
-                {back('add')}
+                {back(via)}
                 <OffPlan date={date} slot={slot} onClose={close} />
-              </>
-            ) : view === 'search' ? (
-              <>
-                {back('add')}
-                <AddFoods date={date} slot={slot} onDone={close} />
               </>
             ) : view === 'add' ? (
               <>
@@ -212,7 +213,15 @@ export function MealCard({ date, slot, entries, options, suggestedId, fits, now,
                   </>
                 )}
                 <div className="flex items-center justify-between gap-3 pt-1 text-sm">
-                  <button type="button" className="hit font-semibold text-accent-700" onClick={() => setView('add')}>
+                  {/* Off plan is only "Descrivi": straight to it. */}
+                  <button
+                    type="button"
+                    className="hit font-semibold text-accent-700"
+                    onClick={() => {
+                      setVia('main')
+                      setView('describe')
+                    }}
+                  >
                     {t.nutrition.meal.offPlan}
                   </button>
                   <button
@@ -505,7 +514,7 @@ function OptionRow({
   )
 }
 
-// The ways to add to a meal: the plan's options, then off plan a product search or "Descrivi" (AI).
+// The ways to add to a meal: the plan's options, then off plan "Descrivi" (AI).
 function AddChoices({
   options,
   suggestedId,
@@ -513,7 +522,6 @@ function AddChoices({
   fitOf,
   eatenIds,
   onEat,
-  onSearch,
   onDescribe,
 }: {
   options: PlanOption[]
@@ -522,7 +530,6 @@ function AddChoices({
   fitOf: (id: number) => OptionFit | undefined
   eatenIds: Set<number | null>
   onEat: (o: PlanOption) => void
-  onSearch: () => void
   onDescribe: () => void
 }) {
   const label = 'text-[11px] font-bold tracking-wider text-neutral-500 uppercase'
@@ -554,40 +561,8 @@ function AddChoices({
       )}
       <p className={`${label} pt-2`}>{t.nutrition.meal.offPlanTitle}</p>
       <ul className="divide-y divide-neutral-200">
-        <li>{action('⌕', t.nutrition.meal.searchFood, t.nutrition.meal.searchFoodHint, onSearch)}</li>
         <li>{action('✦', t.nutrition.meal.describe, t.nutrition.meal.describeHint, onDescribe)}</li>
       </ul>
-    </div>
-  )
-}
-
-// Off plan, by product: search the foods, set each quantity, log them.
-function AddFoods({ date, slot, onDone }: { date: string; slot: MealSlot; onDone: () => void }) {
-  const [rows, setRows] = useState<ItemRow[]>([])
-  const add = useAddEntries(date)
-  const totals = sumMacros(rows.map(rowMacros))
-  return (
-    <div className="space-y-3">
-      {rows.length > 0 && <Macros {...totals} />}
-      <ItemsEditor rows={rows} onChange={setRows} />
-      {add.error && <p className="text-sm text-red-600">{add.error.message}</p>}
-      <Button
-        className="w-full"
-        disabled={!rowsValid(rows) || add.isPending}
-        onClick={() =>
-          add.mutate(
-            { mealSlot: slot, items: rows.map((r) => ({ kind: 'product' as const, productId: r.productId, quantity: r.quantity! })) },
-            {
-              onSuccess: () => {
-                buzz(15)
-                onDone()
-              },
-            },
-          )
-        }
-      >
-        {t.common.confirm}
-      </Button>
     </div>
   )
 }

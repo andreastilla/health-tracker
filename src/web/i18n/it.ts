@@ -249,6 +249,14 @@ export const it = {
         title: 'Dove sei connesso',
         body: 'In Impostazioni → Account → Dispositivi vedi dove è aperto il tuo account e lo chiudi dove vuoi. A ogni nuovo accesso ti arriva un’email.',
       },
+      glass: {
+        title: 'Un tocco di vetro',
+        body: 'La barra in basso ora fluttua, e barra, selettore delle aree e fogli sono in vetro smerigliato.',
+      },
+      andamento: {
+        title: 'Andamento più chiaro',
+        body: 'Il peso e il suo grafico in alto; tocca obiettivo, misure, consumo o costanza per una spiegazione in una frase.',
+      },
     },
   },
   reminders: {

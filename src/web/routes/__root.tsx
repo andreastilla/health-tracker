@@ -106,21 +106,37 @@ function AppLayout() {
     )
 
   return (
-    <div data-section={section} className="mx-auto flex min-h-dvh max-w-xl flex-col overflow-x-clip bg-white text-neutral-900">
-      <header className="sticky top-0 z-20 bg-white/85 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-md [view-transition-name:app-header]">
+    <div data-section={section} className="mx-auto flex min-h-dvh max-w-xl flex-col overflow-x-clip bg-white area-glow text-neutral-900">
+      {/*
+        Opaque, with the same halo as the page (aligned at the top), fading out at its bottom edge: a page
+        that scrolls slides under it. The area tabs are the glass.
+      */}
+      <header className="sticky top-0 z-20 bg-white area-glow [mask-image:linear-gradient(to_bottom,#000_calc(100%-0.75rem),transparent)] px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 [view-transition-name:app-header]">
         <div className="flex items-center gap-2">
-          <div className="flex flex-1 rounded-full bg-neutral-100 p-1">
+          <div className="relative flex flex-1 rounded-full p-1 glass">
+            {/*
+              One highlight that slides to the area's tab and takes its color (the accent changes with
+              data-section on the root). The header shows live during page transitions (styles.css), so the
+              slide is seen; tabs are equal, so a third of the inner width per step.
+            */}
+            <span
+              aria-hidden
+              className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-accent-600 transition-[translate,background-color] duration-[380ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+              style={{
+                translate: `${
+                  Math.max(
+                    0,
+                    SECTIONS.findIndex((s) => s.value === section),
+                  ) * 100
+                }% 0`,
+              }}
+            />
             {SECTIONS.map(({ value, label }) => (
               <Link
                 key={value}
                 to={SECTION_HOME[value]}
-                // Each tab wears its own area's color.
-                data-section={value}
-                className={
-                  value === section
-                    ? 'hit flex-1 rounded-full bg-accent-600 py-2.5 text-center text-[11px] font-bold tracking-wide text-white uppercase'
-                    : 'hit flex-1 rounded-full py-2.5 text-center text-[11px] font-semibold tracking-wide text-neutral-600 uppercase transition active:scale-95'
-                }
+                aria-current={value === section ? 'page' : undefined}
+                className={`hit flex-1 rounded-full py-2.5 text-center text-[11px] font-bold tracking-wide uppercase transition-colors duration-300 ${value === section ? 'text-white' : 'text-neutral-600 active:scale-95'}`}
               >
                 {label}
               </Link>
@@ -136,12 +152,13 @@ function AppLayout() {
         {profile.data?.profile && path !== '/benvenuto' && <OpeningSheets />}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-100 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md [view-transition-name:app-nav]">
+      <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-0.5rem))] [view-transition-name:app-nav]">
         {/*
-          The area's three pages, the coach in the middle (a raised bubble, one thumb away from both hands)
-          and Opzioni (Impostazioni) last: Oggi · Piano · ◎ · Storico · Opzioni.
+          A floating glass pill (taps around it reach the page). The area's three pages, the coach in the middle
+          (a raised bubble, one thumb away from both hands) and Opzioni (Impostazioni) last:
+          Oggi · Piano · ◎ · Storico · Opzioni.
         */}
-        <ul className="mx-auto flex max-w-xl">
+        <ul className="pointer-events-auto mx-auto flex max-w-[34.5rem] rounded-full px-1 glass">
           {NAV[section].slice(0, 2).map((item) => (
             <NavLink key={item.to} item={item} path={path} />
           ))}
@@ -149,7 +166,7 @@ function AppLayout() {
             <Link
               to="/coach/chat"
               aria-label={t.shell.nav.askCoach}
-              className="-mt-5 flex size-14 items-center justify-center rounded-full bg-accent-600 text-white shadow-lg ring-4 ring-white transition active:scale-95"
+              className="-mt-4 flex size-14 items-center justify-center rounded-full bg-accent-600 text-white accent-glow transition active:scale-95"
             >
               <IconChat className="size-7" />
             </Link>

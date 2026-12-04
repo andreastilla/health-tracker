@@ -238,6 +238,14 @@ export const en: Messages = {
         title: 'Where you are signed in',
         body: 'In Settings → Account → Devices you see where your account is open and sign out wherever you like. Every new sign-in sends you an email.',
       },
+      glass: {
+        title: 'A touch of glass',
+        body: 'The bottom bar now floats, and the bar, the area switcher and the sheets are frosted glass.',
+      },
+      andamento: {
+        title: 'Clearer Progress',
+        body: 'Your weight and its chart on top; tap goal, measurements, burn or consistency for a one-sentence explanation.',
+      },
     },
   },
   reminders: {
